@@ -18,6 +18,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800;900&family=Assistant:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <!-- The app below defines its own global L() for strings; Leaflet moves to LeafletLib. -->
+  <script>window.LeafletLib = window.L ? window.L.noConflict() : null;</script>
   <style>
   /* ---- Palette: butter-yellow ground, cyan blue and black type, a little forest
      green, muted gold for ornaments. Dark mode keeps the same roles on near-black. ---- */
@@ -62,6 +66,7 @@
     --cat-learning: #00739A;
     --cat-gaming: #3F5568;
     --cat-wellbeing: #5E8C3A;
+    --cat-jobs: #C4571A;
 
     --font-display: "Rubik", "Noto Sans Arabic", "Assistant", sans-serif;
     --font-body: "Assistant", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
@@ -114,6 +119,7 @@
       --cat-learning: #3CC3E8;
       --cat-gaming: #93A7BA;
       --cat-wellbeing: #9CC473;
+      --cat-jobs: #F08A4B;
     }
   }
 
@@ -156,6 +162,7 @@
     --cat-learning: #3CC3E8;
     --cat-gaming: #93A7BA;
     --cat-wellbeing: #9CC473;
+      --cat-jobs: #F08A4B;
   }
 
 
@@ -173,6 +180,7 @@
   [data-cat="learning"] { --cat: var(--cat-learning); }
   [data-cat="gaming"] { --cat: var(--cat-gaming); }
   [data-cat="wellbeing"] { --cat: var(--cat-wellbeing); }
+  [data-cat="jobs"] { --cat: var(--cat-jobs); }
 
   ::selection { background: var(--accent); color: var(--accent-ink); }
 
@@ -395,6 +403,407 @@
     transition: transform 0.26s var(--ease-out);
   }
   .bottom-nav-btn[aria-current="true"]::after { transform: scaleX(1); }
+
+  /* ---- Places: location prompt, map tab, the small map on an activity. ---- */
+  .loc-prompt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+  .loc-prompt[hidden] { display: none; }
+  .loc-prompt > .ic { width: 26px; height: 26px; flex: none; color: var(--accent); }
+  .loc-prompt-text {
+    flex: 1;
+    margin: 0;
+    font-size: calc(13.5px * var(--text-scale));
+    line-height: 1.35;
+    color: var(--ink-soft);
+  }
+  .loc-prompt-actions { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+
+  .map-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font: 700 calc(13px * var(--text-scale)) var(--font-display);
+    cursor: pointer;
+    text-decoration: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    white-space: nowrap;
+  }
+  .map-btn.is-quiet { background: none; color: var(--ink-soft); padding: 6px 10px; }
+
+  #mapScreen { gap: 12px; }
+  #mapScreen[hidden] { display: none; }
+  .map-filter { display: flex; flex-direction: column; gap: 6px; }
+  .map-filter-label {
+    font: 700 calc(12px * var(--text-scale)) var(--font-display);
+    color: var(--ink-faint);
+    letter-spacing: .02em;
+  }
+  .map-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    font-size: calc(13px * var(--text-scale));
+    color: var(--ink-soft);
+  }
+  .map-note > .ic { width: 22px; height: 22px; flex: none; color: var(--accent); }
+  .map-note > span { flex: 1; }
+
+  .map-wrap {
+    position: relative;
+    height: calc(100dvh - 190px);
+    min-height: 340px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface-raised);
+    isolation: isolate;
+  }
+  .map-canvas { position: absolute; inset: 0; direction: ltr; }
+  .map-empty {
+    position: absolute;
+    z-index: 500;
+    inset-inline: 14px;
+    inset-block-start: 12px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+    font-size: calc(13px * var(--text-scale));
+    color: var(--ink-soft);
+  }
+  .map-empty[hidden] { display: none; }
+  .map-locate {
+    position: absolute;
+    z-index: 500;
+    inset-block-end: 28px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+    cursor: pointer;
+  }
+  .map-locate .ic { width: 22px; height: 22px; }
+
+  .leaflet-container { font-family: inherit; background: var(--surface-raised); }
+  .leaflet-control-attribution { font-size: 9px; }
+  .leaflet-popup-content-wrapper { border-radius: 16px; background: var(--surface); color: var(--ink); }
+  .leaflet-popup-tip { background: var(--surface); }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .map-pin-wrap { background: none; border: none; }
+  .map-pin {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--pin, #0A8FBF);
+    border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font: 800 13px/1 var(--font-display);
+  }
+  .map-pop { min-width: 190px; }
+  .map-pop-venue {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font: 700 calc(12px * var(--text-scale)) var(--font-display);
+    color: var(--ink-faint);
+  }
+  .map-pop-venue .ic { width: 15px; height: 15px; flex: none; }
+  .map-pop-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 6px;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+  }
+  .map-pop-row:hover { background: var(--surface-raised); }
+  .map-pop-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); flex: none; }
+  .map-pop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .map-pop-text b { font: 700 calc(13.5px * var(--text-scale)) var(--font-display); line-height: 1.25; }
+  .map-pop-text small { font-size: calc(11.5px * var(--text-scale)); color: var(--ink-faint); }
+  .map-pop-more { margin: 4px 6px 0; font-size: calc(12px * var(--text-scale)); color: var(--ink-faint); }
+
+
+  /* ---- Filters on Home, and the filters inside the map. ---- */
+  .search-row { display: flex; gap: 10px; align-items: stretch; }
+  .search-row .searchbar, .search-row .search-bar { flex: 1; min-width: 0; }
+  .filter-btn {
+    position: relative;
+    flex: none;
+    width: 54px;
+    border-radius: var(--r-md);
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .filter-btn .ic { width: 22px; height: 22px; }
+  .filter-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .filter-badge {
+    position: absolute;
+    inset-block-start: -6px;
+    inset-inline-start: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 800 11px/20px var(--font-display);
+    text-align: center;
+  }
+  .home-map-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: start;
+    cursor: pointer;
+    font: inherit;
+  }
+  .home-map-btn > .ic:first-child { width: 28px; height: 28px; color: var(--accent); flex: none; }
+  .home-map-btn > .ic:last-child { width: 18px; height: 18px; color: var(--ink-faint); flex: none; }
+  .home-map-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .home-map-text b { font: 800 calc(15px * var(--text-scale)) var(--font-display); }
+  .home-map-text small { font-size: calc(12.5px * var(--text-scale)); color: var(--ink-faint); }
+
+  .pf-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pf-tags[hidden] { display: none; }
+  .pf-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px 6px 12px;
+    border: 1.5px solid var(--accent);
+    border-radius: 99px;
+    background: none;
+    color: var(--accent);
+    font: 700 calc(12.5px * var(--text-scale)) var(--font-display);
+    cursor: pointer;
+  }
+  .pf-tag .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+  .pf-tag.is-clear { border-color: var(--line-strong); color: var(--ink-soft); padding: 6px 12px; }
+
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .filter-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, .5);
+  }
+  .filter-sheet[hidden] { display: none; }
+  .filter-panel {
+    width: 100%;
+    max-width: 430px;
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    border-radius: 24px 24px 0 0;
+    border: 1.5px solid var(--line-strong);
+    border-bottom: none;
+  }
+  .filter-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+  .filter-close {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .filter-close .ic { width: 18px; height: 18px; }
+  .filter-body { overflow-y: auto; padding: 4px 20px 12px; display: flex; flex-direction: column; gap: 20px; }
+  .filter-sec { display: flex; flex-direction: column; gap: 10px; }
+  .filter-sec h3 { margin: 0; font: 800 calc(14px * var(--text-scale)) var(--font-display); color: var(--ink-soft); }
+  .filter-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+    border-top: 1.5px solid var(--line);
+  }
+  .filter-foot .map-btn:last-child { flex: 1; padding-block: 12px; }
+
+  .map-head { display: flex; align-items: center; gap: 12px; }
+  .map-back { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+  .map-back .ic { width: 20px; height: 20px; }
+  .map-top {
+    position: absolute;
+    z-index: 500;
+    inset-inline: 10px;
+    inset-block-start: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .map-top > * { pointer-events: auto; }
+  .map-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px 0 14px;
+    border-radius: 99px;
+    background: var(--surface);
+    border: 1.5px solid var(--line-strong);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, .22);
+  }
+  .map-search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    outline: none;
+    color: var(--ink);
+    font-size: calc(15px * var(--text-scale));
+    font-weight: 500;
+    font-family: inherit;
+    padding: 13px 0;
+  }
+  .map-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .map-search-go { flex: none; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; }
+  .map-search-go .ic { width: 18px; height: 18px; stroke: currentColor; }
+  .map-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .map-chips::-webkit-scrollbar { display: none; }
+  .map-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px 8px 14px;
+    border-radius: 99px;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: 700 calc(13px * var(--text-scale)) var(--font-display);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .map-chip .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+  .map-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .map-chip[aria-expanded="true"] .ic { transform: rotate(180deg); }
+  .map-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100% - 20px);
+    max-height: 46dvh;
+    overflow-y: auto;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--line-strong);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .3);
+  }
+  .map-panel[hidden] { display: none; }
+  .map-panel-h { margin: 0; font: 700 calc(12px * var(--text-scale)) var(--font-display); color: var(--ink-faint); }
+  .map-result {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px 8px; border: none; border-radius: 12px; background: none;
+    color: var(--ink); text-align: start; font: inherit; cursor: pointer;
+  }
+  .map-result:hover { background: var(--surface-raised); }
+  .map-result .ic { width: 18px; height: 18px; color: var(--accent); flex: none; }
+  .map-pin.is-anchor { --pin: var(--ink, #14120B); }
+  .map-pin.is-anchor::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+
+  .detail-map-block {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1.5px solid var(--line-strong);
+    cursor: pointer;
+    isolation: isolate;
+  }
+  .detail-map { height: 150px; direction: ltr; }
+  .detail-map-hit { position: absolute; inset: 0; z-index: 1000; }
+  .detail-map-cap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    font: 700 calc(13.5px * var(--text-scale)) var(--font-display);
+  }
+  .detail-map-cap .ic { width: 18px; height: 18px; color: var(--accent); }
+  .detail-map-go { margin-inline-start: auto; color: var(--accent); font-size: calc(12.5px * var(--text-scale)); }
+
+  .map-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .map-sheet[hidden] { display: none; }
+  .map-sheet-canvas { flex: 1; min-height: 0; direction: ltr; }
+  .map-sheet-top {
+    position: absolute;
+    z-index: 600;
+    inset-block-start: calc(12px + env(safe-area-inset-top));
+    inset-inline-start: 12px;
+  }
+  .map-sheet-card {
+    position: relative;
+    z-index: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1.5px solid var(--line-strong);
+    border-radius: 22px 22px 0 0;
+  }
+  .map-sheet-kicker { font: 700 calc(12px * var(--text-scale)) var(--font-display); color: var(--ink-faint); }
+  .map-sheet-where { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink-soft); font-size: calc(13.5px * var(--text-scale)); }
+  .map-sheet-where .ic { width: 16px; height: 16px; flex: none; }
+  .map-sheet-dist { margin: 0; font-size: calc(14px * var(--text-scale)); color: var(--ink-soft); }
+  .map-sheet-dist b { font: 800 calc(20px * var(--text-scale)) var(--font-display); color: var(--accent); }
+  .map-sheet-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
 
   /* ---- Activity detail: full-bleed plate, sheet, docked CTA. ---- */
   .detail-screen {
@@ -3274,10 +3683,17 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
     <h1 class="display display-lg home-headline" id="homeHeadline"></h1>
 
-    <div class="searchbar">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.1-4.1"/></svg>
-      <input type="search" id="searchInput" aria-label="Search">
+    <div class="search-row">
+      <div class="searchbar">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.1-4.1"/></svg>
+        <input type="search" id="searchInput" aria-label="Search">
+      </div>
+      <button type="button" class="filter-btn" id="filterBtn"></button>
     </div>
+    <button type="button" class="home-map-btn" id="homeMapBtn"></button>
+    <div class="pf-tags" id="pfTags" hidden></div>
+
+    <div class="loc-prompt" id="locPrompt" hidden></div>
 
     <div class="data-notice" id="homeDataNotice" hidden></div>
 
@@ -3323,10 +3739,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   <div class="frame" id="archiveScreen" hidden>
     <button type="button" class="settings-back" id="archiveBack"></button>
     <h1 class="quiz-title" id="archiveTitleText"></h1>
-    <div class="search-bar">
-      <svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="search" id="archiveSearchInput" aria-label="Search">
+    <div class="search-row">
+      <div class="search-bar">
+        <svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="archiveSearchInput" aria-label="Search">
+      </div>
+      <button type="button" class="filter-btn" id="archiveFilterBtn"></button>
     </div>
+    <div class="pf-tags" id="archivePfTags" hidden></div>
     <div class="chip-row" id="archiveCategoryChips" aria-label="Filter by category"></div>
     <div class="chip-row chip-row--topics" id="archiveTopicChips" aria-label="Filter by topic" hidden></div>
     <div class="fav-list" id="archiveListEl"></div>
@@ -3342,6 +3762,26 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
   <div class="frame" id="settingsScreen" hidden>
     <div class="quiz-screen" id="settingsContent"></div>
+  </div>
+
+  <div class="frame" id="mapScreen" hidden>
+    <header class="map-head">
+      <button type="button" class="map-back" id="mapBackBtn"></button>
+      <h1 class="display display-md" id="mapTitleText"></h1>
+    </header>
+    <div class="map-wrap">
+      <div class="map-canvas" id="mapCanvas"></div>
+      <div class="map-top" id="mapTop">
+        <form class="map-search" id="mapSearchForm" role="search">
+          <input type="search" id="mapSearchInput" autocomplete="off" aria-label="Search">
+          <button type="submit" class="map-search-go" aria-label="Search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.1-4.1"/></svg></button>
+        </form>
+        <div class="map-chips" id="mapChips"></div>
+        <div class="map-panel" id="mapPanel" hidden></div>
+      </div>
+      <p class="map-empty" id="mapEmpty" hidden></p>
+      <button type="button" class="map-locate" id="mapLocateBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.6"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/></svg></button>
+    </div>
   </div>
 
   <div class="frame" id="favoritesScreen" hidden>
@@ -3411,6 +3851,16 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <div class="detail-dock" id="detailDock"></div>
   </div>
 
+  <div class="filter-sheet" id="filterSheet" hidden role="dialog" aria-modal="true">
+    <div class="filter-panel" id="filterPanel"></div>
+  </div>
+
+  <div class="map-sheet" id="mapSheet" hidden role="dialog" aria-modal="true">
+    <div class="map-sheet-top"><button type="button" class="detail-round-btn" id="mapSheetClose"></button></div>
+    <div class="map-sheet-canvas" id="mapSheetCanvas"></div>
+    <div class="map-sheet-card" id="mapSheetCard"></div>
+  </div>
+
   <script>
   // ---- Activities come from the database, not from this file. ----
   // scrape-activities refreshes the table every morning and the app reads
@@ -3425,7 +3875,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     "recurrence_freq", "recurrence_days", "sessions_count", "age_min", "age_max",
     "is_accessible", "price", "price_period", "registration_required",
     "registration_url", "registration_deadline", "capacity", "spots_left",
-    "source_url", "source_name", "status", "image_url", "created_at"
+    "source_url", "source_name", "status", "image_url", "created_at", "lat", "lng"
   ].join(",");
   const ACTIVITIES_CACHE_KEY = "mb_activities_v1";
 
@@ -3464,7 +3914,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   const CATEGORY_COLOR = {
     sport: "#0A8FBF", tech: "#1F5FA8", art: "#B8912A", music: "#8A5A1E",
     stage: "#9C3D54", nature: "#2E6B3A", volunteer: "#13817A", leadership: "#A07A1A",
-    learning: "#00739A", gaming: "#3F5568", wellbeing: "#5E8C3A"
+    learning: "#00739A", gaming: "#3F5568", wellbeing: "#5E8C3A", jobs: "#C4571A"
   };
 
   const LOCALE_TAG = { he: "he-IL", ar: "ar-IL", en: "en-GB", ru: "ru-RU" };
@@ -3519,7 +3969,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     orbit: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.6" stroke-dasharray="3.2 2.6"/>',
     hearts: '<path d="M9.4 18.4S3.8 14.9 3.8 10.9a3 3 0 0 1 5.6-1.6 3 3 0 0 1 5.6 1.6"/><path d="M15.6 20.6s-4.8-3-4.8-6.4a2.6 2.6 0 0 1 4.8-1.4 2.6 2.6 0 0 1 4.8 1.4c0 3.4-4.8 6.4-4.8 6.4z"/>',
     globe: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.6 2.4 3.8 5.4 3.8 8.6s-1.2 6.2-3.8 8.6c-2.6-2.4-3.8-5.4-3.8-8.6s1.2-6.2 3.8-8.6z"/>',
-    user: '<circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20.4c0-4 3.2-6.6 7.2-6.6s7.2 2.6 7.2 6.6"/>'
+    user: '<circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20.4c0-4 3.2-6.6 7.2-6.6s7.2 2.6 7.2 6.6"/>',
+    map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>',
+    filter: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',
+    chevronDown: '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
+    locate: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.6"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/>'
   };
 
   function icon(name, cls) {
@@ -3593,7 +4047,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     wellbeing: () => `<g fill="none" stroke="${ART_PAPER}" stroke-opacity=".92" stroke-width="5" stroke-linecap="round">
         <path d="M-4 20q26-16 52 0t56 0"/><path d="M-4 38q26-16 52 0t56 0"/><path d="M-4 56q26-16 52 0t56 0"/>
       </g>
-      <circle cx="70" cy="36" r="16" fill="#000" fill-opacity=".24"/>`
+      <circle cx="70" cy="36" r="16" fill="#000" fill-opacity=".24"/>`,
+    jobs: () => `<rect x="16" y="26" width="68" height="40" rx="6" fill="${ART_PAPER}" opacity=".92"/>
+      <path d="M38 26v-8a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v8" stroke="#000" stroke-opacity=".3" stroke-width="4" fill="none"/>
+      <rect x="16" y="43" width="68" height="5" fill="#000" fill-opacity=".24"/>
+      <rect x="44" y="39" width="12" height="13" rx="2.5" fill="#000" fill-opacity=".36"/>`
   };
 
   function categoryArtSvg(a) {
@@ -3933,7 +4391,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const signal = favoritedTopicsAndCategories();
     const hasFriendSignal = [...followedFavoritesByActivity.keys()].some(id => !favoriteIds.has(id));
     const hasSignal = currentInterestTopics.length > 0 || signal.topics.size > 0 || signal.categories.size > 0 || hasFriendSignal;
-    const sorted = [...activities];
+    const sorted = [...pfActivities()];
     if (!hasSignal) {
       sorted.sort((a, b) => activityTimestamp(a) - activityTimestamp(b));
     } else {
@@ -3954,7 +4412,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       if (d.getDay() === 6) break;
     }
     const hits = [];
-    for (const a of activities) {
+    for (const a of pfActivities()) {
       if ((a.status || "open") !== "open") continue;
       const hit = a.schedule_type === "recurring"
         ? days.find(d => (a.recurrence_days || []).includes(d.dow) && (!a.start_date || a.start_date <= d.iso) && (!a.end_date || a.end_date >= d.iso))
@@ -3965,7 +4423,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   }
 
   function newestActivities() {
-    return [...activities].sort((a, b) => {
+    return [...pfActivities()].sort((a, b) => {
       if (a.created_at && b.created_at) return new Date(b.created_at) - new Date(a.created_at);
       return activities.indexOf(b) - activities.indexOf(a);
     });
@@ -4024,7 +4482,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           <span class="card-sm-kind">${kindLabel(a)}</span>
           <h3 class="post-title">${a.title}</h3>
           <p class="post-meta">${icon("clock")}<span>${[when.main, when.sub].filter(Boolean).join(" · ")}</span></p>
-          <p class="post-meta">${icon("pin")}<span>${a.neighborhood || a.location_name}</span></p>
+          <p class="post-meta">${icon("pin")}<span>${a.neighborhood || a.location_name}${distSuffix(a)}</span></p>
         </div>
         ${saveBtnHtml(a, "card-sm-save")}
       </div>`;
@@ -4101,7 +4559,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     homeCategoryChipsEl.innerHTML = chips.map(c => `
       <button type="button" class="chip" aria-pressed="${homeState.category === c.key}" data-cat="${c.key ?? ""}"${c.color ? ` style="--chip-color:${c.color}"` : ""}>${c.label}</button>
     `).join("");
-    const list = activities.filter(a => !homeState.category || a.category === homeState.category)
+    const list = pfActivities().filter(a => !homeState.category || a.category === homeState.category)
       .sort((a, b) => activityTimestamp(a) - activityTimestamp(b));
     homeAllListEl.innerHTML = list.length ? list.map(a => favRowHtml(a)).join("") : `<p class="rail-empty">${t.emptyStateMsg}</p>`;
   }
@@ -4133,6 +4591,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     document.getElementById("homeUserBtn").hidden = false;
 
     document.getElementById("homeHeadline").textContent = guest ? t.homeHeadlineGuest : t.homeHeadline;
+    renderPfBar();
     searchInput.placeholder = t.searchPlaceholder;
 
     const msgBtn = document.getElementById("homeMessagesBtn");
@@ -4377,7 +4836,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
   function prefsComplete(p) {
     return !!(p && p.first_name && p.last_name && p.age_range && p.grade && p.area
-      && (p.interest_topics || []).length && (p.activity_types || []).length);
+      && (p.interest_topics || []).length);
   }
 
   // Does the activity meet on some day in [from, from + days)? Weekly ones by
@@ -4525,6 +4984,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     document.getElementById("archiveTitleText").textContent = archiveState.mode === "new" ? t.newSectionTitle
       : archiveState.mode === "week" ? t.weekSectionTitle : t.recommendedSectionTitle;
     archiveSearchInputEl.placeholder = t.searchPlaceholder;
+    renderPfBar();
 
     const catChips = [{ key: null, label: t.chipAll }, ...categoryOrder().map(c => ({ key: c, label: t.categories[c] || c, color: CATEGORY_COLOR[c] }))];
     archiveCategoryChipsEl.innerHTML = catChips.map(c => `
@@ -4604,6 +5064,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     settingsScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     archiveScreenEl.hidden = false;
     bottomNavEl.hidden = false;
     archiveState.mode = mode;
@@ -4819,7 +5280,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           </div>
           <h3 class="fav-row-title">${a.title}</h3>
           <p class="fav-row-meta">${icon("calendar")}<span>${when.main}</span></p>
-          <p class="fav-row-meta">${icon("pin")}<span>${a.neighborhood || a.location_name}</span></p>
+          <p class="fav-row-meta">${icon("pin")}<span>${a.neighborhood || a.location_name}${distSuffix(a)}</span></p>
           ${friendsMetaHtml(a.id, "fav-row-meta")}
         </div>
         ${readOnly ? "" : `<button type="button" class="fav-star-btn" data-fav-id="${a.id}" aria-pressed="${isFav}" aria-label="${isFav ? L().unfavoriteLabel : L().favoriteLabel}">${icon("heart")}</button>`}
@@ -5045,6 +5506,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   }
 
   function closeActivityDetail() {
+    closeMapSheet();
+    destroyDetailMap();
     favDetailOpenId = null;
     resetReviewState();
     detailScreenEl.hidden = true;
@@ -5078,6 +5541,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       detailSaveBtnEl.dataset.favId = a.id;
     }
 
+    destroyDetailMap();
     detailSheetEl.innerHTML = `
       <div>
         <div class="detail-kicker">
@@ -5091,6 +5555,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       ${a.description && a.description !== a.title ? `<p class="detail-desc">${a.description}</p>` : ""}
       ${a.short_description ? `<p class="lede" style="max-width:none">${a.short_description}</p>` : ""}
       <div class="fact-list">${factRowsFor(a)}</div>
+      ${detailMapHtml(a)}
       <div id="detailFriends"></div>
       <div class="rev-block" id="detailReviews"></div>
       ${(a.topics || []).length ? `<div class="topic-tags">${a.topics.map(x => `<span class="topic-tag">${x}</span>`).join("")}</div>` : ""}
@@ -5105,6 +5570,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       </div>`;
 
     renderReviewsBlock();
+    mountDetailMap(a);
 
     // Padding for the docked CTA, measured rather than guessed.
     requestAnimationFrame(() => {
@@ -5430,11 +5896,698 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     settingsScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     favoritesScreenEl.hidden = false;
     bottomNavEl.hidden = false;
     setActiveTab("favorites");
     renderFavorites();
   }
+
+  // ---- Places: location permission, distances and the map. ----
+  // The position lives in memory only: it is never written to localStorage or
+  // sent to Supabase, so closing the tab forgets it. The browser's own prompt
+  // is only ever shown after the user taps "enable" on our own explanation, so
+  // a refusal costs nothing (a blocked prompt cannot be asked again).
+  // Leaflet is kept off the global `L`, which this file already uses for the
+  // strings function (see noConflict next to the Leaflet script tag in the head).
+  let userLoc = null;               // { lat, lng, acc }
+  let locStatus = "idle";           // idle | asking | granted | denied | unavailable
+  const LOC_DISMISS_KEY = "mb_loc_dismissed";
+
+  const hasCoords = a => typeof a.lat === "number" && typeof a.lng === "number";
+
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371, rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  function distanceKm(a) {
+    return userLoc && hasCoords(a) ? haversineKm(userLoc.lat, userLoc.lng, a.lat, a.lng) : null;
+  }
+
+  function distanceText(a) {
+    const km = distanceKm(a);
+    if (km == null) return "";
+    const t = L();
+    return km < 1 ? t.distM(Math.max(10, Math.round(km * 100) * 10)) : t.distKm(km < 10 ? km.toFixed(1) : String(Math.round(km)));
+  }
+
+  // " · 2.3 ק״מ ממך" for the end of a card's place line; nothing without a fix.
+  function distSuffix(a) {
+    const d = distanceText(a);
+    return d ? ` · ${L().distAway(d)}` : "";
+  }
+
+  function requestLocation() {
+    if (!navigator.geolocation || !window.isSecureContext) { locStatus = "unavailable"; afterLocChange(); return; }
+    locStatus = "asking";
+    afterLocChange(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy };
+        locStatus = "granted";
+        afterLocChange();
+      },
+      err => {
+        locStatus = err && err.code === 1 ? "denied" : "unavailable";
+        afterLocChange();
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  }
+
+  // Already allowed earlier: take a fix without asking again. Otherwise wait for
+  // the user to ask for it.
+  async function initLocation() {
+    try {
+      const p = navigator.permissions ? await navigator.permissions.query({ name: "geolocation" }) : null;
+      if (p && p.state === "granted") requestLocation();
+      else if (p && p.state === "denied") locStatus = "denied";
+    } catch { /* no Permissions API: the soft prompt is the way in */ }
+    renderLocPrompt();
+  }
+
+  const locPromptEl = document.getElementById("locPrompt");
+
+  function renderLocPrompt() {
+    const t = L();
+    const show = (locStatus === "idle" && localStorage.getItem(LOC_DISMISS_KEY) !== "1") || locStatus === "asking";
+    locPromptEl.hidden = !show;
+    if (!show) { locPromptEl.innerHTML = ""; return; }
+    const asking = locStatus === "asking";
+    locPromptEl.innerHTML = `
+      ${icon("pin")}
+      <p class="loc-prompt-text">${asking ? t.locAsking : t.locPromptText}</p>
+      ${asking ? "" : `<div class="loc-prompt-actions">
+        <button type="button" class="map-btn" data-loc-allow>${t.locAllow}</button>
+        <button type="button" class="map-btn is-quiet" data-loc-later>${t.locLater}</button>
+      </div>`}`;
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-loc-allow], [data-loc-refresh]")) { requestLocation(); return; }
+    if (e.target.closest("[data-loc-later]")) { localStorage.setItem(LOC_DISMISS_KEY, "1"); renderLocPrompt(); }
+  });
+
+  // A new fix repaints only what shows distances. `light` is the "asking" blip:
+  // just the prompt and the map's controls, no list repaints.
+  function afterLocChange(light) {
+    renderLocPrompt();
+    if (!mapScreenEl.hidden) { renderMapChips(); renderMapPanel(); if (!light) updateMapMarkers(true); }
+    if (!filterSheetEl.hidden) renderFilterSheet();
+    if (light) return;
+    if (appStarted && !appRootEl.hidden) renderHome();
+    if (!favoritesScreenEl.hidden) renderFavorites();
+    if (!archiveScreenEl.hidden) renderArchive();
+    if (!detailScreenEl.hidden) refreshDetailMap();
+    if (!mapSheetEl.hidden) renderMapSheet();
+  }
+
+  // ---- One filter for Home, the archive and the map ----
+  // The same state drives all three, so a choice made on Home is still there
+  // on the map and the other way round. In memory only: a reload starts clean.
+  // `radius` is measured from pfOrigin() — the user, or an address picked on the map.
+  const pf = { cats: [], kinds: [], places: [], radius: null, anchor: null, originMode: "me" };
+  const MAP_RADII = [1, 3, 5, 10, 25];
+  const placeOf = a => a.neighborhood || a.location_name || "";
+  const KIND_KEYS = { club: "kindClub", event: "kindEvent", activity: "kindActivity" };
+
+  const filterSheetEl = document.getElementById("filterSheet");
+  const filterBtnEl = document.getElementById("filterBtn");
+  const pfTagsEl = document.getElementById("pfTags");
+  const archiveFilterBtnEl = document.getElementById("archiveFilterBtn");
+  const archivePfTagsEl = document.getElementById("archivePfTags");
+
+  function pfOrigin() { return pf.originMode === "anchor" && pf.anchor ? pf.anchor : userLoc; }
+  function pfActive() { return pf.cats.length + pf.kinds.length + pf.places.length + (pf.radius != null ? 1 : 0); }
+
+  function passesPF(a) {
+    if (pf.cats.length && !pf.cats.includes(a.category)) return false;
+    if (pf.kinds.length && !pf.kinds.includes(detailKind(a))) return false;
+    if (pf.places.length && !pf.places.includes(placeOf(a))) return false;
+    if (pf.radius != null) {
+      const o = pfOrigin();
+      // No origin yet: the distance filter waits for one instead of hiding everything.
+      if (o && (!hasCoords(a) || haversineKm(o.lat, o.lng, a.lat, a.lng) > pf.radius)) return false;
+    }
+    return true;
+  }
+  const pfActivities = () => activities.filter(passesPF);
+
+  // Places are chosen by index: the names are stored HTML-escaped, and a quote
+  // in one would not survive a round trip through a data attribute.
+  function pfPlaceList() {
+    const count = new Map();
+    for (const a of activities) { const p = placeOf(a); if (p) count.set(p, (count.get(p) || 0) + 1); }
+    return [...count.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(e => e[0]);
+  }
+
+  const pfChip = (attr, val, label, on, color) =>
+    `<button type="button" class="chip" aria-pressed="${on}" ${attr}="${val}"${color ? ` style="--chip-color:${color}"` : ""}>${label}</button>`;
+
+  function locNoteHtml() {
+    const t = L();
+    const note = (text, btn) => `<p class="map-note">${icon("pin")}<span>${text}</span>${btn || ""}</p>`;
+    if (locStatus === "denied") return note(t.locDenied);
+    if (locStatus === "asking") return note(t.locAsking);
+    if (locStatus === "unavailable") return note(t.locUnavailable, `<button type="button" class="map-btn" data-loc-refresh>${t.locRetry}</button>`);
+    return note(t.locNeededForRadius, `<button type="button" class="map-btn" data-loc-allow>${t.locAllow}</button>`);
+  }
+
+  function pfDistHtml() {
+    const t = L();
+    let html = "";
+    if (userLoc && pf.anchor) {
+      html += `<div class="chip-wrap">${pfChip("data-pf-origin", "me", t.mapFromMe, pf.originMode === "me")}${pfChip("data-pf-origin", "anchor", escHtml(pf.anchor.label), pf.originMode === "anchor")}</div>`;
+    }
+    if (pfOrigin()) {
+      html += `<div class="chip-wrap">${[pfChip("data-pf-radius", "", t.chipAll, pf.radius === null)]
+        .concat(MAP_RADII.map(r => pfChip("data-pf-radius", r, t.mapKm(r), pf.radius === r))).join("")}</div>`;
+    } else {
+      html += locNoteHtml();
+    }
+    if (pf.anchor) html += `<button type="button" class="map-btn is-quiet" data-pf-anchor-clear>${t.mapClearAddress}</button>`;
+    return html;
+  }
+
+  function pfSectionHtml(key) {
+    const t = L();
+    if (key === "cat") return Object.keys(t.categories).map(c => pfChip("data-pf-cat", c, t.categories[c], pf.cats.includes(c), CATEGORY_COLOR[c])).join("");
+    if (key === "kind") return Object.keys(KIND_KEYS).map(k => pfChip("data-pf-kind", k, t[KIND_KEYS[k]], pf.kinds.includes(k))).join("");
+    if (key === "place") return pfPlaceList().map((p, i) => pfChip("data-pf-place", i, p, pf.places.includes(p))).join("");
+    return pfDistHtml();
+  }
+
+  // Handles a tap on any filter control, on Home's sheet or inside the map.
+  function pfClick(e) {
+    const el = e.target.closest("[data-pf-cat],[data-pf-kind],[data-pf-place],[data-pf-radius],[data-pf-origin],[data-pf-anchor-clear],[data-pf-clear],[data-pf-remove]");
+    if (!el) return false;
+    const d = el.dataset;
+    const tog = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); };
+    if (d.pfCat !== undefined) tog(pf.cats, d.pfCat);
+    else if (d.pfKind !== undefined) tog(pf.kinds, d.pfKind);
+    else if (d.pfPlace !== undefined) tog(pf.places, pfPlaceList()[Number(d.pfPlace)]);
+    else if (d.pfRadius !== undefined) pf.radius = d.pfRadius === "" ? null : Number(d.pfRadius);
+    else if (d.pfOrigin !== undefined) pf.originMode = d.pfOrigin;
+    else if (d.pfAnchorClear !== undefined) { pf.anchor = null; pf.originMode = "me"; }
+    else if (d.pfClear !== undefined) { pf.cats = []; pf.kinds = []; pf.places = []; pf.radius = null; }
+    else if (d.pfRemove !== undefined) {
+      const [kind, val] = d.pfRemove.split("|");
+      if (kind === "cat") tog(pf.cats, val);
+      else if (kind === "kind") tog(pf.kinds, val);
+      else if (kind === "place") tog(pf.places, pfPlaceList()[Number(val)]);
+      else pf.radius = null;
+    }
+    if (pfActive()) logUserEvent("filter");
+    pfChanged();
+    return true;
+  }
+
+  function pfChanged() {
+    renderPfBar();
+    if (!filterSheetEl.hidden) renderFilterSheet();
+    if (!mapScreenEl.hidden) { renderMapChips(); renderMapPanel(); updateMapMarkers(true); }
+    if (appStarted && !appRootEl.hidden) renderHome();
+    if (!archiveScreenEl.hidden) renderArchive();
+  }
+
+  // The filter button's badge, the tag row of what is active, and the map button.
+  function renderPfBar() {
+    const t = L();
+    const rtl = LANG_DIR[currentLang] === "rtl";
+    const n = pfActive();
+    for (const btn of [filterBtnEl, archiveFilterBtnEl]) {
+      btn.innerHTML = `${icon("filter")}${n ? `<b class="filter-badge">${n}</b>` : ""}`;
+      btn.setAttribute("aria-label", t.filterBtn);
+      btn.setAttribute("aria-pressed", String(n > 0));
+    }
+
+    const homeMapBtn = document.getElementById("homeMapBtn");
+    homeMapBtn.innerHTML = `${icon("map")}<span class="home-map-text"><b>${t.homeMapBtn}</b><small>${t.homeMapSub}</small></span>${icon(rtl ? "chevron" : "chevronBack")}`;
+
+    const tags = [];
+    pf.cats.forEach(c => tags.push([t.categories[c] || c, "cat|" + c]));
+    pf.kinds.forEach(k => tags.push([t[KIND_KEYS[k]], "kind|" + k]));
+    const places = pfPlaceList();
+    pf.places.forEach(p => tags.push([p, "place|" + places.indexOf(p)]));
+    if (pf.radius != null) tags.push([`${t.mapKm(pf.radius)} · ${pf.originMode === "anchor" && pf.anchor ? escHtml(pf.anchor.label) : t.mapFromMe}`, "radius|"]);
+    for (const el of [pfTagsEl, archivePfTagsEl]) el.hidden = !tags.length;
+    pfTagsEl.innerHTML = archivePfTagsEl.innerHTML = tags.map(([label, rm]) => `<button type="button" class="pf-tag" data-pf-remove="${rm}">${label}${icon("x")}</button>`).join("")
+      + (tags.length > 1 ? `<button type="button" class="pf-tag is-clear" data-pf-clear>${t.filterClear}</button>` : "");
+  }
+
+  function renderFilterSheet() {
+    const t = L();
+    const panel = document.getElementById("filterPanel");
+    const prev = panel.querySelector(".filter-body");
+    const scroll = prev ? prev.scrollTop : 0;
+    const sec = (title, body) => `<section class="filter-sec"><h3>${title}</h3>${body}</section>`;
+    const chips = key => `<div class="chip-wrap">${pfSectionHtml(key)}</div>`;
+    panel.innerHTML = `
+      <div class="filter-head">
+        <h2 class="display display-md">${t.filterTitle}</h2>
+        <button type="button" class="filter-close" data-filter-close aria-label="${t.mapClose}">${icon("x")}</button>
+      </div>
+      <div class="filter-body">
+        ${sec(t.filterInterest, chips("cat"))}
+        ${sec(t.filterKind, chips("kind"))}
+        ${sec(t.filterPlace, chips("place"))}
+        ${sec(t.filterNear, pfDistHtml())}
+      </div>
+      <div class="filter-foot">
+        <button type="button" class="map-btn is-quiet" data-pf-clear>${t.filterClear}</button>
+        <button type="button" class="map-btn" data-filter-close>${t.filterShow(pfActivities().length)}</button>
+      </div>`;
+    panel.querySelector(".filter-body").scrollTop = scroll;
+  }
+
+  function openFilterSheet() {
+    filterSheetEl.hidden = false;
+    document.body.style.overflow = "hidden";
+    renderFilterSheet();
+  }
+  function closeFilterSheet() {
+    filterSheetEl.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  filterBtnEl.addEventListener("click", openFilterSheet);
+  archiveFilterBtnEl.addEventListener("click", openFilterSheet);
+  archivePfTagsEl.addEventListener("click", pfClick);
+  document.getElementById("homeMapBtn").addEventListener("click", showMap);
+  pfTagsEl.addEventListener("click", pfClick);
+  filterSheetEl.addEventListener("click", (e) => {
+    if (e.target === filterSheetEl || e.target.closest("[data-filter-close]")) { closeFilterSheet(); return; }
+    pfClick(e);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !filterSheetEl.hidden) { closeFilterSheet(); e.stopImmediatePropagation(); }
+  }, true);
+
+  // ---- The map: opened from Home. Filters live inside it, as in Google Maps:
+  // a search box over the top, a row of filter chips under it, and a small
+  // panel dropping from the chip that was tapped. ----
+  const mapScreenEl = document.getElementById("mapScreen");
+  const mapChipsEl = document.getElementById("mapChips");
+  const mapPanelEl = document.getElementById("mapPanel");
+  const mapSearchInputEl = document.getElementById("mapSearchInput");
+  const mapCanvasEl = document.getElementById("mapCanvas");
+  const mapEmptyEl = document.getElementById("mapEmpty");
+  const mapState = { panel: null, q: "", results: [], loading: false, err: "", seq: 0 };
+  const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const OSM_ATTRIBUTION = "&copy; OpenStreetMap";
+  let leafletMap = null, mapLayer = null, mapUserLayer = null;
+
+  function showMap() {
+    appRootEl.hidden = true;
+    welcomeScreenEl.hidden = true;
+    archiveScreenEl.hidden = true;
+    socialScreenEl.hidden = true;
+    profileScreenEl.hidden = true;
+    settingsScreenEl.hidden = true;
+    otherProfileScreenEl.hidden = true;
+    followListScreenEl.hidden = true;
+    favoritesScreenEl.hidden = true;
+    mapScreenEl.hidden = false;
+    bottomNavEl.hidden = false;
+    setActiveTab("home");
+    mapState.panel = null;
+    renderMap(true);
+    window.scrollTo(0, 0);
+  }
+
+  function renderMapChips() {
+    const t = L();
+    const defs = [
+      ["cat", t.filterInterest, pf.cats.length],
+      ["kind", t.filterKind, pf.kinds.length],
+      ["place", t.filterPlace, pf.places.length],
+      ["dist", pf.radius != null ? t.mapKm(pf.radius) : t.mapDistChip, pf.radius != null ? 1 : 0]
+    ];
+    mapChipsEl.innerHTML = defs.map(([k, label, n]) =>
+      `<button type="button" class="map-chip${n ? " is-on" : ""}" data-map-panel="${k}" aria-expanded="${mapState.panel === k}">${label}${k !== "dist" && n ? ` · ${n}` : ""}${icon("chevronDown")}</button>`).join("");
+  }
+
+  function renderMapPanel() {
+    const t = L();
+    const p = mapState.panel;
+    mapPanelEl.hidden = !p;
+    if (!p) { mapPanelEl.innerHTML = ""; return; }
+    let body = "";
+    if (p === "search") {
+      const q = escHtml(mapState.q.trim());
+      const places = pfPlaceList();
+      const locals = q ? places.map((name, i) => [name, i]).filter(([name]) => name.includes(q)).slice(0, 4) : [];
+      if (locals.length) body += `<p class="map-panel-h">${t.mapPlacesFound}</p><div class="chip-wrap">${locals.map(([name, i]) => `<button type="button" class="chip" data-map-place="${i}">${name}</button>`).join("")}</div>`;
+      if (mapState.loading) body += `<p class="map-note"><span>${t.mapSearching}</span></p>`;
+      if (mapState.results.length) {
+        body += `<p class="map-panel-h">${t.mapAddressesFound}</p>` + mapState.results.map((r, i) =>
+          `<button type="button" class="map-result" data-map-result="${i}">${icon("pin")}<span>${escHtml(r.label)}</span></button>`).join("");
+      }
+      if (mapState.err) body += `<p class="map-note"><span>${mapState.err}</span></p>`;
+      if (!q) body += `<p class="map-panel-h">${t.mapSearchHint}</p>`;
+      else if (!mapState.loading && !mapState.results.length && !mapState.err) body += `<button type="button" class="map-btn" data-map-geocode>${t.mapSearchAddress}</button>`;
+    } else if (p === "dist") {
+      body = pfDistHtml();
+    } else {
+      body = `<div class="chip-wrap">${pfSectionHtml(p)}</div>`;
+    }
+    mapPanelEl.innerHTML = body + (p !== "search" && pfActive() ? `<button type="button" class="map-btn is-quiet" data-pf-clear>${t.filterClear}</button>` : "");
+  }
+
+  // Address search goes to OpenStreetMap's Nominatim, only when asked for (Enter
+  // or the button) and only with the text typed — never the user's position.
+  async function geocode(q) {
+    if (!q) return;
+    const seq = ++mapState.seq;
+    mapState.loading = true; mapState.err = ""; mapState.results = [];
+    renderMapPanel();
+    try {
+      const lang = { he: "he", ar: "ar", en: "en", ru: "ru" }[currentLang] || "he";
+      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=il&accept-language=" + lang
+        + "&viewbox=35.10,31.88,35.32,31.70&q=" + encodeURIComponent(q);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("http " + res.status);
+      const data = await res.json();
+      if (seq !== mapState.seq) return;
+      mapState.results = data.map(x => ({ lat: Number(x.lat), lng: Number(x.lon), label: String(x.display_name).split(",").slice(0, 2).join(",").trim() }));
+      mapState.results = mapState.results.filter((r, i, all) => all.findIndex(x => x.label === r.label) === i);
+      if (!mapState.results.length) mapState.err = L().mapNoResults;
+    } catch {
+      if (seq !== mapState.seq) return;
+      mapState.err = L().mapSearchFail;
+    }
+    mapState.loading = false;
+    renderMapPanel();
+  }
+
+  document.getElementById("mapTop").addEventListener("click", (e) => {
+    if (pfClick(e)) return;
+    const panelBtn = e.target.closest("[data-map-panel]");
+    if (panelBtn) {
+      mapState.panel = mapState.panel === panelBtn.dataset.mapPanel ? null : panelBtn.dataset.mapPanel;
+      renderMapChips(); renderMapPanel();
+      return;
+    }
+    const placeBtn = e.target.closest("[data-map-place]");
+    if (placeBtn) {
+      pf.places = [pfPlaceList()[Number(placeBtn.dataset.mapPlace)]];
+      mapState.panel = null; mapState.q = ""; mapSearchInputEl.value = "";
+      pfChanged();
+      return;
+    }
+    const resultBtn = e.target.closest("[data-map-result]");
+    if (resultBtn) {
+      const r = mapState.results[Number(resultBtn.dataset.mapResult)];
+      pf.anchor = { lat: r.lat, lng: r.lng, label: r.label };
+      pf.originMode = "anchor";
+      if (pf.radius == null) pf.radius = 3;   // an address with no distance would filter nothing
+      mapState.panel = "dist"; mapState.q = r.label; mapState.results = [];
+      mapSearchInputEl.value = r.label;
+      pfChanged();
+      return;
+    }
+    if (e.target.closest("[data-map-geocode]")) geocode(mapState.q.trim());
+  });
+
+  document.getElementById("mapSearchForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    mapState.panel = "search";
+    renderMapChips();
+    geocode(mapSearchInputEl.value.trim());
+  });
+  mapSearchInputEl.addEventListener("input", () => {
+    mapState.q = mapSearchInputEl.value;
+    mapState.results = []; mapState.err = ""; mapState.seq++; mapState.loading = false;
+    mapState.panel = "search";
+    renderMapChips(); renderMapPanel();
+  });
+  mapSearchInputEl.addEventListener("focus", () => {
+    if (mapState.panel !== "search") { mapState.panel = "search"; renderMapChips(); renderMapPanel(); }
+  });
+  document.getElementById("mapBackBtn").addEventListener("click", () => showApp(userProfile?.username || null));
+
+  function ensureMap() {
+    const LF = window.LeafletLib;
+    if (!LF) return false;
+    if (leafletMap) return true;
+    leafletMap = LF.map(mapCanvasEl, { minZoom: 7, zoomControl: false }).setView([31.7683, 35.2137], 12);
+    LF.control.zoom({ position: "bottomleft" }).addTo(leafletMap);
+    leafletMap.attributionControl.setPrefix(false);
+    LF.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(leafletMap);
+    mapLayer = LF.layerGroup().addTo(leafletMap);
+    mapUserLayer = LF.layerGroup().addTo(leafletMap);
+    leafletMap.on("click", () => {
+      if (!mapState.panel) return;
+      mapState.panel = null; renderMapChips(); renderMapPanel();
+      if (document.activeElement === mapSearchInputEl) mapSearchInputEl.blur();
+    });
+    return true;
+  }
+
+  const visibleMapActivities = () => activities.filter(a => hasCoords(a) && passesPF(a));
+
+  function mapPopupEl(items) {
+    const t = L();
+    const el = document.createElement("div");
+    el.className = "map-pop";
+    el.dir = LANG_DIR[currentLang];
+    const rows = items.slice(0, 6).map(a => `
+      <button type="button" class="map-pop-row" data-open-id="${a.id}" style="--dot:${CATEGORY_COLOR[a.category] || "#0A8FBF"}">
+        <span class="map-pop-dot"></span>
+        <span class="map-pop-text"><b>${a.title}</b><small>${[t.categories[a.category] || a.category, distanceText(a)].filter(Boolean).join(" · ")}</small></span>
+      </button>`).join("");
+    el.innerHTML = `
+      <p class="map-pop-venue">${icon("pin")}<span>${items[0].location_name || items[0].neighborhood || ""}</span></p>
+      ${rows}${items.length > 6 ? `<p class="map-pop-more">${t.mapMore(items.length - 6)}</p>` : ""}`;
+    // Leaflet stops clicks at the popup wrapper, so the handler lives on the content itself.
+    el.addEventListener("click", (e) => {
+      const row = e.target.closest("[data-open-id]");
+      if (row) openActivityDetail(row.dataset.openId);
+    });
+    return el;
+  }
+
+  function addUserDot(layer) {
+    const LF = window.LeafletLib;
+    if (!userLoc) return;
+    if (userLoc.acc && userLoc.acc < 1500) {
+      LF.circle([userLoc.lat, userLoc.lng], { radius: userLoc.acc, color: "#1F6FEB", weight: 1, fillOpacity: 0.1, interactive: false }).addTo(layer);
+    }
+    LF.circleMarker([userLoc.lat, userLoc.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#1F6FEB", fillOpacity: 1, interactive: false }).addTo(layer);
+  }
+
+  function updateMapMarkers(fit) {
+    const t = L();
+    if (!ensureMap()) {
+      mapEmptyEl.hidden = false;
+      mapEmptyEl.textContent = t.mapLoadFail;
+      return;
+    }
+    const LF = window.LeafletLib;
+    mapLayer.clearLayers();
+    mapUserLayer.clearLayers();
+    const list = visibleMapActivities();
+    mapEmptyEl.hidden = list.length > 0;
+    mapEmptyEl.textContent = t.mapEmpty;
+
+    const groups = new Map();
+    for (const a of list) {
+      const k = a.lat.toFixed(4) + "," + a.lng.toFixed(4);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(a);
+    }
+    const pts = [];
+    for (const items of groups.values()) {
+      const same = items.every(x => x.category === items[0].category);
+      const color = same ? (CATEGORY_COLOR[items[0].category] || "#0A8FBF") : "#14120B";
+      const pin = LF.divIcon({
+        className: "map-pin-wrap",
+        html: `<div class="map-pin" style="--pin:${color}">${items.length > 1 ? items.length : ""}</div>`,
+        iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
+      });
+      LF.marker([items[0].lat, items[0].lng], { icon: pin }).addTo(mapLayer)
+        .bindPopup(() => mapPopupEl(items), { maxWidth: 270, minWidth: 210 });
+      pts.push([items[0].lat, items[0].lng]);
+    }
+
+    addUserDot(mapUserLayer);
+    if (pf.anchor) {
+      LF.marker([pf.anchor.lat, pf.anchor.lng], {
+        icon: LF.divIcon({ className: "map-pin-wrap", html: `<div class="map-pin is-anchor"></div>`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+        interactive: false
+      }).addTo(mapUserLayer);
+    }
+    const origin = pfOrigin();
+    let radiusCircle = null;
+    if (origin && pf.radius != null) {
+      radiusCircle = LF.circle([origin.lat, origin.lng], { radius: pf.radius * 1000, color: "#1F6FEB", weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(mapUserLayer);
+    }
+
+    if (!fit) return;
+    if (radiusCircle) {
+      leafletMap.fitBounds(radiusCircle.getBounds(), { padding: [24, 24] });
+    } else if (pf.anchor && pf.originMode === "anchor") {
+      leafletMap.setView([pf.anchor.lat, pf.anchor.lng], 15);
+    } else if (pts.length) {
+      const bounds = [...pts];
+      // Include the user only when they are near the catalog: someone far away
+      // would otherwise get a world-sized view that shows nothing.
+      if (userLoc && pts.some(p => haversineKm(userLoc.lat, userLoc.lng, p[0], p[1]) < 60)) bounds.push([userLoc.lat, userLoc.lng]);
+      leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    } else if (userLoc) {
+      leafletMap.setView([userLoc.lat, userLoc.lng], 13);
+    }
+  }
+
+  function renderMap(fit) {
+    const t = L();
+    const rtl = LANG_DIR[currentLang] === "rtl";
+    document.getElementById("mapTitleText").textContent = t.mapTitle;
+    const back = document.getElementById("mapBackBtn");
+    back.innerHTML = icon(rtl ? "chevronBack" : "chevron");
+    back.setAttribute("aria-label", t.backLabel);
+    document.getElementById("mapLocateBtn").setAttribute("aria-label", t.locMe);
+    mapSearchInputEl.placeholder = t.mapSearchPlaceholder;
+    renderMapChips();
+    renderMapPanel();
+    updateMapMarkers(!!fit);
+    // The container had no size while hidden.
+    requestAnimationFrame(() => { if (leafletMap) { leafletMap.invalidateSize(); if (fit) updateMapMarkers(true); } });
+  }
+
+  document.getElementById("mapLocateBtn").addEventListener("click", () => {
+    if (userLoc && leafletMap) leafletMap.flyTo([userLoc.lat, userLoc.lng], Math.max(leafletMap.getZoom(), 14));
+    requestLocation();
+  });
+
+  // ---- The small map on an activity, and the full view it opens ----
+  let detailMapObj = null, sheetMapObj = null, sheetActivityId = null;
+  const mapSheetEl = document.getElementById("mapSheet");
+
+  function detailMapHtml(a) {
+    if (!hasCoords(a)) return "";
+    const t = L();
+    const d = distanceText(a);
+    return `
+      <div class="detail-map-block" role="button" tabindex="0" aria-label="${t.mapExpandLabel}">
+        <div class="detail-map" id="detailMap"></div>
+        <span class="detail-map-hit"></span>
+        <div class="detail-map-cap">${icon("pin")}<span id="detailMapDist">${d ? t.distAway(d) : t.mapTapForDistance}</span><span class="detail-map-go">${t.mapExpand}</span></div>
+      </div>`;
+  }
+
+  function pinIcon(a) {
+    return window.LeafletLib.divIcon({
+      className: "map-pin-wrap",
+      html: `<div class="map-pin" style="--pin:${CATEGORY_COLOR[a.category] || "#0A8FBF"}"></div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    });
+  }
+
+  function destroyDetailMap() {
+    if (detailMapObj) { detailMapObj.remove(); detailMapObj = null; }
+  }
+
+  function mountDetailMap(a) {
+    destroyDetailMap();
+    const host = document.getElementById("detailMap");
+    if (!host || !window.LeafletLib || !hasCoords(a)) return;
+    const LF = window.LeafletLib;
+    detailMapObj = LF.map(host, {
+      zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
+      touchZoom: false, boxZoom: false, keyboard: false, tap: false
+    });
+    detailMapObj.attributionControl.setPrefix(false);
+    LF.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(detailMapObj);
+    LF.marker([a.lat, a.lng], { icon: pinIcon(a), interactive: false }).addTo(detailMapObj);
+    const layer = LF.layerGroup().addTo(detailMapObj);
+    addUserDot(layer);
+    if (userLoc) detailMapObj.fitBounds([[a.lat, a.lng], [userLoc.lat, userLoc.lng]], { padding: [30, 30], maxZoom: 16 });
+    else detailMapObj.setView([a.lat, a.lng], 15);
+    requestAnimationFrame(() => detailMapObj && detailMapObj.invalidateSize());
+  }
+
+  // The fix arrived while an activity is open: redraw its map and distance line
+  // only, never the sheet — it may hold a half-typed review.
+  function refreshDetailMap() {
+    const a = activities.find(x => x.id === favDetailOpenId);
+    if (!a) return;
+    const el = document.getElementById("detailMapDist");
+    const d = distanceText(a);
+    if (el) el.textContent = d ? L().distAway(d) : L().mapTapForDistance;
+    mountDetailMap(a);
+  }
+
+  detailSheetEl.addEventListener("click", (e) => {
+    if (e.target.closest(".detail-map-block")) openMapSheet(favDetailOpenId);
+  });
+  detailSheetEl.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("detail-map-block")) {
+      e.preventDefault();
+      openMapSheet(favDetailOpenId);
+    }
+  });
+
+  function openMapSheet(id) {
+    const a = activities.find(x => x.id === id);
+    if (!a || !hasCoords(a)) return;
+    sheetActivityId = id;
+    mapSheetEl.hidden = false;
+    renderMapSheet();
+  }
+
+  function closeMapSheet() {
+    if (sheetMapObj) { sheetMapObj.remove(); sheetMapObj = null; }
+    sheetActivityId = null;
+    mapSheetEl.hidden = true;
+    document.getElementById("mapSheetCard").innerHTML = "";
+  }
+
+  function renderMapSheet() {
+    const a = activities.find(x => x.id === sheetActivityId);
+    if (!a) { closeMapSheet(); return; }
+    const t = L();
+    const rtl = LANG_DIR[currentLang] === "rtl";
+    const d = distanceText(a);
+    const closeBtn = document.getElementById("mapSheetClose");
+    closeBtn.innerHTML = icon(rtl ? "chevronBack" : "chevron");
+    closeBtn.setAttribute("aria-label", t.mapClose);
+    const nav = `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}`;
+    document.getElementById("mapSheetCard").innerHTML = `
+      <span class="map-sheet-kicker">${t.categories[a.category] || a.category}</span>
+      <h2 class="display display-md">${a.title}</h2>
+      <p class="map-sheet-where">${icon("pin")}<span>${[a.location_name, a.neighborhood].filter(Boolean).join(" · ")}</span></p>
+      <p class="map-sheet-dist">${d ? `<b>${t.distAway(d)}</b>` : (locStatus === "denied" ? t.locDenied : locStatus === "asking" ? t.locAsking : t.mapNoDistance)}</p>
+      <div class="map-sheet-actions">
+        ${userLoc || locStatus === "denied" || locStatus === "asking" ? "" : `<button type="button" class="map-btn is-quiet" data-loc-allow>${t.mapShowDistance}</button>`}
+        <a class="map-btn" href="${nav}" target="_blank" rel="noopener">${t.mapNavigate}</a>
+      </div>`;
+
+    if (sheetMapObj) { sheetMapObj.remove(); sheetMapObj = null; }
+    const host = document.getElementById("mapSheetCanvas");
+    if (!window.LeafletLib) { host.innerHTML = `<p class="map-note">${t.mapLoadFail}</p>`; return; }
+    const LF = window.LeafletLib;
+    sheetMapObj = LF.map(host, { minZoom: 7 }).setView([a.lat, a.lng], 15);
+    sheetMapObj.attributionControl.setPrefix(false);
+    LF.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(sheetMapObj);
+    LF.marker([a.lat, a.lng], { icon: pinIcon(a), interactive: false }).addTo(sheetMapObj);
+    const layer = LF.layerGroup().addTo(sheetMapObj);
+    addUserDot(layer);
+    if (userLoc) {
+      LF.polyline([[userLoc.lat, userLoc.lng], [a.lat, a.lng]], { color: "#1F6FEB", weight: 3, dashArray: "2 8", lineCap: "round", interactive: false }).addTo(layer);
+      sheetMapObj.fitBounds([[a.lat, a.lng], [userLoc.lat, userLoc.lng]], { padding: [60, 60], maxZoom: 16 });
+    }
+    requestAnimationFrame(() => sheetMapObj && sheetMapObj.invalidateSize());
+  }
+
+  document.getElementById("mapSheetClose").addEventListener("click", closeMapSheet);
+  // Capture phase: Escape closes the map first and leaves the activity open.
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !mapSheetEl.hidden) { closeMapSheet(); e.stopImmediatePropagation(); }
+  }, true);
 
   // ---- Social (follow system) ----
   // Note on scope: profile-picture/detail privacy is enforced here only at the UI
@@ -5598,6 +6751,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     profileScreenEl.hidden = true;
     settingsScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     otherProfileScreenEl.hidden = false;
     bottomNavEl.hidden = false;
     otherProfileUserId = userId;
@@ -5780,6 +6934,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     settingsScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     socialScreenEl.hidden = false;
     bottomNavEl.hidden = false;
     setActiveTab("social");
@@ -5958,7 +7113,22 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       errServerDown: "השרת לא זמין כרגע. אפשר להמשיך בלי חשבון ולנסות להתחבר שוב בהמשך.",
       errLoginFailed: "שם משתמש או סיסמה שגויים.", errSignupFailed: "ההרשמה נכשלה. אפשר לנסות שם משתמש או סיסמה אחרים.",
       searchPlaceholder: "חיפוש לפי שם, תיאור או ארגון…",
-      chipAll: "הכל", topicsAllChip: "כל הנושאים", signOut: "התנתקות", profileBtn: "פרופיל", settingsBtn: "הגדרות",
+      chipAll: "הכל",
+      mapTab: "מפה", mapTitle: "מפה",
+      filterBtn: "סינון", filterTitle: "סינון פעילויות", filterInterest: "תחום עניין", filterKind: "סוג פעילות", filterPlace: "מקום", filterNear: "קרבת מיקום", filterClear: "ניקוי", filterShow: n => `הצגת ${n} תוצאות`,
+      homeMapBtn: "מפת הפעילויות", homeMapSub: "מה יש לידך ומה רחוק יותר",
+      mapDistChip: "מרחק", mapFromMe: "ממני", mapClearAddress: "הסרת הכתובת", mapSearchPlaceholder: "חיפוש כתובת או מקום",
+      mapPlacesFound: "מקומות בקטלוג", mapAddressesFound: "כתובות", mapSearching: "מחפשים…", mapNoResults: "לא נמצאה כתובת כזו.",
+      mapSearchFail: "החיפוש לא הצליח. אפשר לנסות שוב.", mapSearchHint: "אפשר להקליד שם של מקום או כתובת.", mapSearchAddress: "חיפוש כתובת", mapKm: n => `${n} ק״מ`, mapRadiusLabel: "מרחק ממני", mapTypeLabel: "סוג פעילות",
+      locPromptText: "אפשר להראות לך מה קרוב אליך? המיקום נשאר במכשיר שלך ולא נשמר.",
+      locAllow: "הפעלת מיקום", locLater: "לא עכשיו", locAsking: "מחפשים את המיקום שלך…",
+      locDenied: "המיקום חסום בדפדפן. אפשר להפעיל אותו בהגדרות האתר ולנסות שוב.",
+      locUnavailable: "לא הצלחנו לקבל מיקום. אפשר לנסות שוב.", locRetry: "ניסיון חוזר", locMe: "המיקום שלי",
+      locNeededForRadius: "כדי לסנן לפי מרחק צריך להפעיל מיקום.",
+      distM: n => `${n} מ׳`, distKm: s => `${s} ק״מ`, distAway: d => `${d} ממך`,
+      mapEmpty: "אין פעילויות שמתאימות לסינון הזה.", mapMore: n => `ועוד ${n}`, mapLoadFail: "המפה לא נטענה. אפשר לבדוק את החיבור לרשת.",
+      mapExpand: "הגדלה", mapExpandLabel: "פתיחת המפה", mapTapForDistance: "מיקום הפעילות",
+      mapNavigate: "ניווט בגוגל מפות", mapShowDistance: "הצגת המרחק ממני", mapClose: "סגירה", mapNoDistance: "המרחק יוצג אחרי הפעלת מיקום.", topicsAllChip: "כל הנושאים", signOut: "התנתקות", profileBtn: "פרופיל", settingsBtn: "הגדרות",
       favoritesBtn: "מועדפים", favoritesTitle: "המועדפים שלי",
       favEmptyNoFavoritesMsg: "עדיין לא סימנת אף פעילות כמועדפת.", favEmptyNoFavoritesCta: "לעמוד הפעילויות",
       favSortLabel: "מיון", favSortSoonest: "הפעילות הקרובה ביותר", favSortRecent: "לפי סדר הוספה למועדפים",
@@ -6026,7 +7196,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       ageYears: n => `גיל ${n}`, gradeShort: g => `כיתה ${g}`,
       archiveLinkAll: "לכל הפעילויות", archiveLinkNew: "לכל החדשות", detailsBtn: "פרטים",
       socialTab: "חברתי", followRequestsTitle: "בקשות מעקב", recommendedUsersTitle: "מומלץ לעקוב אחרי", dismissBtn: "הסרה",
-      categories: { sport: "ספורט", tech: "טכנולוגיה ומדע", art: "אומנות ויצירה", music: "מוזיקה", stage: "תיאטרון ומופעים", nature: "טבע וטיולים", volunteer: "התנדבות וקהילה", leadership: "מנהיגות ונוער", learning: "לימודים והעשרה", gaming: "משחקים וגיימינג", wellbeing: "רווחה ותמיכה" },
+      categories: { sport: "ספורט", tech: "טכנולוגיה ומדע", art: "אומנות ויצירה", music: "מוזיקה", stage: "תיאטרון ומופעים", nature: "טבע וטיולים", volunteer: "התנדבות וקהילה", leadership: "מנהיגות ונוער", learning: "לימודים והעשרה", gaming: "משחקים וגיימינג", wellbeing: "רווחה ותמיכה", jobs: "תעסוקה" },
       activityStatus: { open: "פתוח להרשמה", full: "מלא", cancelled: "בוטל", postponed: "נדחה", ended: "הסתיים" },
       kindClub: "חוג", kindEvent: "אירוע", kindActivity: "פעילות",
       days: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
@@ -6038,7 +7208,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       startBtn: "בואו נתחיל", skipLink: "דילוג על השאלון", backBtn: "הקודם", nextBtn: "הבא",
       nameTitle: "מה השם שלך?", firstNameLabel: "שם פרטי (לא חובה)", lastNameLabel: "שם משפחה (לא חובה)",
       demoTitle: "כמה פרטים בסיסיים", demoSubtitle: "גם השלב הזה לא חובה — אפשר להשאיר ריק ולהמשיך",
-      ageQLabel: "מה הגיל שלך?", gradeQLabel: "מה הכיתה שלך?", areaQLabel: "מה אזור המגורים שלך בירושלים?",
+      ageQLabel: "מה הגיל שלך?", schoolQLabel: "מה שם בית הספר שלך?", schoolLabelShort: "בית ספר", gradeQLabel: "מה הכיתה שלך?", areaQLabel: "מה אזור המגורים שלך בירושלים?",
       typeOrPick: "בחירה מהרשימה או הקלדה", selectPlaceholder: "בחירה…",
       homeTab: "בית", accessibilityLabel: "נגישות",
       editProfileBtn: "עריכת פרופיל", cancelBtn: "ביטול",
@@ -6112,7 +7282,22 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       errServerDown: "الخادم غير متاح حاليًا. يمكن المتابعة كزائر والمحاولة لاحقًا.",
       errLoginFailed: "اسم المستخدم أو كلمة المرور غير صحيحة.", errSignupFailed: "فشل التسجيل. جرّب اسم مستخدم أو كلمة مرور مختلفة.",
       searchPlaceholder: "بحث بالاسم أو الوصف أو الجهة…",
-      chipAll: "الكل", topicsAllChip: "كل المواضيع", signOut: "تسجيل خروج", profileBtn: "الملف الشخصي", settingsBtn: "الإعدادات",
+      chipAll: "الكل",
+      mapTab: "الخريطة", mapTitle: "الخريطة",
+      filterBtn: "تصفية", filterTitle: "تصفية الأنشطة", filterInterest: "مجال الاهتمام", filterKind: "نوع النشاط", filterPlace: "المكان", filterNear: "القرب من الموقع", filterClear: "مسح", filterShow: n => `عرض ${n} نتائج`,
+      homeMapBtn: "خريطة الأنشطة", homeMapSub: "ما القريب منك وما هو أبعد",
+      mapDistChip: "المسافة", mapFromMe: "مني", mapClearAddress: "إزالة العنوان", mapSearchPlaceholder: "ابحث عن عنوان أو مكان",
+      mapPlacesFound: "أماكن في الدليل", mapAddressesFound: "عناوين", mapSearching: "جارٍ البحث…", mapNoResults: "لم يُعثر على هذا العنوان.",
+      mapSearchFail: "تعذّر البحث. يمكنك المحاولة مرة أخرى.", mapSearchHint: "اكتب اسم مكان أو عنوانًا.", mapSearchAddress: "ابحث عن العنوان", mapKm: n => `${n} كم`, mapRadiusLabel: "المسافة مني", mapTypeLabel: "نوع النشاط",
+      locPromptText: "هل نُظهر لك ما هو قريب منك؟ يبقى موقعك على جهازك ولا يتم حفظه.",
+      locAllow: "تفعيل الموقع", locLater: "ليس الآن", locAsking: "نبحث عن موقعك…",
+      locDenied: "الموقع محظور في المتصفح. يمكنك تفعيله من إعدادات الموقع ثم المحاولة مجددًا.",
+      locUnavailable: "تعذّر تحديد موقعك. يمكنك المحاولة مرة أخرى.", locRetry: "إعادة المحاولة", locMe: "موقعي",
+      locNeededForRadius: "لتصفية النتائج حسب المسافة، يلزم تفعيل الموقع.",
+      distM: n => `${n} م`, distKm: s => `${s} كم`, distAway: d => `${d} منك`,
+      mapEmpty: "لا توجد أنشطة تطابق هذا الفلتر.", mapMore: n => `و${n} أخرى`, mapLoadFail: "تعذّر تحميل الخريطة. تحقق من اتصالك بالشبكة.",
+      mapExpand: "تكبير", mapExpandLabel: "فتح الخريطة", mapTapForDistance: "موقع النشاط",
+      mapNavigate: "التنقل في خرائط Google", mapShowDistance: "عرض المسافة مني", mapClose: "إغلاق", mapNoDistance: "ستظهر المسافة بعد تفعيل الموقع.", topicsAllChip: "كل المواضيع", signOut: "تسجيل خروج", profileBtn: "الملف الشخصي", settingsBtn: "الإعدادات",
       favoritesBtn: "المفضلة", favoritesTitle: "مفضلتي",
       favEmptyNoFavoritesMsg: "لم تقم بإضافة أي نشاط إلى المفضلة بعد.", favEmptyNoFavoritesCta: "إلى صفحة الأنشطة",
       favSortLabel: "الترتيب", favSortSoonest: "الأقرب موعدًا", favSortRecent: "حسب ترتيب الإضافة للمفضلة",
@@ -6179,7 +7364,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       ageYears: n => `العمر ${n}`, gradeShort: g => `الصف ${g}`,
       archiveLinkAll: "كل الأنشطة", archiveLinkNew: "كل الجديد", detailsBtn: "التفاصيل",
       socialTab: "اجتماعي", followRequestsTitle: "طلبات المتابعة", recommendedUsersTitle: "مقترح للمتابعة", dismissBtn: "إزالة",
-      categories: { sport: "رياضة", tech: "تكنولوجيا وعلوم", art: "فنون وإبداع", music: "موسيقى", stage: "مسرح وعروض", nature: "طبيعة ورحلات", volunteer: "تطوع ومجتمع", leadership: "قيادة وشباب", learning: "تعلّم وإثراء", gaming: "ألعاب وجيمنج", wellbeing: "رفاهية ودعم" },
+      categories: { sport: "رياضة", tech: "تكنولوجيا وعلوم", art: "فنون وإبداع", music: "موسيقى", stage: "مسرح وعروض", nature: "طبيعة ورحلات", volunteer: "تطوع ومجتمع", leadership: "قيادة وشباب", learning: "تعلّم وإثراء", gaming: "ألعاب وجيمنج", wellbeing: "رفاهية ودعم", jobs: "عمل وتوظيف" },
       activityStatus: { open: "مفتوح للتسجيل", full: "مكتمل", cancelled: "أُلغي", postponed: "تأجّل", ended: "انتهى" },
       kindClub: "نادٍ", kindEvent: "فعالية", kindActivity: "نشاط",
       days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
@@ -6191,7 +7376,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       startBtn: "لنبدأ", skipLink: "تخطي الاستبيان", backBtn: "السابق", nextBtn: "التالي",
       nameTitle: "ما اسمك؟", firstNameLabel: "الاسم الأول (اختياري)", lastNameLabel: "اسم العائلة (اختياري)",
       demoTitle: "بعض التفاصيل الأساسية", demoSubtitle: "هذه الخطوة أيضًا اختيارية — يمكن تركها فارغة والمتابعة",
-      ageQLabel: "كم عمرك؟", gradeQLabel: "في أي صف أنت؟", areaQLabel: "ما منطقة سكنك في القدس؟",
+      ageQLabel: "كم عمرك؟", schoolQLabel: "ما اسم مدرستك؟", schoolLabelShort: "المدرسة", gradeQLabel: "في أي صف أنت؟", areaQLabel: "ما منطقة سكنك في القدس؟",
       typeOrPick: "اختر من القائمة أو اكتب", selectPlaceholder: "اختيار…",
       homeTab: "الرئيسية", accessibilityLabel: "إمكانية الوصول",
       editProfileBtn: "تعديل الملف الشخصي", cancelBtn: "إلغاء",
@@ -6265,7 +7450,22 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       errServerDown: "The server is unavailable right now. You can continue as a guest and try again later.",
       errLoginFailed: "Incorrect username or password.", errSignupFailed: "Sign-up failed. Try a different username or password.",
       searchPlaceholder: "Search by name, description, or organization…",
-      chipAll: "All", topicsAllChip: "All topics", signOut: "Sign out", profileBtn: "Profile", settingsBtn: "Settings",
+      chipAll: "All",
+      mapTab: "Map", mapTitle: "Map",
+      filterBtn: "Filter", filterTitle: "Filter activities", filterInterest: "Interest", filterKind: "Activity type", filterPlace: "Place", filterNear: "Near me", filterClear: "Clear", filterShow: n => `Show ${n} results`,
+      homeMapBtn: "Activity map", homeMapSub: "What's near you and what's further away",
+      mapDistChip: "Distance", mapFromMe: "From me", mapClearAddress: "Remove address", mapSearchPlaceholder: "Search an address or place",
+      mapPlacesFound: "Places in the catalog", mapAddressesFound: "Addresses", mapSearching: "Searching…", mapNoResults: "No such address found.",
+      mapSearchFail: "The search failed. You can try again.", mapSearchHint: "Type a place name or an address.", mapSearchAddress: "Search address", mapKm: n => `${n} km`, mapRadiusLabel: "Distance from me", mapTypeLabel: "Type",
+      locPromptText: "Show what's near you? Your location stays on your device and isn't saved.",
+      locAllow: "Turn on location", locLater: "Not now", locAsking: "Finding your location…",
+      locDenied: "Location is blocked in your browser. You can allow it in the site settings and try again.",
+      locUnavailable: "Couldn't get your location. You can try again.", locRetry: "Try again", locMe: "My location",
+      locNeededForRadius: "Turn on location to filter by distance.",
+      distM: n => `${n} m`, distKm: s => `${s} km`, distAway: d => `${d} away`,
+      mapEmpty: "No activities match this filter.", mapMore: n => `and ${n} more`, mapLoadFail: "The map didn't load. Check your connection.",
+      mapExpand: "Enlarge", mapExpandLabel: "Open the map", mapTapForDistance: "Where it takes place",
+      mapNavigate: "Directions in Google Maps", mapShowDistance: "Show distance from me", mapClose: "Close", mapNoDistance: "The distance shows once location is on.", topicsAllChip: "All topics", signOut: "Sign out", profileBtn: "Profile", settingsBtn: "Settings",
       favoritesBtn: "Favorites", favoritesTitle: "My favorites",
       favEmptyNoFavoritesMsg: "You haven't favorited any activities yet.", favEmptyNoFavoritesCta: "Browse activities",
       favSortLabel: "Sort by", favSortSoonest: "Soonest activity", favSortRecent: "Recently favorited",
@@ -6331,7 +7531,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       ageYears: n => `Age ${n}`, gradeShort: g => `Grade ${g}`,
       archiveLinkAll: "See all", archiveLinkNew: "See all new", detailsBtn: "Details",
       socialTab: "Social", followRequestsTitle: "Follow requests", recommendedUsersTitle: "Suggested for you", dismissBtn: "Dismiss",
-      categories: { sport: "Sport", tech: "Tech & science", art: "Art & design", music: "Music", stage: "Theatre & shows", nature: "Nature & hikes", volunteer: "Volunteering & community", leadership: "Leadership & youth", learning: "Learning & enrichment", gaming: "Gaming", wellbeing: "Wellbeing & support" },
+      categories: { sport: "Sport", tech: "Tech & science", art: "Art & design", music: "Music", stage: "Theatre & shows", nature: "Nature & hikes", volunteer: "Volunteering & community", leadership: "Leadership & youth", learning: "Learning & enrichment", gaming: "Gaming", wellbeing: "Wellbeing & support", jobs: "Jobs" },
       activityStatus: { open: "Open for registration", full: "Full", cancelled: "Cancelled", postponed: "Postponed", ended: "Ended" },
       kindClub: "Club", kindEvent: "Event", kindActivity: "Activity",
       days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -6343,7 +7543,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       startBtn: "Let's start", skipLink: "Skip the questionnaire", backBtn: "Back", nextBtn: "Next",
       nameTitle: "What's your name?", firstNameLabel: "First name (optional)", lastNameLabel: "Last name (optional)",
       demoTitle: "A few basic details", demoSubtitle: "This step is optional too — you can leave it blank and continue",
-      ageQLabel: "How old are you?", gradeQLabel: "What grade are you in?", areaQLabel: "Which area of Jerusalem do you live in?",
+      ageQLabel: "How old are you?", schoolQLabel: "What's the name of your school?", schoolLabelShort: "School", gradeQLabel: "What grade are you in?", areaQLabel: "Which area of Jerusalem do you live in?",
       typeOrPick: "Pick from the list or type your own", selectPlaceholder: "Select…",
       homeTab: "Home", accessibilityLabel: "Accessibility",
       editProfileBtn: "Edit profile", cancelBtn: "Cancel",
@@ -6417,7 +7617,22 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       errServerDown: "Сервер сейчас недоступен. Можно продолжить как гость и повторить попытку позже.",
       errLoginFailed: "Неверное имя пользователя или пароль.", errSignupFailed: "Регистрация не удалась. Попробуйте другое имя пользователя или пароль.",
       searchPlaceholder: "Поиск по названию, описанию или организации…",
-      chipAll: "Все", topicsAllChip: "Все темы", signOut: "Выйти", profileBtn: "Профиль", settingsBtn: "Настройки",
+      chipAll: "Все",
+      mapTab: "Карта", mapTitle: "Карта",
+      filterBtn: "Фильтр", filterTitle: "Фильтр занятий", filterInterest: "Интересы", filterKind: "Тип занятия", filterPlace: "Место", filterNear: "Рядом со мной", filterClear: "Сбросить", filterShow: n => `Показать результаты: ${n}`,
+      homeMapBtn: "Карта занятий", homeMapSub: "Что рядом и что подальше",
+      mapDistChip: "Расстояние", mapFromMe: "От меня", mapClearAddress: "Убрать адрес", mapSearchPlaceholder: "Поиск адреса или места",
+      mapPlacesFound: "Места в каталоге", mapAddressesFound: "Адреса", mapSearching: "Ищем…", mapNoResults: "Такой адрес не найден.",
+      mapSearchFail: "Поиск не удался. Можно попробовать ещё раз.", mapSearchHint: "Введите название места или адрес.", mapSearchAddress: "Найти адрес", mapKm: n => `${n} км`, mapRadiusLabel: "Расстояние от меня", mapTypeLabel: "Тип занятия",
+      locPromptText: "Показать, что рядом с вами? Местоположение остаётся на вашем устройстве и не сохраняется.",
+      locAllow: "Включить геолокацию", locLater: "Не сейчас", locAsking: "Определяем ваше местоположение…",
+      locDenied: "Геолокация заблокирована в браузере. Её можно разрешить в настройках сайта и повторить.",
+      locUnavailable: "Не удалось определить местоположение. Можно попробовать ещё раз.", locRetry: "Повторить", locMe: "Моё местоположение",
+      locNeededForRadius: "Чтобы фильтровать по расстоянию, нужно включить геолокацию.",
+      distM: n => `${n} м`, distKm: s => `${s} км`, distAway: d => `${d} от вас`,
+      mapEmpty: "Нет занятий под этот фильтр.", mapMore: n => `и ещё ${n}`, mapLoadFail: "Карта не загрузилась. Проверьте подключение.",
+      mapExpand: "Увеличить", mapExpandLabel: "Открыть карту", mapTapForDistance: "Место проведения",
+      mapNavigate: "Маршрут в Google Картах", mapShowDistance: "Показать расстояние", mapClose: "Закрыть", mapNoDistance: "Расстояние появится после включения геолокации.", topicsAllChip: "Все темы", signOut: "Выйти", profileBtn: "Профиль", settingsBtn: "Настройки",
       favoritesBtn: "Избранное", favoritesTitle: "Моё избранное",
       favEmptyNoFavoritesMsg: "Вы пока не добавили ни одного занятия в избранное.", favEmptyNoFavoritesCta: "К странице занятий",
       favSortLabel: "Сортировка", favSortSoonest: "Ближайшее занятие", favSortRecent: "По порядку добавления в избранное",
@@ -6485,7 +7700,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       ageYears: n => `Возраст ${n}`, gradeShort: g => `${g} класс`,
       archiveLinkAll: "Смотреть все", archiveLinkNew: "Смотреть все новое", detailsBtn: "Подробнее",
       socialTab: "Общение", followRequestsTitle: "Запросы на подписку", recommendedUsersTitle: "Рекомендуем подписаться", dismissBtn: "Скрыть",
-      categories: { sport: "Спорт", tech: "Технологии и наука", art: "Искусство и дизайн", music: "Музыка", stage: "Театр и шоу", nature: "Природа и походы", volunteer: "Волонтёрство и община", leadership: "Лидерство и молодёжь", learning: "Учёба и развитие", gaming: "Игры", wellbeing: "Благополучие и поддержка" },
+      categories: { sport: "Спорт", tech: "Технологии и наука", art: "Искусство и дизайн", music: "Музыка", stage: "Театр и шоу", nature: "Природа и походы", volunteer: "Волонтёрство и община", leadership: "Лидерство и молодёжь", learning: "Учёба и развитие", gaming: "Игры", wellbeing: "Благополучие и поддержка", jobs: "Работа" },
       activityStatus: { open: "Открыта регистрация", full: "Мест нет", cancelled: "Отменено", postponed: "Отложено", ended: "Завершено" },
       kindClub: "Кружок", kindEvent: "Мероприятие", kindActivity: "Занятие",
       days: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
@@ -6497,7 +7712,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       startBtn: "Начать", skipLink: "Пропустить опрос", backBtn: "Назад", nextBtn: "Далее",
       nameTitle: "Как вас зовут?", firstNameLabel: "Имя (необязательно)", lastNameLabel: "Фамилия (необязательно)",
       demoTitle: "Немного базовой информации", demoSubtitle: "Этот шаг тоже необязателен — можно оставить пустым и продолжить",
-      ageQLabel: "Сколько вам лет?", gradeQLabel: "В каком вы классе?", areaQLabel: "В каком районе Иерусалима вы живёте?",
+      ageQLabel: "Сколько вам лет?", schoolQLabel: "Как называется ваша школа?", schoolLabelShort: "Школа", gradeQLabel: "В каком вы классе?", areaQLabel: "В каком районе Иерусалима вы живёте?",
       typeOrPick: "Выберите из списка или введите свой вариант", selectPlaceholder: "Выбрать…",
       homeTab: "Главная", accessibilityLabel: "Специальные возможности",
       editProfileBtn: "Редактировать профиль", cancelBtn: "Отмена",
@@ -6642,6 +7857,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     if (appStarted && !appRootEl.hidden) renderHome();
     if (quiz && !quizScreenEl.hidden) renderQuiz();
     if (favoritesScreenEl && !favoritesScreenEl.hidden) renderFavorites();
+    renderLocPrompt();
+    renderPfBar();
+    if (!filterSheetEl.hidden) renderFilterSheet();
+    if (!mapScreenEl.hidden) renderMap();
+    if (!mapSheetEl.hidden) renderMapSheet();
     if (!archiveScreenEl.hidden) renderArchive();
     if (!socialScreenEl.hidden) renderSocial();
     if (profileState && !profileScreenEl.hidden) renderProfile();
@@ -6820,6 +8040,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     settingsScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     appRootEl.hidden = false;
     const guest = isGuestMode();
     bottomNavEl.hidden = false;
@@ -6847,6 +8068,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     settingsScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     authScreenEl.hidden = true;
     bottomNavEl.hidden = true;
     document.body.classList.remove("has-bottom-nav");
@@ -7003,6 +8225,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     settingsScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     profileScreenEl.hidden = false;
     bottomNavEl.hidden = false;
     setActiveTab("profile");
@@ -7012,6 +8235,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const gradeMatch = L().gradeOptions.find(g => g[0] === prefs?.grade);
     profileState = {
       firstName: prefs?.first_name || "", lastName: prefs?.last_name || "",
+      school: prefs?.school || "",
       ageRange: prefs?.age_range || "", grade: prefs?.grade || null,
       gradeLabel: gradeMatch ? gradeMatch[1] : (prefs?.grade || ""),
       area: prefs?.area || "",
@@ -7102,6 +8326,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           ${pfSelectHtml("pAge", t.ageShort, AGE_VALUES, profileState.ageRange)}
           ${pfSelectHtml("pGrade", t.gradeLabelShort, t.gradeOptions.map(g => g[1]), profileState.gradeLabel)}
         </div>
+        ${pfTextFieldHtml("pSchool", t.schoolLabelShort, profileState.school)}
         ${pfSelectHtml("pArea", t.areaShort, t.areaOptions, profileState.area)}
       </section>
 
@@ -7262,6 +8487,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           ${cell(t.firstNameShort, profileState.firstName)}
           ${cell(t.lastNameShort, profileState.lastName)}
           ${cell(t.ageShort, profileState.ageRange)}
+          ${cell(t.schoolLabelShort, profileState.school)}
           ${cell(t.gradeLabelShort, profileState.gradeLabel)}
           ${cell(t.areaShort, profileState.area)}
         </div>
@@ -7442,6 +8668,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       lastName: profileState.lastName.trim(),
       ageRange: profileState.ageRange || "",
       grade: profileState.grade || "",
+      school: (profileState.school || "").trim(),
       area: profileState.area || "",
       topics: [...profileState.interestTopics].sort(),
       types: [...profileState.activityTypes].sort(),
@@ -7572,6 +8799,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
     el("pFirstName").addEventListener("input", e => { profileState.firstName = e.target.value; refreshProfileSaveState(); });
     el("pLastName").addEventListener("input", e => { profileState.lastName = e.target.value; refreshProfileSaveState(); });
+    el("pSchool").addEventListener("input", e => { profileState.school = e.target.value; refreshProfileSaveState(); });
     el("pAge").addEventListener("change", e => {
       profileState.ageRange = e.target.value || null;
       e.target.classList.toggle("is-unset", !e.target.value);
@@ -7730,6 +8958,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         user_id: currentUserId,
         first_name: profileState.firstName || null, last_name: profileState.lastName || null,
         age_range: profileState.ageRange || null, grade: profileState.grade || null, area: profileState.area || null,
+        school: (profileState.school || "").trim().slice(0, 60) || null,
         activity_types: profileState.activityTypes, interest_topics: profileState.interestTopics
       });
       currentInterestTopics = profileState.interestTopics;
@@ -7737,6 +8966,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         ...(myPrefs || {}),
         first_name: profileState.firstName || null, last_name: profileState.lastName || null,
         age_range: profileState.ageRange || null, grade: profileState.grade || null, area: profileState.area || null,
+        school: (profileState.school || "").trim().slice(0, 60) || null,
         activity_types: profileState.activityTypes, interest_topics: profileState.interestTopics
       };
       const firstFilled = myPrefs.completed_at ? Date.parse(myPrefs.completed_at) : NaN;
@@ -7792,6 +9022,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     profileScreenEl.hidden = true;
     otherProfileScreenEl.hidden = true;
     followListScreenEl.hidden = true;
+    mapScreenEl.hidden = true;
     settingsScreenEl.hidden = false;
     bottomNavEl.hidden = false;
     // Signed in, Settings belongs to the profile (it opens from the profile's
@@ -7911,8 +9142,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   function showQuiz(userId, greetingName) {
     quiz = {
       userId, greetingName, step: 0,
-      firstName: "", lastName: "", ageRange: null, grade: null, gradeLabel: "", area: null,
-      activityTypes: [], interestTopics: [], interestOther: ""
+      firstName: "", lastName: "", school: "", ageRange: null, grade: null, gradeLabel: "", area: null,
+      interestTopics: [], interestOther: ""
     };
     appRootEl.hidden = true;
     welcomeScreenEl.hidden = true;
@@ -7921,7 +9152,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     renderQuiz();
   }
 
-  const TOTAL_QUIZ_STEPS = 4; // name, demographics, topics, activity types (intro + outro aren't counted)
+  const TOTAL_QUIZ_STEPS = 3; // name, demographics (with school), topics (intro + outro aren't counted)
 
   function quizProgressHtml(step) {
     let dots = "";
@@ -7974,6 +9205,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         <p class="quiz-subtitle">${t.demoSubtitle}</p>
         <div class="quiz-body">
           ${pfSelectHtml("qAge", t.ageQLabel, AGE_VALUES, quiz.ageRange)}
+          ${pfTextFieldHtml("qSchool", t.schoolQLabel, quiz.school)}
           ${pfSelectHtml("qGrade", t.gradeQLabel, t.gradeOptions.map(g => g[1]), quiz.gradeLabel)}
           ${pfSelectHtml("qArea", t.areaQLabel, t.areaOptions, quiz.area)}
         </div>`;
@@ -7990,15 +9222,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
             <input type="text" class="pf-input" id="qAddTopic" placeholder="${t.addCustomTopicPlaceholder}" aria-label="${t.addTopicLabel}">
             <button type="button" class="pf-add-btn" id="qAddTopicBtn" aria-label="${t.addBtn}" disabled>${icon("plus")}</button>
           </div>
-        </div>`;
-      foot = nav(t.nextBtn);
-    } else if (s === 4) {
-      main = `
-        ${quizProgressHtml(4)}
-        <h1 class="quiz-title">${t.activityTypesTitle}</h1>
-        <p class="quiz-subtitle">${t.activityTypesSubtitle}</p>
-        <div class="quiz-body">
-          ${pfChipsHtml("atype", t.activityTypeOptions, quiz.activityTypes)}
         </div>`;
       foot = nav(t.finishBtn);
     } else if (s === 5) {
@@ -8038,6 +9261,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     } else if (s === 2) {
       const unset = e => e.target.classList.toggle("is-unset", !e.target.value);
       document.getElementById("qAge").addEventListener("change", e => { quiz.ageRange = e.target.value || null; unset(e); });
+      document.getElementById("qSchool").addEventListener("input", e => quiz.school = e.target.value);
       document.getElementById("qGrade").addEventListener("change", e => {
         quiz.gradeLabel = e.target.value;
         const match = t.gradeOptions.find(g => g[1] === e.target.value);
@@ -8067,15 +9291,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       addInput.addEventListener("input", () => { addBtn.disabled = !canAdd(); });
       addInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTopic(); } });
       addBtn.addEventListener("click", addTopic);
-      if (nextBtn) nextBtn.addEventListener("click", async () => { await saveQuizProgress(); quiz.step = 4; renderQuiz(); });
-    } else if (s === 4) {
-      quizContentEl.querySelectorAll("[data-atype]").forEach(btn =>
-        btn.addEventListener("click", () => {
-          const v = btn.dataset.atype;
-          const i = quiz.activityTypes.indexOf(v);
-          if (i === -1) quiz.activityTypes.push(v); else quiz.activityTypes.splice(i, 1);
-          renderQuiz();
-        }));
       if (nextBtn) nextBtn.addEventListener("click", finishQuiz);
     } else if (s === 0) {
       if (nextBtn) nextBtn.addEventListener("click", () => { quiz.step = 1; renderQuiz(); });
@@ -8090,7 +9305,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       age_range: quiz.ageRange || null,
       grade: quiz.grade || null,
       area: quiz.area || null,
-      activity_types: quiz.activityTypes,
+      school: quiz.school.trim().slice(0, 60) || null,
       interest_topics: quiz.interestTopics,
       interest_other: quiz.interestOther || null
     });
@@ -8099,7 +9314,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       ...(myPrefs || { completed_at: new Date().toISOString() }),
       first_name: quiz.firstName || null, last_name: quiz.lastName || null,
       age_range: quiz.ageRange || null, grade: quiz.grade || null, area: quiz.area || null,
-      activity_types: quiz.activityTypes, interest_topics: quiz.interestTopics
+      school: quiz.school.trim().slice(0, 60) || null, interest_topics: quiz.interestTopics
     };
     checkAchievements();
   }
@@ -8115,6 +9330,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     // Not awaited, and first: the catalog needs no session, so it loads in
     // parallel with auth instead of queueing behind it.
     loadActivities();
+    initLocation();
     try {
       if (localStorage.getItem("mb_guest") === "1") {
         currentUserId = null;
