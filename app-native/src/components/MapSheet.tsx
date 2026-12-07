@@ -54,7 +54,7 @@ export default function MapSheet() {
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 12, end: 12, flexDirection: "row" }}>
         <RoundBtn onPress={closeMapSheet} label={t.mapClose}><Icon name={isRtl() ? "chevronBack" : "chevron"} color="#111111" /></RoundBtn>
       </View>
-      <View className="gap-2 rounded-t-[22px] border-t-[1.5px] border-ink bg-card px-[18px] pt-4" style={{ paddingBottom: 18 + insets.bottom }}>
+      <View className="gap-2 rounded-t-3xl border-t border-border bg-card px-[18px] pt-4" style={{ paddingBottom: 18 + insets.bottom }}>
         <Text display weight="700" size={12} className="text-ink-faint">{t.categories[a.category] || a.category}</Text>
         <Text display weight="800" size={22}>{a.title}</Text>
         <View className="flex-row items-center gap-1.5"><Icon name="pin" size={16} color={pal["ink-soft"]} /><Text size={13.5} className="flex-1 text-ink-soft">{place}</Text></View>

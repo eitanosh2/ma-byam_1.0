@@ -14,8 +14,8 @@ export default function NoticeBanner() {
         <Pressable onPress={dismissNotice} style={{ position: "absolute", top: 12, start: 12, end: 12, zIndex: 300 }} className="flex-row items-center gap-3 rounded-2xl bg-black px-4 py-3">
           {n.achKey && ACH_BY_KEY[n.achKey] ? <AchBadge def={ACH_BY_KEY[n.achKey]} earned size="sm" /> : null}
           <View className="flex-1">
-          <Text weight="700" className="text-[#FFF4C7]">{n.title}</Text>
-          {n.body ? <Text size={13} className="text-[#FFF4C7] opacity-80">{n.body}</Text> : null}
+          <Text weight="700" className="text-white">{n.title}</Text>
+          {n.body ? <Text size={13} className="text-white opacity-80">{n.body}</Text> : null}
         </View>
         </Pressable>
       )}

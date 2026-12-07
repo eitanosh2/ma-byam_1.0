@@ -6,6 +6,7 @@ import Home from "@/screens/Home"; import Archive from "@/screens/Archive"; impo
 import Social from "@/screens/Social"; import Profile from "@/screens/Profile"; import Settings from "@/screens/Settings";
 import OtherProfile from "@/screens/OtherProfile"; import FollowList from "@/screens/FollowList"; import MapScreen from "@/screens/MapScreen";
 import BottomNav from "@/components/BottomNav";
+import { MapFab } from "@/components/home/PfBar";
 import NoticeBanner from "@/components/NoticeBanner";
 import ActivityDetail from "@/components/ActivityDetail";
 import FilterSheet from "@/components/FilterSheet";
@@ -28,6 +29,7 @@ export default function Index() {
       <ScrollView key={S.screen} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled">
         <Screen />
       </ScrollView>
+      {S.screen === "home" && S.activitiesStatus === "ready" && <MapFab />}
       {showNav && <BottomNav />}
       <ActivityDetail /><FilterSheet /><MapSheet /><NoticeBanner />
     </View>

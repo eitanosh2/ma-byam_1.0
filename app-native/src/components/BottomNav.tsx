@@ -5,15 +5,16 @@ import { S, useT, goRoot, type Screen } from "@/lib/app";
 import { NAV_ICONS } from "@/art/navIcons";
 import { PALETTE } from "@/theme";
 import { useScheme } from "@/components/shared/Svg";
-import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Guests: home + settings. Accounts: home / favorites / social / profile.
-// Settings is reached from the Profile cog for accounts; while it is open the nav marks Profile.
+// Settings is reached from the Profile cog for accounts; while it is open the nav marks Profile. The map belongs to Home.
+// An icon over its name, the current tab in blue and the rest in grey.
 export default function BottomNav() {
   const t = useT(); const scheme = useScheme(); const insets = useSafeAreaInsets();
   const pal: any = PALETTE[scheme];
   const guest = S.isGuest;
-  const cur: Screen = S.screen === "settings" && !guest ? "profile" : S.screen;
+  const cur: Screen = S.screen === "settings" && !guest ? "profile" : S.screen === "map" || S.screen === "archive" ? "home" : S.screen;
   const tabs = [
     { id: "home" as Screen, key: "navHome", label: t.homeTab, show: true },
     { id: "favorites" as Screen, key: "navFavorites", label: t.favoritesBtn, show: !guest },
@@ -22,16 +23,16 @@ export default function BottomNav() {
     { id: "settings" as Screen, key: "navSettings", label: t.settingsBtn, show: guest },
   ];
   return (
-    <View className="flex-row justify-center border-t border-border bg-background px-3.5 pt-2" style={{ paddingBottom: 8 + insets.bottom }}>
+    <View className="flex-row justify-center border-t border-border bg-background px-3.5 pt-1.5" style={{ paddingBottom: 6 + insets.bottom }}>
       <View className="w-full max-w-[430px] flex-row justify-around">
         {tabs.filter(x => x.show).map(x => {
-          const on = cur === x.id; const color = on ? pal.accent : pal["ink-faint"];
-          const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${on ? 2.5 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[x.key]}</svg>`;
+          const on = cur === x.id; const color = on ? pal.accent : pal["ink-soft"];
+          const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${on ? 2.3 : 1.8}" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[x.key]}</svg>`;
           return (
             <Pressable key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }} onPress={() => goRoot(x.id)}
-              className="flex-1 items-center gap-1 px-1 pb-1.5 pt-2">
-              <SvgXml xml={xml} width={25} height={25} />
-              <View className={cn("h-[3px] w-[22px] rounded-full", on ? "bg-primary" : "bg-transparent")} />
+              className="flex-1 items-center gap-1 px-1 pb-1 pt-1.5">
+              <SvgXml xml={xml} width={24} height={24} />
+              <Text size={10.5} weight={on ? "700" : "600"} numberOfLines={1} style={{ color }}>{x.label}</Text>
             </Pressable>
           );
         })}

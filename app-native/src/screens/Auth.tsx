@@ -67,7 +67,7 @@ export default function AuthScreen() {
       <View className="min-h-12 items-center justify-center">
         <Mark size={40} />
         <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => goRoot("welcome")}
-          className="absolute size-[38px] items-center justify-center rounded-xl border-[1.5px] border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
+          className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
@@ -79,7 +79,7 @@ export default function AuthScreen() {
         <View className="gap-[7px]">
           <Text weight="700" size={13} className="text-ink-soft">{t.usernameLabel}</Text>
           <Input ref={uRef} accessibilityLabel={t.usernameLabel} autoComplete="username" autoCapitalize="none" autoCorrect={false} maxLength={20}
-            value={username} invalid={bad(uMsg, "username")} className="h-[54px] border-[1.5px] px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
+            value={username} invalid={bad(uMsg, "username")} className="h-[54px] border px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
             onChangeText={v => { seq.current++; setUsername(v); if (signup) setUMsg(null); }} onBlur={checkUsername}
             returnKeyType="next" onSubmitEditing={() => pRef.current?.focus()} />
           {uMsg ? <Text size={12.5} weight="600" accessibilityLiveRegion="polite" className={msgCls(uMsg)}>{uMsg.text}</Text> : null}
@@ -87,7 +87,7 @@ export default function AuthScreen() {
         <View className="gap-[7px]">
           <Text weight="700" size={13} className="text-ink-soft">{t.passwordLabel}</Text>
           <Input ref={pRef} accessibilityLabel={t.passwordLabel} secureTextEntry autoComplete={signup ? "new-password" : "current-password"} autoCapitalize="none" maxLength={20}
-            value={password} invalid={bad(pMsg, "password")} className="h-[54px] border-[1.5px] px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
+            value={password} invalid={bad(pMsg, "password")} className="h-[54px] border px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
             onChangeText={v => { setPassword(v); if (signup) setPMsg(null); }}
             onBlur={() => { if (signup && password) { const p = passwordProblem(password); setPMsg(p ? { text: p } : null); } }}
             returnKeyType="go" onSubmitEditing={submit} />

@@ -1,22 +1,24 @@
 import { Pressable, View } from "react-native";
-import { S, useT, notify, pfActive, pfToggle, go, isRtl } from "@/lib/app";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { S, useT, notify, pfActive, pfToggle, go } from "@/lib/app";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { useCol } from "@/lib/home";
+import { SHADOW } from "@/lib/ui";
 
 export const KIND_KEYS: Record<string, string> = { club: "kindClub", event: "kindEvent", activity: "kindActivity" };
 
-/** Filter button with the active-count badge (Home and Archive). */
+/** Round filter button beside the search pill, with the active-count badge (Home and Archive). */
 export function FilterButton() {
   const t = useT(); const pal = useCol();
   const n = pfActive();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t.filterBtn} accessibilityState={{ selected: n > 0 }}
       onPress={() => { S.filterSheetOpen = true; notify(); }}
-      className="w-[54px] items-center justify-center rounded-2xl border-[1.5px] bg-card" style={{ borderColor: n ? pal.accent : pal.line }}>
-      <Icon name="filter" size={22} color={n ? pal.accent : pal.ink} />
+      className="size-[50px] items-center justify-center rounded-full border bg-card" style={[SHADOW.card, { borderColor: n ? pal.ink : pal.field }]}>
+      <Icon name="filter" size={20} color={pal.ink} />
       {n > 0 && (
-        <View className="absolute -top-1.5 h-5 min-w-5 items-center justify-center rounded-full bg-primary px-[5px]" style={{ start: -6 }}>
+        <View className="absolute -top-1 h-5 min-w-5 items-center justify-center rounded-full bg-primary px-[5px]" style={{ end: -4 }}>
           <Text display weight="800" size={11} className="text-primary-foreground">{n}</Text>
         </View>
       )}
@@ -38,29 +40,43 @@ export function PfTags() {
   return (
     <View className="flex-row flex-wrap gap-2">
       {tags.map(([label, rm], i) => (
-        <Pressable key={i} accessibilityRole="button" onPress={rm} className="flex-row items-center gap-1.5 rounded-full border-[1.5px] py-1.5 pe-2 ps-3" style={{ borderColor: pal.accent }}>
-          <Text display weight="700" size={12.5} style={{ color: pal.accent }}>{label}</Text><Icon name="x" size={14} color={pal.accent} />
+        <Pressable key={i} accessibilityRole="button" onPress={rm} className="flex-row items-center gap-1.5 rounded-full bg-accent py-1.5 pe-2 ps-3">
+          <Text weight="700" size={12.5} style={{ color: pal.accent }}>{label}</Text><Icon name="x" size={14} color={pal.accent} />
         </Pressable>
       ))}
       {tags.length > 1 && (
-        <Pressable accessibilityRole="button" onPress={clear} className="rounded-full border-[1.5px] border-input px-3 py-1.5">
-          <Text display weight="700" size={12.5} className="text-ink-soft">{t.filterClear}</Text>
+        <Pressable accessibilityRole="button" onPress={clear} className="px-2 py-1.5">
+          <Text weight="700" size={12.5} className="text-ink underline">{t.filterClear}</Text>
         </Pressable>
       )}
     </View>
   );
 }
 
+/** The floating map button over Home's list: a dark pill just above the bottom bar. */
+export function MapFab() {
+  const t = useT(); const pal = useCol(); const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={{ position: "absolute", start: 0, end: 0, bottom: 78 + insets.bottom, alignItems: "center" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.homeMapBtn} onPress={() => go("map")}
+        className="flex-row items-center gap-2 rounded-full px-5 py-3.5 active:scale-95" style={[SHADOW.float, { backgroundColor: pal.ink }]}>
+        <Text weight="700" size={14} style={{ color: pal.bg }}>{t.mapTab}</Text>
+        <Icon name="map" size={18} color={pal.bg} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** The map as a row (kept for screens that link to it inline). */
 export function MapButton() {
   const t = useT(); const pal = useCol();
   return (
-    <Pressable accessibilityRole="button" onPress={() => go("map")} className="w-full flex-row items-center gap-3 rounded-2xl border-[1.5px] border-border bg-card px-4 py-3">
-      <Icon name="map" size={28} color={pal.accent} />
+    <Pressable accessibilityRole="button" onPress={() => go("map")} className="w-full flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <Icon name="map" size={26} color={pal.accent} />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text display weight="800" size={15} className="text-ink">{t.homeMapBtn}</Text>
-        <Text size={12.5} className="text-ink-faint">{t.homeMapSub}</Text>
+        <Text weight="700" size={15} className="text-ink">{t.homeMapBtn}</Text>
+        <Text size={12.5} className="text-ink-soft">{t.homeMapSub}</Text>
       </View>
-      <Icon name={isRtl() ? "chevron" : "chevronBack"} size={18} color={pal["ink-faint"]} />
     </Pressable>
   );
 }

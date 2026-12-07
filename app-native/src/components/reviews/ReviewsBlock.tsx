@@ -156,12 +156,12 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
               </View>
               <TextInput multiline maxLength={REVIEW_MAX} placeholder={t.reviewPlaceholder} placeholderTextColor={pal["ink-faint"]} accessibilityLabel={t.reviewBodyLabel}
                 value={draft.body} onChangeText={v => setDraft(d => ({ ...d, body: v }))}
-                className="min-h-[74px] rounded-2xl border-[1.5px] border-input bg-card px-4 py-3 text-foreground"
+                className="min-h-[74px] rounded-2xl border border-input bg-card px-4 py-3 text-foreground"
                 style={{ fontFamily: "Assistant_400Regular", fontSize: 15 * textScale(), ...dirStyle(), textAlignVertical: "top" }} />
               <View className="flex-row items-center justify-between gap-3">
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: draft.anonymous }} onPress={() => setDraft(d => ({ ...d, anonymous: !d.anonymous }))}
                   className="flex-row items-center gap-2">
-                  <View className={cn("size-[18px] items-center justify-center rounded-[5px] border-[1.5px]", draft.anonymous ? "border-primary bg-primary" : "border-input bg-card")}>
+                  <View className={cn("size-[18px] items-center justify-center rounded-[5px] border", draft.anonymous ? "border-primary bg-primary" : "border-input bg-card")}>
                     {draft.anonymous ? <Icon name="check" size={13} color={pal["accent-ink"]} strokeWidth={3} /> : null}
                   </View>
                   <Text size={13} className="text-ink-soft">{t.postAnonymously}</Text>
@@ -170,11 +170,11 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
               </View>
               <View className="flex-row gap-2.5">
                 <Pressable accessibilityRole="button" disabled={!draft.rating || saving} onPress={submit}
-                  className={cn("min-h-[46px] flex-1 items-center justify-center rounded-2xl bg-ink", (!draft.rating || saving) && "opacity-40")}>
+                  className={cn("min-h-[46px] flex-1 items-center justify-center rounded-md bg-ink", (!draft.rating || saving) && "opacity-40")}>
                   <Text display weight="700" size={14.5} className="text-background">{saving ? t.savingBtn : mine ? t.updateReview : t.submitReview}</Text>
                 </Pressable>
                 {mine && (
-                  <Pressable accessibilityRole="button" onPress={remove} className="min-h-[46px] items-center justify-center rounded-2xl border-[1.5px] border-border px-4">
+                  <Pressable accessibilityRole="button" onPress={remove} className="min-h-[46px] items-center justify-center rounded-2xl border border-border px-4">
                     <Text display weight="700" size={13.5} className="text-destructive">{t.deleteReview}</Text>
                   </Pressable>)}
               </View>

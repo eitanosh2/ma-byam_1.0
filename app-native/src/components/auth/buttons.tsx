@@ -4,14 +4,14 @@ import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 
-/** The primary "plate" button: full-width cyan pill. */
+/** The primary button: full width, solid blue. */
 export function PlateBtn({ label, onPress, disabled, className }: { label: string; onPress?: () => void; disabled?: boolean; className?: string }) {
   return <Button variant="plate" disabled={disabled} onPress={onPress} className={className} label={label} labelClassName="font-display" />;
 }
 
 export function OutlineBtn({ label, onPress, className }: { label: string; onPress?: () => void; className?: string }) {
   return (
-    <Button variant="outline" onPress={onPress} className={cn("min-h-[54px] w-full border-[1.5px] border-input bg-card px-6", className)} label={label} />
+    <Button variant="outline" onPress={onPress} className={cn("min-h-[52px] w-full border border-ink bg-card px-6", className)} label={label} />
   );
 }
 
@@ -22,7 +22,7 @@ export function TextLink({ text, html, onPress, className }: { text?: string; ht
     <Pressable accessibilityRole="link" onPress={onPress} className={cn("px-0.5 py-1", className)}>
       <Text size={14} weight="600" className="text-center text-ink-soft">
         {parts.map((p, i) => (i % 2 === 1 && html
-          ? <Text key={i} size={14} weight="700" className="text-ink underline" style={{ textDecorationColor: "#0A93C2" }}>{p}</Text>
+          ? <Text key={i} size={14} weight="700" className="text-ink underline" style={{ textDecorationColor: "#0077B6" }}>{p}</Text>
           : p))}
       </Text>
     </Pressable>

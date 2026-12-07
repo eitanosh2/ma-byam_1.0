@@ -52,7 +52,7 @@ export default function Archive() {
           : !list.length ? (
             <View className="w-full items-center px-6 py-10">
               <Text className="text-center text-ink-soft">{t.emptyStateMsg}</Text>
-              <Pressable accessibilityRole="button" onPress={clear} className="mt-3.5 rounded-full border-[1.5px] border-input bg-card px-[18px] py-2">
+              <Pressable accessibilityRole="button" onPress={clear} className="mt-3.5 rounded-full border border-input bg-card px-[18px] py-2">
                 <Text display weight="700" size={14} className="text-ink">{t.clearFiltersBtn}</Text>
               </Pressable>
             </View>)

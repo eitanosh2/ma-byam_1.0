@@ -1,28 +1,30 @@
 import { Pressable, View } from "react-native";
-import { S, useApp, openDetail, distSuffix } from "@/lib/app";
-import { whenText } from "@/lib/format";
-import { Icon } from "@/components/shared/Svg";
+import { S, useApp, useT, openDetail, distSuffix } from "@/lib/app";
+import { whenText, kindLabel, priceCompact } from "@/lib/format";
 import { Text } from "@/components/ui/text";
 import { SaveButton } from "./SaveButton";
-import { KindLabel } from "./KindLabel";
 import { PlateImage } from "./PlateImage";
-import { useCol } from "@/lib/home";
 
-/** One post: the picture of the activity, what it is, when and where. */
-export function PostCard({ a }: { a: any }) {
-  useApp(); const pal = useCol();
+/** One card in a row: a square picture with the heart and the kind on it, then title, when, where and price under it. */
+export function PostCard({ a, width }: { a: any; width?: number }) {
+  useApp(); const t = useT();
   const when = whenText(a, S.lang);
+  const place = (a.neighborhood || a.location_name || "") + distSuffix(a);
   return (
-    <Pressable role="article" onPress={() => openDetail(a.id)}
-      className="min-h-[88px] w-full flex-row items-center gap-3 rounded-[22px] border border-border bg-card p-[7px]">
-      <PlateImage a={a} className="size-[74px] rounded-2xl" />
-      <View className="min-w-0 flex-1 gap-[3px]">
-        <KindLabel a={a} />
-        <Text display weight="800" size={15} numberOfLines={2} className="text-ink">{a.title}</Text>
-        <View className="min-w-0 flex-row items-center gap-[5px]"><Icon name="clock" size={13} color={pal["ink-soft"]} /><Text size={12} numberOfLines={1} className="flex-1 text-ink-soft">{[when.main, when.sub].filter(Boolean).join(" · ")}</Text></View>
-        <View className="min-w-0 flex-row items-center gap-[5px]"><Icon name="pin" size={13} color={pal["ink-soft"]} /><Text size={12} numberOfLines={1} className="flex-1 text-ink-soft">{(a.neighborhood || a.location_name || "") + distSuffix(a)}</Text></View>
+    <Pressable role="article" onPress={() => openDetail(a.id)} style={width ? { width } : undefined} className="gap-2 active:opacity-90">
+      <View className="w-full">
+        <PlateImage a={a} className="w-full rounded-2xl" style={{ aspectRatio: 1 }} />
+        <View className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1">
+          <Text display weight="700" size={11} style={{ color: "#222222" }}>{kindLabel(a, t)}</Text>
+        </View>
+        <SaveButton a={a} variant="post" />
       </View>
-      <SaveButton a={a} variant="post" />
+      <View className="gap-px px-0.5">
+        <Text weight="700" size={14} numberOfLines={1} className="text-ink">{a.title}</Text>
+        <Text size={12.5} numberOfLines={1} className="text-ink-soft">{when.main}</Text>
+        {place ? <Text size={12.5} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}
+        <Text weight="700" size={12.5} numberOfLines={1} className="text-ink">{priceCompact(a, t)}</Text>
+      </View>
     </Pressable>
   );
 }

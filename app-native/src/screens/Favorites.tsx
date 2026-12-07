@@ -110,7 +110,7 @@ export default function Favorites() {
             <View className="w-full items-center gap-3.5 px-5 pb-[30px] pt-[46px]">
               <View className="mb-0.5 size-[58px] items-center justify-center rounded-[18px] bg-accent"><Icon name="search" size={24} color={pal.accent} /></View>
               <Text size={15} className="max-w-[300px] text-center text-ink-soft">{t.emptyStateMsg}</Text>
-              <Pressable accessibilityRole="button" onPress={clear} className="mt-1.5 min-h-[54px] w-full max-w-[220px] items-center justify-center rounded-full border-[1.5px] border-input bg-card px-[22px] py-3.5">
+              <Pressable accessibilityRole="button" onPress={clear} className="mt-1.5 min-h-[54px] w-full max-w-[220px] items-center justify-center rounded-full border border-input bg-card px-[22px] py-3.5">
                 <Text display weight="700" size={16} className="text-ink">{t.clearFiltersBtn}</Text>
               </Pressable>
             </View>

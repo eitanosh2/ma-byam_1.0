@@ -15,7 +15,7 @@ export function ActivityCard({ a }: { a: any }) {
   useApp(); const pal = useCol();
   const when = whenText(a, S.lang);
   return (
-    <Pressable role="article" onPress={() => openDetail(a.id)} className="w-full overflow-hidden rounded-[22px] border-[1.5px] border-border bg-card">
+    <Pressable role="article" onPress={() => openDetail(a.id)} className="w-full overflow-hidden rounded-[22px] border border-border bg-card">
       <View className="h-40"><PlateImage a={a} style={{ flex: 1 }} /><DateStamp a={a} /><SaveButton a={a} variant="plate" /></View>
       <View className="gap-1.5 p-3.5">
         <KindLabel a={a} />

@@ -1,15 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   S, useApp, L as getT, isRtl, closeDetail, go, toggleFavorite, activityStatusInfo, followedFavoritesFor, activityById
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
-import { useColors, catInk, openUrl, splitSavedBy } from "@/lib/detail";
+import { useColors, openUrl, splitSavedBy } from "@/lib/detail";
 import { Icon } from "@/components/shared/Svg";
 import { UserRowAvatars } from "@/components/detail/friends";
 import { DetailMap } from "@/components/detail/DetailMap";
-import { ActivityImage, FillIcon, RoundBtn, TopWash, dirStyle } from "@/components/detail/parts";
+import { ActivityImage, FillIcon, RoundBtn, dirStyle } from "@/components/detail/parts";
 import { ReviewsBlock } from "@/components/reviews/ReviewsBlock";
 import { closeMapSheet } from "@/components/MapSheet";
 import { Text } from "@/components/ui/text";
@@ -46,7 +46,7 @@ function DetailFriends({ activityId }: { activityId: string }) {
   );
   if (users.length === 1) {
     return (
-      <Pressable accessibilityRole="button" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-2xl bg-secondary px-[15px] py-3.5 active:opacity-80">
+      <Pressable accessibilityRole="button" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5 active:opacity-80">
         <UserRowAvatars users={users} onOpen={() => open(users[0].id)} />
         {sentence}
         <Icon name={isRtl() ? "chevron" : "chevronBack"} size={16} color={pal["ink-faint"]} />
@@ -54,7 +54,7 @@ function DetailFriends({ activityId }: { activityId: string }) {
     );
   }
   return (
-    <View className="flex-row items-center gap-3 rounded-2xl bg-secondary px-[15px] py-3.5">
+    <View className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5">
       <UserRowAvatars users={shown} onOpen={open} />
       {sentence}
     </View>
@@ -70,6 +70,7 @@ export default function ActivityDetail() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const pal = useColors();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Android back / Escape on web closes the activity.
   useEffect(() => {
@@ -85,7 +86,7 @@ export default function ActivityDetail() {
   // The row vanished (cache replaced by a smaller live list): leave rather than show an empty screen.
   useEffect(() => { if (id && !a) closeDetail(); }, [id, a]);
   // A new activity opens at the top of its sheet.
-  useEffect(() => { if (id) scroll.current?.scrollTo({ y: 0, animated: false }); }, [id]);
+  useEffect(() => { if (id) { scroll.current?.scrollTo({ y: 0, animated: false }); setMoreOpen(false); } }, [id]);
 
   if (!a) return null;
   const t = getT();
@@ -94,52 +95,78 @@ export default function ActivityDetail() {
   const canSave = !S.isGuest && !!S.currentUserId && !!a.id;
   const isFav = !!a.id && S.favoriteIds.has(a.id);
   const rows = factRowsFor(a, S.lang);
-  const ink = catInk(pal, a.category);
   const plateH = Math.min(420, Math.max(260, height * 0.46));
-  const statusTone: Record<string, string> = { open: "bg-forest/15", full: "bg-destructive/15", cancelled: "bg-destructive/15", postponed: "bg-gold/20" };
-  const statusText: Record<string, string> = { open: "text-forest", full: "text-destructive", cancelled: "text-destructive", postponed: "text-gold" };
+  const statusText: Record<string, string> = { full: "text-destructive", cancelled: "text-destructive", postponed: "text-gold" };
 
   return (
     <View accessibilityViewIsModal style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 20 }} className="bg-background">
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 130 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <View style={{ height: plateH, overflow: "hidden" }}>
           <ActivityImage a={a} />
-          <TopWash />
+
         </View>
-        <View className="-mt-[30px] w-full max-w-[430px] gap-5 self-center rounded-t-[30px] bg-background px-[18px] pt-[26px]">
-          <View>
-            <View className="flex-row flex-wrap items-center gap-2">
-              <View className="flex-row items-center gap-1.5 rounded-full py-[5px] pe-3 ps-2.5" style={{ backgroundColor: ink + "26" }}>
-                <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: ink }} />
-                <Text display weight="700" size={11.5} style={{ color: ink }}>{kindLabel(a, t)}</Text>
-              </View>
-              <View className={cn("rounded-full bg-secondary px-[11px] py-[5px]", statusTone[status.status])}>
-                <Text weight="700" size={11.5} className={cn("text-ink-soft", statusText[status.status])}>{status.label}</Text>
-              </View>
-              <View className="rounded-full border border-border px-[13px] py-[7px]"><Text weight="600" size={12.5} className="text-ink-soft">{t.categories[a.category] || a.category}</Text></View>
-            </View>
-            <Text display weight="800" size={38} className="mt-3.5" style={dirStyle()}>{a.title}</Text>
-            {a.organization_name ? <Text size={13.5} className="mt-1.5 text-ink-soft">{t.hostedBy} <Text weight="700" size={13.5}>{a.organization_name}</Text></Text> : null}
+        <View className="-mt-6 w-full max-w-[430px] self-center rounded-t-3xl bg-background px-5 pt-7">
+          {/* Title in the middle, what it is under it, then three facts side by side in one outlined box. */}
+          <View className="items-center">
+            <Text display weight="700" size={27} className="text-center">{a.title}</Text>
+            <Text size={14} className="mt-2 text-center text-ink-soft">
+              {[kindLabel(a, t), t.categories[a.category] || a.category, a.neighborhood].filter(Boolean).join(" · ")}
+            </Text>
           </View>
-          {a.description && a.description !== a.title ? <Text size={15} style={[{ lineHeight: 25 }, dirStyle()]}>{a.description}</Text> : null}
-          {a.short_description ? <Text className="text-ink-soft" style={dirStyle()}>{a.short_description}</Text> : null}
-          <View className="border-y border-border">
+          <View className="mt-6 flex-row items-stretch rounded-xl border border-border py-3.5">
+            {[
+              { big: status.label, tone: statusText[status.status] },
+              { big: priceCompact(a, t) },
+              { big: (rows.find(r => r[0] === "age") || [])[1] || kindLabel(a, t) },
+            ].map((c, i) => (
+              <View key={i} className={cn("flex-1 items-center justify-center px-2", i > 0 && "border-s border-border")}>
+                <Text display weight="700" size={14.5} numberOfLines={2} className={cn("text-center text-ink", c.tone)}>{c.big}</Text>
+              </View>
+            ))}
+          </View>
+
+          {a.organization_name ? (
+            <View className="mt-6 flex-row items-center gap-3.5 border-b border-border pb-6">
+              <View className="size-11 items-center justify-center rounded-full bg-accent">
+                <Text display weight="700" size={17} className="text-primary">{String(a.organization_name).trim().charAt(0)}</Text>
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text size={13} className="text-ink-soft" style={dirStyle()}>{t.hostedBy}</Text>
+                <Text weight="700" size={15} numberOfLines={2} style={dirStyle()}>{a.organization_name}</Text>
+              </View>
+            </View>
+          ) : <View className="mt-6 border-b border-border" />}
+
+          <View className="gap-5 border-b border-border py-6">
             {rows.map(([ic, main, sub], i) => (
-              <View key={i} className={cn("flex-row items-start gap-[13px] px-0.5 py-3.5", i > 0 && "border-t border-border")}>
-                <View className="mt-0.5"><Icon name={ic} color={ink} /></View>
-                <View className="min-w-0 flex-1 gap-[3px]">
-                  <Text weight="700" size={14.5} style={dirStyle()}>{main}</Text>
-                  {sub ? <Text size={13} className="text-ink-soft" style={dirStyle()}>{sub}</Text> : null}
+              <View key={i} className="flex-row items-start gap-4">
+                <View className="mt-0.5"><Icon name={ic} size={24} color={pal.ink} strokeWidth={1.6} /></View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text weight="700" size={15} style={dirStyle()}>{main}</Text>
+                  {sub ? <Text size={13.5} className="text-ink-soft" style={dirStyle()}>{sub}</Text> : null}
                 </View>
               </View>))}
           </View>
-          <DetailMap a={a} />
-          {a.id ? <DetailFriends activityId={a.id} /> : null}
-          {a.id ? <ReviewsBlock activityId={a.id} /> : null}
-          {(a.topics || []).length > 0 && (
-            <View className="flex-row flex-wrap gap-2">
-              {a.topics.map((x: string) => <View key={x} className="rounded-full border border-border px-[13px] py-[7px]"><Text weight="600" size={12.5} className="text-ink-soft">{x}</Text></View>)}
-            </View>)}
+
+          {(a.description && a.description !== a.title) || a.short_description ? (
+            <View className="gap-4 border-b border-border py-6">
+              {a.description && a.description !== a.title ? <Text size={15} numberOfLines={moreOpen ? undefined : 5} style={[{ lineHeight: 24 }, dirStyle()]}>{a.description}</Text> : null}
+              {a.short_description ? <Text className="text-ink-soft" style={dirStyle()}>{a.short_description}</Text> : null}
+              {a.description && a.description.length > 220 ? (
+                <Pressable accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-secondary py-3 active:opacity-80">
+                  <Text weight="700" size={14}>{moreOpen ? t.showLess : t.showMore}</Text>
+                </Pressable>) : null}
+            </View>) : null}
+
+          <View className="gap-6 py-6">
+            <DetailMap a={a} />
+            {a.id ? <DetailFriends activityId={a.id} /> : null}
+            {a.id ? <ReviewsBlock activityId={a.id} /> : null}
+            {(a.topics || []).length > 0 && (
+              <View className="flex-row flex-wrap gap-2">
+                {a.topics.map((x: string) => <View key={x} className="rounded-full border border-input px-[13px] py-[7px]"><Text weight="600" size={12.5}>{x}</Text></View>)}
+              </View>)}
+          </View>
         </View>
       </ScrollView>
 
@@ -153,14 +180,14 @@ export default function ActivityDetail() {
 
       <View className="absolute inset-x-0 bottom-0 flex-row border-t border-border bg-background px-[18px] pt-3" style={{ paddingBottom: 12 + insets.bottom }}>
         <View className="w-full max-w-[430px] flex-row items-center gap-3.5 self-center">
-          <View className="gap-px">
-            <Text weight="600" size={11} className="text-ink-faint">{t.priceLabel}</Text>
-            <Text display weight="800" size={19}>{priceCompact(a, t)}</Text>
+          <View className="min-w-0 flex-1 gap-px">
+            <Text weight="700" size={17} numberOfLines={1}>{priceCompact(a, t)}</Text>
+            <Text weight="600" size={12} numberOfLines={1} className="text-ink-soft">{t.priceLabel}</Text>
           </View>
           {cta.disabled
-            ? <View className="min-h-[54px] min-w-0 flex-1 items-center justify-center rounded-full bg-secondary px-5 py-3.5"><Text display weight="700" size={16} className="text-ink-faint">{cta.label}</Text></View>
+            ? <View className="min-h-[50px] items-center justify-center rounded-md bg-secondary px-6 py-3"><Text display weight="700" size={15} className="text-ink-faint">{cta.label}</Text></View>
             : <Pressable accessibilityRole="link" onPress={() => openUrl(cta.href!)}
-                className="min-h-[54px] min-w-0 flex-1 flex-row items-center justify-center gap-[9px] rounded-full bg-primary px-5 py-3.5 active:opacity-85">
+                className="min-h-[50px] flex-row items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 active:opacity-85">
                 {cta.icon ? <Icon name={cta.icon} color={pal["accent-ink"]} /> : null}
                 <Text display weight="700" size={16} className="text-primary-foreground">{cta.label}</Text>
               </Pressable>}

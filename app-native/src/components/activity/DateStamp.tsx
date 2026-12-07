@@ -18,7 +18,7 @@ export function DateStamp({ a }: { a: any }) {
     small = new Intl.DateTimeFormat(LOCALE_TAG[S.lang] || "he-IL", { month: "short" }).format(d);
   }
   return (
-    <View style={{ position: "absolute", start: 13, top: 13, zIndex: 3, minWidth: 46, alignItems: "center", borderRadius: 12, backgroundColor: "rgba(255,251,234,0.94)", paddingHorizontal: 9, paddingTop: 7, paddingBottom: 8 }}>
+    <View style={{ position: "absolute", start: 13, top: 13, zIndex: 3, minWidth: 46, alignItems: "center", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 9, paddingTop: 7, paddingBottom: 8 }}>
       <Text display weight="800" size={rec ? 14 : 19} style={{ color: "#111" }}>{big}</Text>
       <Text display weight="700" size={10} style={{ color: "#111", marginTop: 3 }}>{small}</Text>
     </View>

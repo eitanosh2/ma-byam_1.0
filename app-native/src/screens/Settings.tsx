@@ -13,8 +13,8 @@ import { Button } from "@/components/ui/button";
 const Group = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <View className="w-full gap-[9px]">
     <Text display weight="700" size={11} className="mx-0.5 text-ink-faint" style={{ letterSpacing: 1 }}>{label}</Text>
-    <View className="w-full overflow-hidden rounded-2xl border-[1.5px] border-border bg-card">
-      {React.Children.toArray(children).map((c, i) => <View key={i} className={i > 0 ? "border-t-[1.5px] border-border" : ""}>{c}</View>)}
+    <View className="w-full overflow-hidden rounded-2xl border border-border bg-card">
+      {React.Children.toArray(children).map((c, i) => <View key={i} className={i > 0 ? "border-t border-border" : ""}>{c}</View>)}
     </View>
   </View>
 );
@@ -35,12 +35,12 @@ function LangPicker() {
   return (
     <View className="min-w-[130px]">
       <Pressable accessibilityRole="combobox" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
-        className="h-10 flex-row items-center justify-between gap-2 rounded-xl border-[1.5px] border-border bg-card px-3">
+        className="h-10 flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card px-3">
         <Text weight="600">{LANG_NAME[S.lang]}</Text>
         <Icon name="chevron" size={14} color={pal.ink} strokeWidth={2.1} />
       </Pressable>
       {open && (
-        <View className="mt-1 overflow-hidden rounded-xl border-[1.5px] border-border bg-popover">
+        <View className="mt-1 overflow-hidden rounded-xl border border-border bg-popover">
           {(Object.keys(LANG_NAME) as Lang[]).map(l => (
             <Pressable key={l} accessibilityRole="menuitem" onPress={() => { setOpen(false); changeLanguage(l); }}
               className={`min-h-10 justify-center px-3 ${l === S.lang ? "bg-accent" : ""}`}>
@@ -98,7 +98,7 @@ export default function SettingsScreen() {
       </Group>
 
       <Button variant="outline" onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
-        className="min-h-[52px] w-full border-[1.5px] border-destructive" labelClassName="font-display text-destructive" />
+        className="min-h-[52px] w-full border border-destructive" labelClassName="font-display text-destructive" />
     </View>
   );
 }

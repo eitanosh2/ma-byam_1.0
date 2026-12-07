@@ -14,13 +14,15 @@ import { Button } from "@/components/ui/button";
 import ActivityMap from "@/components/map/ActivityMap";
 import type { MapPin } from "@/components/map/types";
 import { cn } from "@/lib/utils";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SHADOW } from "@/lib/ui";
 
 const KIND_KEYS: Record<string, string> = { club: "kindClub", event: "kindEvent", activity: "kindActivity" };
 
 function MapNote({ text, btn }: { text: string; btn?: React.ReactNode }) {
   const pal = useColors();
   return (
-    <View className="flex-row items-center gap-2.5 rounded-2xl border-[1.5px] border-border bg-card px-3 py-2.5">
+    <View className="flex-row items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5">
       <Icon name="pin" size={22} color={pal.accent} /><Text size={13} className="flex-1 text-ink-soft">{text}</Text>{btn}
     </View>
   );
@@ -62,6 +64,7 @@ export default function MapScreen() {
   const rtl = isRtl();
   const pf = S.pf;
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [panel, setPanel] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Result[]>([]);
@@ -181,7 +184,8 @@ export default function MapScreen() {
   }
 
   const selItems = sel ? groups.get(sel) : null;
-  const mapH = Math.max(340, height - 230);
+  // fills the screen down to the bottom bar: header, paddings and the bar take about 150px plus the safe areas
+  const mapH = Math.max(340, height - 150 - insets.top - insets.bottom);
 
   // The map cannot render (device without map support): the same venues as a list, each with a directions link.
   const fallback = (
@@ -202,18 +206,18 @@ export default function MapScreen() {
     <View className="gap-3">
       <View className="flex-row items-center gap-3">
         <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => back("home")}
-          className="size-10 items-center justify-center rounded-full border-[1.5px] border-ink bg-card">
+          className="size-10 items-center justify-center rounded-full border border-border bg-card">
           <Icon name={rtl ? "chevronBack" : "chevron"} color={pal.ink} />
         </Pressable>
         <Text display weight="800" size={22}>{t.mapTitle}</Text>
       </View>
-      <View className="overflow-hidden rounded-[22px] border-[1.5px] border-ink bg-secondary" style={{ height: mapH }}>
+      <View className="overflow-hidden rounded-2xl border border-border bg-secondary" style={{ height: mapH }}>
         <ActivityMap pins={pins} userLoc={S.userLoc} anchor={pf.anchor} circle={circle} interactive
           fitPoints={fitPoints} fitCircle={!!circle} maxZoom={maxZoom} fitKey={fitKey} flyTo={fly} fallback={fallback}
           onPinPress={k => { setSel(k); setPanel(null); }} onMapPress={() => { setSel(null); if (panel) { setPanel(null); Keyboard.dismiss(); } }} />
 
         <View pointerEvents="box-none" style={{ position: "absolute", top: 10, start: 10, end: 10 }} className="gap-2">
-          <View className="flex-row items-center gap-2 rounded-full border-[1.5px] border-ink bg-card ps-3.5 pe-1.5" style={{ elevation: 4 }}>
+          <View className="flex-row items-center gap-2 rounded-full border border-border bg-card ps-3.5 pe-1.5" style={{ elevation: 4 }}>
             <Input value={q} placeholder={t.mapSearchPlaceholder} accessibilityLabel="Search" returnKeyType="search"
               onFocus={() => setPanel(p => (p === "search" ? p : "search"))}
               onChangeText={v => { setQ(v); setResults([]); setErr(""); seq.current++; setLoading(false); setPanel("search"); }}
@@ -225,13 +229,13 @@ export default function MapScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pb-0.5">
             {chips.map(([k, label, n]) => (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ expanded: panel === k }} onPress={() => setPanel(panel === k ? null : k)}
-                className={cn("flex-row items-center gap-1 rounded-full border-[1.5px] py-2 ps-3.5 pe-2.5", n ? "border-primary bg-primary" : "border-ink bg-card")} style={{ elevation: 3 }}>
+                className={cn("flex-row items-center gap-1 rounded-full border py-2 ps-3.5 pe-2.5", n ? "border-primary bg-primary" : "border-input bg-card")} style={{ elevation: 3 }}>
                 <Text display weight="700" size={13} className={n ? "text-primary-foreground" : "text-ink"}>{label}{k !== "dist" && n ? ` · ${n}` : ""}</Text>
                 <View style={{ transform: [{ rotate: panel === k ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={16} color={n ? pal["accent-ink"] : pal.ink} strokeWidth={2.1} /></View>
               </Pressable>))}
           </ScrollView>
           {panel ? (
-            <ScrollView className="rounded-[18px] border-[1.5px] border-ink bg-card" style={{ maxHeight: height * 0.4, elevation: 6 }} contentContainerClassName="p-3.5" keyboardShouldPersistTaps="handled">
+            <ScrollView className="rounded-2xl bg-card" style={[SHADOW.float, { maxHeight: height * 0.4 }]} contentContainerClassName="p-3.5" keyboardShouldPersistTaps="handled">
               {panelBody()}
             </ScrollView>) : null}
         </View>
@@ -241,12 +245,12 @@ export default function MapScreen() {
 
         <Pressable accessibilityRole="button" accessibilityLabel={t.locMe}
           onPress={() => { if (S.userLoc) setFly({ lat: S.userLoc.lat, lng: S.userLoc.lng, zoom: 14, nonce: Date.now() }); requestLocation(); }}
-          style={{ position: "absolute", bottom: selItems ? 190 : 24, end: 12, elevation: 4 }} className="size-11 items-center justify-center rounded-full border-[1.5px] border-ink bg-card">
+          style={{ position: "absolute", bottom: selItems ? 190 : 24, end: 12, elevation: 4 }} className="size-11 items-center justify-center rounded-full border border-border bg-card">
           <Icon name="locate" size={22} color={pal.accent} />
         </Pressable>
 
         {selItems ? (
-          <View style={{ position: "absolute", bottom: 10, start: 10, end: 10, elevation: 6 }} className="gap-1 rounded-[18px] border-[1.5px] border-ink bg-card p-3">
+          <View style={[SHADOW.float, { position: "absolute", bottom: 10, start: 10, end: 10 }]} className="gap-1 rounded-2xl bg-card p-3">
             <View className="flex-row items-center gap-1.5">
               <Icon name="pin" size={15} color={pal["ink-faint"]} />
               <Text display weight="700" size={12} className="flex-1 text-ink-faint">{selItems[0].location_name || selItems[0].neighborhood || ""}</Text>

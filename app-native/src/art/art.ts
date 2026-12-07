@@ -3,7 +3,7 @@
 /* eslint-disable */
 import { escHtml } from "@/lib/format";
 
-export const ART_PAPER = "#FFFBEA";
+export const ART_PAPER = "#FFFFFF";
 export const ICONS = {
   calendar: '<rect x="3.2" y="5" width="17.6" height="16" rx="2.6"/><path d="M8 3v4M16 3v4M3.2 10h17.6"/>',
   repeat: '<path d="M4 9.5A5.5 5.5 0 0 1 9.5 4h9M18.5 14.5A5.5 5.5 0 0 1 13 20H4"/><path d="M15.5 1.5 18.5 4l-3 2.5M8.5 17.5 5.5 20l3 2.5"/>',
