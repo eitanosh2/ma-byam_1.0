@@ -1,4 +1,137 @@
-import { View } from "react-native";
+import { useState } from "react";
+import { Pressable, View, useWindowDimensions } from "react-native";
+import { S, useT, goRoot } from "@/lib/app";
+import { AGE_VALUES } from "@/lib/strings";
+import { isleArtSvg, QUIZ_ISLES } from "@/art/art";
+import { Svg } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
-// STUB - to be ported from the web port (../src/screens) and docs/index.html
-export default function QuizScreen() { return <View className="p-6"><Text>Quiz (not ported yet)</Text></View>; }
+import { Button } from "@/components/ui/button";
+import { TextField, SelectField, Chips, CustomChips, AddTopic } from "@/components/fields/Fields";
+import { saveQuizProgress, type QuizState } from "@/lib/profile";
+import { cn } from "@/lib/utils";
+
+const TOTAL_QUIZ_STEPS = 3; // name, details (with school), topics; the intro and outro are not counted
+
+function Mark() {
+  return (
+    <Text display weight="800" size={64} className="text-primary" style={{ letterSpacing: -3, lineHeight: 62 }}>
+      מה בי<Text display weight="800" size={64} className="text-gold" style={{ letterSpacing: -3, lineHeight: 62 }}>״</Text>ם
+    </Text>
+  );
+}
+
+// Every step has the same three parts: the question at the top, an island of trees in the room left over,
+// and the buttons at the bottom with the skip link under them. On a tall step the island simply takes no room.
+export default function QuizScreen() {
+  const t = useT();
+  const { height } = useWindowDimensions();
+  const [q, setQ] = useState<QuizState>(() => ({
+    userId: S.quizUserId || S.currentUserId || "", step: 0, firstName: "", lastName: "", school: "", ageRange: null,
+    grade: null, gradeLabel: "", area: null, interestTopics: [], interestOther: ""
+  }));
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<QuizState>) => setQ(prev => ({ ...prev, ...patch }));
+  const s = q.step;
+  const hero = s === 0 || s === 5;
+
+  const persist = async () => { setBusy(true); try { await saveQuizProgress(q); } finally { setBusy(false); } };
+  const goStep = async (n: number) => { await persist(); set({ step: n }); };
+  const enter = () => goRoot("home");
+  const skip = async () => { await persist(); enter(); };
+
+  const Skip = () => (
+    <Pressable accessibilityRole="button" onPress={skip} className="items-center py-2">
+      <Text size={14} weight="600" className="text-ink-soft underline">{t.skipLink}</Text>
+    </Pressable>
+  );
+  const Nav = ({ next, onNext }: { next: string; onNext: () => void }) => (
+    <>
+      <View className="flex-row gap-3">
+        <Button variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} onPress={() => set({ step: s - 1 })} />
+        <Button variant="plate" className="flex-[2]" disabled={busy} label={next} onPress={onNext} />
+      </View>
+      <Skip />
+    </>
+  );
+  const Progress = ({ n }: { n: number }) => (
+    <View className="flex-row gap-1.5">
+      {Array.from({ length: TOTAL_QUIZ_STEPS }, (_, i) => <View key={i} className={cn("h-1.5 flex-1 rounded-full", i + 1 <= n ? "bg-primary" : "bg-border")} />)}
+    </View>
+  );
+
+  let main: React.ReactNode = null, foot: React.ReactNode = null;
+  if (s === 0) {
+    main = (
+      <View className="gap-3.5 pt-6">
+        <Mark />
+        <Text display weight="800" size={29}>{t.quizIntroTitle}</Text>
+        <Text className="text-ink-soft">{t.quizIntroBody}</Text>
+        <Text size={13} className="text-ink-faint">{t.quizIntroSkipNote}</Text>
+      </View>
+    );
+    foot = <><Button variant="plate" label={t.startBtn} onPress={() => set({ step: 1 })} /><Skip /></>;
+  } else if (s === 1) {
+    main = (
+      <View className="gap-4">
+        <Progress n={1} />
+        <Text display weight="800" size={26}>{t.nameTitle}</Text>
+        <View className="gap-3.5">
+          <TextField label={t.firstNameLabel} value={q.firstName} onChange={v => set({ firstName: v })} className="flex-none" />
+          <TextField label={t.lastNameLabel} value={q.lastName} onChange={v => set({ lastName: v })} className="flex-none" />
+        </View>
+      </View>
+    );
+    foot = <Nav next={t.nextBtn} onNext={() => goStep(2)} />;
+  } else if (s === 2) {
+    main = (
+      <View className="gap-4">
+        <Progress n={2} />
+        <Text display weight="800" size={26}>{t.demoTitle}</Text>
+        <Text className="text-ink-soft">{t.demoSubtitle}</Text>
+        <View className="gap-3.5">
+          <SelectField className="flex-none" label={t.ageQLabel} options={AGE_VALUES} value={q.ageRange} onChange={v => set({ ageRange: v || null })} />
+          <TextField className="flex-none" label={t.schoolQLabel} value={q.school} maxLength={60} onChange={v => set({ school: v })} />
+          <SelectField className="flex-none" label={t.gradeQLabel} options={t.gradeOptions.map((g: any) => g[1])} value={q.gradeLabel}
+            onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ gradeLabel: v, grade: m ? m[0] : null }); }} />
+          <SelectField className="flex-none" label={t.areaQLabel} options={t.areaOptions} value={q.area} onChange={v => set({ area: v || null })} />
+        </View>
+      </View>
+    );
+    foot = <Nav next={t.nextBtn} onNext={() => goStep(3)} />;
+  } else if (s === 3) {
+    const toggle = (v: string) => set({ interestTopics: q.interestTopics.includes(v) ? q.interestTopics.filter(x => x !== v) : [...q.interestTopics, v] });
+    main = (
+      <View className="gap-4">
+        <Progress n={3} />
+        <Text display weight="800" size={26}>{t.topicsTitle}</Text>
+        <Text className="text-ink-soft">{t.topicsSubtitle}</Text>
+        <View className="gap-3.5">
+          <Chips options={t.topicOptions} selected={q.interestTopics} onToggle={toggle} />
+          <CustomChips presetOptions={t.topicOptions} selected={q.interestTopics} onRemove={toggle} />
+          <AddTopic topics={q.interestTopics} onAdd={v => set({ interestTopics: [...q.interestTopics, v] })} />
+        </View>
+      </View>
+    );
+    foot = <Nav next={t.finishBtn} onNext={() => goStep(5)} />;
+  } else if (s === 5) {
+    main = (
+      <View className="gap-3.5 pt-6">
+        <Mark />
+        <Text display weight="800" size={29}>{t.outroTitle}</Text>
+        <Text className="text-ink-soft">{t.outroSubtitle}</Text>
+      </View>
+    );
+    foot = <Button variant="plate" label={t.enterAppBtn} onPress={enter} />;
+  }
+
+  return (
+    <View className="gap-4 px-1" style={{ minHeight: Math.max(480, height - 90) }}>
+      <View>{main}</View>
+      {/* the island takes whatever room is left; it is hidden on tall steps */}
+      <View style={{ flex: 1, minHeight: hero || s === 3 ? 0 : 110 }} className="justify-end">
+        {(hero || s !== 3) ? <Svg xml={isleArtSvg(QUIZ_ISLES[s])} height={hero ? 190 : 120} preserve="xMidYMax meet" /> : null}
+      </View>
+      <View className="gap-2">{foot}</View>
+    </View>
+  );
+}

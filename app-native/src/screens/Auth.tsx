@@ -1,4 +1,107 @@
-import { View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, View } from "react-native";
+import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl } from "@/lib/app";
+import { authArtSvg, loginArtSvg } from "@/art/art";
+import { Svg, Icon, useScheme } from "@/components/shared/Svg";
+import { PALETTE } from "@/theme";
+import { PlateBtn, TextLink, Mark } from "@/components/auth/buttons";
+import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
-// STUB - to be ported from the web port (../src/screens) and docs/index.html
-export default function AuthScreen() { return <View className="p-6"><Text>Auth (not ported yet)</Text></View>; }
+
+type Msg = { text: string; ok?: boolean };
+
+// A field is judged when the user leaves it or presses the button, never while typing.
+export default function AuthScreen() {
+  const t = useT();
+  const pal: any = PALETTE[useScheme()];
+  const [mode, setMode] = useState<"signup" | "login">(S.params?.mode === "login" ? "login" : "signup");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [uMsg, setUMsg] = useState<Msg | null>(null);
+  const [pMsg, setPMsg] = useState<Msg | null>(null);
+  const [error, setError] = useState("");
+  const [errField, setErrField] = useState<"" | "username" | "password">("");
+  const [busy, setBusy] = useState(false);
+  const seq = useRef(0);
+  const uRef = useRef<any>(null);
+  const pRef = useRef<any>(null);
+  const signup = mode === "signup";
+
+  const switchMode = () => { setMode(signup ? "login" : "signup"); setUMsg(null); setPMsg(null); setError(""); setErrField(""); };
+
+  async function checkUsername() {
+    if (!signup) return;
+    const name = username.trim();
+    const my = ++seq.current;
+    if (!name) return;
+    const problem = usernameProblem(name);
+    if (problem) { setUMsg({ text: problem }); return; }
+    try {
+      const taken = await usernameTaken(name);
+      if (my !== seq.current) return;
+      setUMsg({ text: taken ? t.errUsernameTaken : t.usernameAvailable, ok: !taken });
+    } catch { /* offline: checked again on submit */ }
+  }
+
+  async function submit() {
+    if (busy) return;
+    const name = username.trim();
+    if (signup) {
+      const u = usernameProblem(name), p = passwordProblem(password);
+      setUMsg(u ? { text: u } : null); setPMsg(p ? { text: p } : null);
+      if (u || p) { (u ? uRef : pRef).current?.focus(); return; }
+    } else if (!name || !password) return;
+    setBusy(true); setError(""); setErrField("");
+    const res = signup ? await signUp(name, password) : await logIn(name, password);
+    setBusy(false);
+    if (res.ok) return;
+    if (signup && res.field === "username") { setUMsg({ text: res.msg! }); uRef.current?.focus(); return; }
+    setError(res.msg || ""); setErrField(res.field || "");
+  }
+
+  const msgCls = (m: Msg | null) => (m?.ok ? "text-forest" : "text-destructive");
+  const bad = (m: Msg | null, f: string) => !!((m && !m.ok) || errField === f);
+
+  return (
+    <View className="w-full items-stretch pb-6 pt-1">
+      <View className="min-h-12 items-center justify-center">
+        <Mark size={40} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => goRoot("welcome")}
+          className="absolute size-[38px] items-center justify-center rounded-xl border-[1.5px] border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
+          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal.ink} strokeWidth={2.1} />
+        </Pressable>
+      </View>
+      <View className="mb-[26px] mt-2.5 w-full max-w-[300px] self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3 }}>
+        <Svg xml={signup ? authArtSvg() : loginArtSvg()} />
+      </View>
+      <Text display weight="800" size={29} className="mb-4 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
+      <View className="w-full gap-4">
+        <View className="gap-[7px]">
+          <Text weight="700" size={13} className="text-ink-soft">{t.usernameLabel}</Text>
+          <Input ref={uRef} accessibilityLabel={t.usernameLabel} autoComplete="username" autoCapitalize="none" autoCorrect={false} maxLength={20}
+            value={username} invalid={bad(uMsg, "username")} className="h-[54px] border-[1.5px] px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
+            onChangeText={v => { seq.current++; setUsername(v); if (signup) setUMsg(null); }} onBlur={checkUsername}
+            returnKeyType="next" onSubmitEditing={() => pRef.current?.focus()} />
+          {uMsg ? <Text size={12.5} weight="600" accessibilityLiveRegion="polite" className={msgCls(uMsg)}>{uMsg.text}</Text> : null}
+        </View>
+        <View className="gap-[7px]">
+          <Text weight="700" size={13} className="text-ink-soft">{t.passwordLabel}</Text>
+          <Input ref={pRef} accessibilityLabel={t.passwordLabel} secureTextEntry autoComplete={signup ? "new-password" : "current-password"} autoCapitalize="none" maxLength={20}
+            value={password} invalid={bad(pMsg, "password")} className="h-[54px] border-[1.5px] px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
+            onChangeText={v => { setPassword(v); if (signup) setPMsg(null); }}
+            onBlur={() => { if (signup && password) { const p = passwordProblem(password); setPMsg(p ? { text: p } : null); } }}
+            returnKeyType="go" onSubmitEditing={submit} />
+          {pMsg?.text ? <Text size={12.5} weight="600" accessibilityLiveRegion="polite" className={msgCls(pMsg)}>{pMsg.text}</Text> : null}
+        </View>
+        {error ? (
+          <View accessibilityRole="alert" className="flex-row items-start gap-2">
+            <View className="mt-px"><Icon name="alert" size={16} color={pal.danger} strokeWidth={2.1} /></View>
+            <Text size={13.5} weight="600" className="flex-1 text-destructive">{error}</Text>
+          </View>
+        ) : null}
+        <PlateBtn label={signup ? t.signupSubmit : t.loginSubmit} disabled={busy} onPress={submit} />
+      </View>
+      <TextLink className="mt-3.5 self-center" html={signup ? t.switchToLogin : t.switchToSignup} onPress={switchMode} />
+    </View>
+  );
+}
