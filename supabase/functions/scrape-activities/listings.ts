@@ -10,6 +10,20 @@
 type Row = Record<string, unknown>;
 export type Built = { row: Row } | { skip: string };
 
+// Jobs and volunteering are rows of public.activities, told apart by
+// activity_type ('job' / 'volunteer'). These are the activities columns that
+// are NOT NULL and mean nothing for them, set once so every row has them.
+const LISTING_DEFAULTS = {
+  item_kind: "activity",
+  schedule_type: "recurring",
+  recurrence_freq: "none",
+  attendance_mode: "onsite",
+  registration_required: false,
+  topics: [],
+  short_description: null,
+  image_url: null,
+};
+
 // ---------------------------------------------------------------- shared
 
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{200B}\u{1F3FB}-\u{1F3FF}]/gu;
@@ -137,16 +151,20 @@ export function buildJobRow(p: ParsedJob, ctx: { pageUrl: string; sourceName: st
   const lic = all.match(/רישיון\s+(?:ל)?(אופנוע|רכב|נהיגה)/);
 
   return {
+    // A row of public.activities with activity_type 'job'.
     row: {
+      ...LISTING_DEFAULTS,
+      activity_type: "job",
+      category: "jobs",
       title: genericRole ? employer : role,
-      employer_name: employer,
-      role_description: headline,
+      organization_name: employer,          // the business
+      description: headline,                // the role, as the post words it
       location_name: location,
       age_min: ages[0],
       age_max: ages[1],
       contact_name: contactName,
       contact_phone: phone,
-      job_type: jobType(`${headline} ${employer}`),
+      subtype: jobType(`${headline} ${employer}`),
       employment_type: !employment ? null : /משמרות/.test(employment) ? "shifts" : /חלקית/.test(employment) ? "part_time"
         : /מלאה/.test(employment) ? "full_time" : /קיץ/.test(employment) ? "summer" : "other",
       requirements: p.details.filter(l => !shiftLines.includes(l) && !payLines.includes(l)).join("\n") || null,
@@ -422,16 +440,23 @@ export function buildVolunteerRow(it: BookletItem, ctx: {
   const sched = scheduleParas.filter(p => !/^תדירות/.test(p.text)).map(p => p.text).join("\n") || null;
 
   return {
+    // A row of public.activities with activity_type 'volunteer'.
     row: {
+      ...LISTING_DEFAULTS,
+      activity_type: "volunteer",
+      category: "volunteer",
+      attendance_mode: /מרחוק|מקוון/.test(`${it.section ?? ""}\n${all}`) ? "online" : "onsite",
+      recurrence_freq: days.length ? "weekly" : "none",
       title,
       name_source: nameSource,
       // "" = the picture was read and holds no text; null = not read (yet).
       logo_text: ctx.logo ? ctx.logo.text : null,
-      volunteer_type: volunteerType(it.section, `${title}\n${all}`),
+      subtype: volunteerType(it.section, `${title}\n${all}`),
       description,
       youth_role: youthRole,
       organization_name: organization,
-      schedule_days: days.length ? days : null,
+      location_name: null,                  // the booklet gives no place; contact the organization
+      recurrence_days: days.length ? days : null,
       start_time: start,
       end_time: end,
       schedule_note: sched,
@@ -445,9 +470,13 @@ export function buildVolunteerRow(it: BookletItem, ctx: {
       contact_phone: phones[0] ?? null,
       contact_email: email,
       contact_note: contactParas.length > 1 || phones.length > 1 ? contactParas.map(p => p.text).join("\n") : null,
-      signup_url: url,
+      registration_url: url,
       status: "open",
-      is_published: true,
+      // Stored unpublished: the live app prints a missing place as "null" on a
+      // card, and the booklet gives none. The new UI publishes these when it
+      // can show them (update activities set is_published = true where
+      // activity_type = 'volunteer').
+      is_published: false,
       // Keyed on the name the TEXT gives, never the OCR'd one: OCR can read a
       // logo slightly differently from run to run, and a changed key would make
       // a new row and hide the old one (losing its id, favourites and reviews).

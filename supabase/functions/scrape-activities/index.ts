@@ -31,12 +31,14 @@
 // PRISMA is the exception: its programs come from coing.co's public JSON API,
 // read directly (free) — see coingRows().
 //
-// THREE KINDS OF SOURCE (sources.json "type", default "activity"):
-//   activity  → table activities, through the listing extraction and refine().
-//   job       → table jobs: the JLM SPARK jobs page, read as markdown after
+// THREE KINDS OF SOURCE (sources.json "type", default "activity"). All of them
+// are rows of public.activities; activity_type says which (club, lecture… /
+// job / volunteer), and each kind has its own required fields there.
+//   activity  → through the listing extraction and refine().
+//   job       → activity_type 'job': the JLM SPARK jobs page, read as markdown after
 //               clicking "טען עוד" until every post is on the page, then parsed
 //               by parseJobsMarkdown()/buildJobRow() in listings.ts. No model.
-//   volunteer → table volunteering: the social-involvement booklet, a Canva
+//   volunteer → activity_type 'volunteer': the social-involvement booklet, a Canva
 //               design whose address (an edit link) is the secret named by
 //               url_env, never stored in this repo. Read as HTML with the grid
 //               view open, so hidden pages can be told apart and skipped
@@ -72,7 +74,10 @@ type Source = {
   every?: "weekly" | "monthly";               // default weekly; monthly = at most once per 28 days
 };
 const kindOf = (s: Source): Kind => s.type ?? "activity";
-const TABLE: Record<Kind, string> = { activity: "activities", job: "jobs", volunteer: "volunteering" };
+// Every kind lives in public.activities, told apart by activity_type.
+const TABLE: Record<Kind, string> = { activity: "activities", job: "activities", volunteer: "activities" };
+// Jobs and volunteering rows never go through refine()/dedupe()/recheck: their rules are an activity's.
+const NOT_LISTINGS = "(job,volunteer)";
 
 // Runs are weekly, so an item has to be missing from two runs in a row before it goes.
 const STALE_DAYS = 15;
@@ -527,7 +532,7 @@ function refine(r: Row, pageAges?: [number, number]): { row: Row } | { skip: str
 async function dedupe(sb: Sb) {
   const { data, error } = await sb.from("activities")
     .select("id, organization_name, title, recurrence_days, start_time, start_date, price, registration_url, created_at")
-    .not("source_page", "is", null);
+    .not("source_page", "is", null).not("activity_type", "in", NOT_LISTINGS);
   if (error) return { error: error.message };
   const norm = (t: string) => t.replace(/["'׳״\-–|,.()]/g, "").replace(/\s+/g, " ").trim();
   const groups = new Map<string, typeof data>();
@@ -1008,7 +1013,7 @@ async function volunteerRows(src: Source, key: string, sb: Sb, dry: boolean) {
   for (const it of items) perPage.set(it.page, (perPage.get(it.page) ?? 0) + 1);
   const read = new Map<string, string>(); // picture URL → OCR text ("" = nothing readable)
   if (!dry) {
-    const { data: prev } = await sb.from("volunteering").select("image_url, logo_text")
+    const { data: prev } = await sb.from("activities").select("image_url, logo_text").eq("activity_type", "volunteer")
       .eq("source_page", src.url).not("image_url", "is", null).not("logo_text", "is", null);
     for (const r of prev ?? []) read.set(r.image_url, r.logo_text);
   }
@@ -1129,7 +1134,7 @@ async function cleanup(sb: Sb, sources: Source[], today: string) {
     if (!pages.length) continue;
     const { data, error } = await sb.from(TABLE[kind]).update({ is_published: false })
       .in("source_page", pages).lt("last_seen_at", cutoff).eq("is_published", true).select("id");
-    out[`unpublished_${TABLE[kind]}`] = error ? error.message : data?.length ?? 0;
+    out[`unpublished_${kind}`] = error ? error.message : data?.length ?? 0;
   }
   return out;
 }
@@ -1140,7 +1145,7 @@ async function cleanup(sb: Sb, sources: Source[], today: string) {
 // DELETED, not hidden: it never met the bar for being in the table. Batched
 // with offset/limit because each club page is a network round trip.
 async function recheck(sb: Sb, sources: Source[], offset: number, limit: number, dry: boolean, key: string) {
-  const { data, error } = await sb.from("activities").select("*").not("source_page", "is", null)
+  const { data, error } = await sb.from("activities").select("*").not("source_page", "is", null).not("activity_type", "in", NOT_LISTINGS)
     .order("id").range(offset, offset + limit - 1);
   if (error) return { error: error.message };
   const out = { offset, checked: 0, updated: 0, deleted: 0, reasons: {} as Record<string, number>, done: (data ?? []).length < limit, removed: [] as string[], kept: [] as string[] };
