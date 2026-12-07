@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "מה בי״ם",
+    "slug": "mah-baim",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF4C7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "מה בי״ם",
+      "shortName": "מה בי״ם",
+      "lang": "he",
+      "backgroundColor": "#FFF4C7",
+      "themeColor": "#FFF4C7"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store",
+      "expo-font",
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "בחירת תמונה לפרופיל"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "להצגת פעילויות קרובות אליך"
+        }
+      ]
+    ],
+    "scheme": "mahbaim",
+    "newArchEnabled": true,
+    "experiments": {
+      "baseUrl": "/ma-byam_1.0"
+    }
+  }
+}

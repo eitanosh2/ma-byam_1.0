@@ -1,6 +1,9 @@
+.claude/
+.expo/
+dist-native-web/
+dist/
 node_modules/
 supabase/.temp/
-.claude/
 
 .env
 .env.local

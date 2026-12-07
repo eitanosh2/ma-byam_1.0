@@ -1,0 +1,31 @@
+import { Pressable } from "react-native";
+import { SvgXml } from "react-native-svg";
+import { S, L, useApp, toggleFavorite } from "@/lib/app";
+import { ICONS } from "@/art/art";
+import { useCol } from "@/lib/home";
+import { cn } from "@/lib/utils";
+
+/**
+ * Heart toggle. Guests and rows without an id render nothing.
+ * variant: row (list rows), post / plate (over a picture: a white outline over a dark see-through fill, solid blue when saved).
+ * It is a nested Pressable: RN gives the inner one the touch, so the card does not open.
+ */
+export function SaveButton({ a, className, variant = "row" }: { a: any; className?: string; variant?: "row" | "post" | "plate" }) {
+  useApp();
+  const pal = useCol();
+  if (S.isGuest || !a?.id) return null;
+  const isFav = S.favoriteIds.has(a.id);
+  const t = L();
+  const onPic = variant !== "row";
+  const fill = isFav ? pal.stamp : onPic ? "rgba(0,0,0,0.38)" : "none";
+  const stroke = onPic ? "#FFFFFF" : isFav ? pal.stamp : pal.ink;
+  const size = onPic ? 24 : 21;
+  const xml = `<svg viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="${onPic ? 2 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${(ICONS as any).heart}</svg>`;
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: isFav }} accessibilityLabel={isFav ? t.unfavoriteLabel : t.favoriteLabel}
+      onPress={() => toggleFavorite(a.id)} hitSlop={8}
+      className={cn("size-[38px] items-center justify-center active:scale-90", onPic ? "absolute end-[8px] top-[8px] z-[4]" : "self-start", className)}>
+      <SvgXml xml={xml} width={size} height={size} />
+    </Pressable>
+  );
+}

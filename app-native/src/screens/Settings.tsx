@@ -1,0 +1,104 @@
+import * as React from "react";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { S, useT, back, doSignOut, isRtl } from "@/lib/app";
+import { LANG_NAME, type Lang } from "@/lib/strings";
+import { saveProfileField, changeLanguage, changeTheme, changeTextSize } from "@/lib/settings";
+import { Icon, useScheme } from "@/components/shared/Svg";
+import { PALETTE } from "@/theme";
+import { Seg } from "@/components/settings/Seg";
+import { Text } from "@/components/ui/text";
+import { Button } from "@/components/ui/button";
+
+const Group = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <View className="w-full gap-[9px]">
+    <Text display weight="700" size={11} className="mx-0.5 text-ink-faint" style={{ letterSpacing: 1 }}>{label}</Text>
+    <View className="w-full overflow-hidden rounded-2xl border border-border bg-card">
+      {React.Children.toArray(children).map((c, i) => <View key={i} className={i > 0 ? "border-t border-border" : ""}>{c}</View>)}
+    </View>
+  </View>
+);
+const Row = ({ title, hint, stack, children }: { title: string; hint?: string; stack?: boolean; children: React.ReactNode }) => (
+  <View className={`w-full gap-3.5 px-4 py-[15px] ${stack ? "" : "flex-row items-center justify-between"}`}>
+    <View className="min-w-0 shrink gap-[3px]">
+      <Text weight="700" size={15}>{title}</Text>
+      {hint ? <Text size={12.5} className="text-ink-faint">{hint}</Text> : null}
+    </View>
+    {children}
+  </View>
+);
+
+/** Language picker: a button that opens an inline list (the native counterpart of the web dropdown). */
+function LangPicker() {
+  const [open, setOpen] = useState(false);
+  const pal: any = PALETTE[useScheme()];
+  return (
+    <View className="min-w-[130px]">
+      <Pressable accessibilityRole="combobox" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
+        className="h-10 flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card px-3">
+        <Text weight="600">{LANG_NAME[S.lang]}</Text>
+        <Icon name="chevron" size={14} color={pal.ink} strokeWidth={2.1} />
+      </Pressable>
+      {open && (
+        <View className="mt-1 overflow-hidden rounded-xl border border-border bg-popover">
+          {(Object.keys(LANG_NAME) as Lang[]).map(l => (
+            <Pressable key={l} accessibilityRole="menuitem" onPress={() => { setOpen(false); changeLanguage(l); }}
+              className={`min-h-10 justify-center px-3 ${l === S.lang ? "bg-accent" : ""}`}>
+              <Text weight={l === S.lang ? "700" : "400"}>{LANG_NAME[l]}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export default function SettingsScreen() {
+  const t = useT();
+  const pal: any = PALETTE[useScheme()];
+  const theme = (S.userProfile?.theme_pref || S.theme || "system") as any;
+  const size = (S.userProfile?.text_size || S.textSize || "medium") as any;
+  const isPrivate = S.userProfile?.is_private !== false;
+  const loggedIn = !!S.currentUserId;
+  return (
+    <View className="gap-5">
+      {loggedIn && (
+        <Pressable accessibilityRole="button" onPress={() => back("profile")} className="flex-row items-center gap-1.5 self-start py-1.5">
+          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal["ink-soft"]} strokeWidth={2.1} />
+          <Text weight="700" size={14} className="text-ink-soft">{t.profileTitle}</Text>
+        </Pressable>
+      )}
+      <Text display weight="800" size={29}>{t.settingsTitle}</Text>
+
+      {loggedIn && (
+        <Group label={t.accountGroup}>
+          <Row stack title={t.privateProfileLabel} hint={t.privateProfileHint}>
+            <Seg value={isPrivate ? "true" : "false"} onChange={v => saveProfileField("is_private", v === "true")}
+              options={[
+                { value: "true", label: t.privateOn, icon: <Icon name="lock" size={16} color={isPrivate ? pal.bg : pal["ink-soft"]} strokeWidth={2.1} /> },
+                { value: "false", label: t.privateOff, icon: <Icon name="users" size={16} color={!isPrivate ? pal.bg : pal["ink-soft"]} strokeWidth={2.1} /> },
+              ]} />
+          </Row>
+        </Group>
+      )}
+
+      <Group label={t.displayGroup}>
+        <Row stack title={t.themeLabel}>
+          <Seg value={theme} onChange={changeTheme}
+            options={[{ value: "light", label: t.themeLight }, { value: "dark", label: t.themeDark }, { value: "system", label: t.themeSystem }]} />
+        </Row>
+        <Row title={t.languageLabel}><LangPicker /></Row>
+      </Group>
+
+      <Group label={t.accessibilityLabel}>
+        <Row stack title={t.textSizeLabel} hint={t.textSizeHint}>
+          <Seg value={size} onChange={changeTextSize}
+            options={[{ value: "small", label: t.textSizeSmall }, { value: "medium", label: t.textSizeMedium }, { value: "large", label: t.textSizeLarge }]} />
+        </Row>
+      </Group>
+
+      <Button variant="outline" onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
+        className="min-h-[52px] w-full border border-destructive" labelClassName="font-display text-destructive" />
+    </View>
+  );
+}
