@@ -1,0 +1,39 @@
+// A synchronous localStorage-like store that works on web and native.
+// Native storage (AsyncStorage) is async, so everything is read once into
+// memory by `hydrateStorage()` (awaited at the start of boot()) and writes go
+// through to AsyncStorage in the background. The Supabase session uses
+// AsyncStorage directly (see supabase.ts), not this store.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
+
+const cache = new Map<string, string>();
+let hydrated = false;
+const PREFIX = "mb:";
+const KEYS = ["mb_lang", "mb_theme", "mb_text_size", "mb_guest", "mb_activities_v1", "mb_loc_dismissed"];
+
+export async function hydrateStorage() {
+  if (hydrated) return;
+  try {
+    if (Platform.OS === "web" && typeof localStorage !== "undefined") {
+      KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null) cache.set(k, v); });
+    } else {
+      const pairs = await AsyncStorage.multiGet(KEYS.map(k => PREFIX + k));
+      pairs.forEach(([k, v]) => { if (v != null) cache.set(k.slice(PREFIX.length), v); });
+    }
+  } catch { /* storage unavailable: run with defaults */ }
+  hydrated = true;
+}
+
+export const store = {
+  getItem(k: string): string | null { return cache.has(k) ? cache.get(k)! : null; },
+  setItem(k: string, v: string) {
+    cache.set(k, v);
+    if (Platform.OS === "web" && typeof localStorage !== "undefined") { try { localStorage.setItem(k, v); } catch {} }
+    else AsyncStorage.setItem(PREFIX + k, v).catch(() => {});
+  },
+  removeItem(k: string) {
+    cache.delete(k);
+    if (Platform.OS === "web" && typeof localStorage !== "undefined") { try { localStorage.removeItem(k); } catch {} }
+    else AsyncStorage.removeItem(PREFIX + k).catch(() => {});
+  },
+};

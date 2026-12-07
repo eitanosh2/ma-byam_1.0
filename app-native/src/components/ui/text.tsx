@@ -1,0 +1,21 @@
+import * as React from "react";
+import { Text as RNText, type TextProps } from "react-native";
+import { cn } from "@/lib/utils";
+import { useApp } from "@/lib/app";
+import { textScale } from "@/lib/scale";
+
+/**
+ * Body text (Assistant). `display` uses Rubik for headlines. `size` is in px and follows the
+ * Settings text size. Arabic uses Noto Sans Arabic.
+ */
+export type AppTextProps = TextProps & { display?: boolean; size?: number; weight?: "400" | "600" | "700" | "800"; className?: string };
+export const Text = React.forwardRef<any, AppTextProps>(({ className, display, size = 15, weight = "400", style, ...p }, ref) => {
+  const S = useApp();
+  const family = display
+    ? (weight === "800" ? "Rubik_800ExtraBold" : weight === "400" ? "Rubik_500Medium" : "Rubik_700Bold")
+    : S.lang === "ar" ? (weight === "400" ? "NotoSansArabic_400Regular" : "NotoSansArabic_700Bold")
+    : (weight === "400" ? "Assistant_400Regular" : weight === "600" ? "Assistant_600SemiBold" : "Assistant_700Bold");
+  const px = size * textScale();
+  return <RNText ref={ref} className={cn("text-foreground", className)} style={[{ fontFamily: family, fontSize: px, lineHeight: px * (display ? 1.15 : 1.45) }, style]} {...p} />;
+});
+Text.displayName = "Text";
