@@ -1,15 +1,18 @@
 [
   {
+    "type": "activity",
     "organization": "מנהל קהילתי בית הכרם",
     "neighborhood": "בית הכרם",
     "url": "http://www.beithakerem.org.il/page.php?type=hugim&ht=%D7%97%D7%95%D7%92%D7%99%D7%9D"
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי גנים",
     "neighborhood": "קריית מנחם",
     "url": "https://www.ganim.org.il/page.php?type=hugim"
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי לב העיר",
     "neighborhood": "מרכז העיר",
     "url": "https://levhair.org.il/page.php?type=activity&id=3&ht=פעילות נוער 13-18",
@@ -19,6 +22,7 @@
     ]
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי רמות אלון",
     "neighborhood": "רמות",
     "url": "https://www.ramotalon.org.il/page.php?type=activity&id=3&ht=פעילות נוער 13-18",
@@ -28,16 +32,19 @@
     ]
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי רמות אלון",
     "neighborhood": "רמות",
     "url": "https://www.ramotalon.org.il/page.php?type=hugim"
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי גילה",
     "neighborhood": "גילה",
     "url": "https://www.matnasgilo.org.il/page.php?type=hugim&ht=%D7%97%D7%95%D7%92%D7%99%D7%9D"
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי גילה",
     "neighborhood": "גילה",
     "url": "https://www.matnasgilo.org.il/page.php?type=shluha&id=1835&m=89",
@@ -47,16 +54,19 @@
     ]
   },
   {
+    "type": "activity",
     "organization": "מנהל קהילתי תלפז",
     "neighborhood": "תלפיות מזרח",
     "url": "https://www.talpaz.org.il/page.php?type=hugim"
   },
   {
+    "type": "activity",
     "organization": "מוזיאון ישראל",
     "neighborhood": null,
     "url": "https://www.imj.org.il/he/courses/%D7%97%D7%95%D7%92%D7%99%D7%9D-%D7%9C%D7%99%D7%9C%D7%93%D7%99%D7%9D"
   },
   {
+    "type": "activity",
     "organization": "מרכז פריזמה",
     "neighborhood": "קריית היובל",
     "url": "https://www.coing.co/jlmyouth/jlm_youth_prisma",
@@ -68,5 +78,19 @@
       "org": 518,
       "community": 11419
     }
+  },
+  {
+    "type": "job",
+    "organization": "JLM SPARK",
+    "neighborhood": null,
+    "url": "https://jlmsparkcenter.co.il/taasuka/"
+  },
+  {
+    "type": "volunteer",
+    "organization": "חוברת מקומות התנסות לתלמיד הירושלמי",
+    "neighborhood": null,
+    "url": "canva:volunteer-booklet",
+    "url_env": "VOLUNTEER_BOOKLET_URL",
+    "every": "monthly"
   }
 ]

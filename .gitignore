@@ -1,3 +1,6 @@
 node_modules/
 supabase/.temp/
 .claude/
+
+.env
+.env.local

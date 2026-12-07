@@ -31,6 +31,21 @@
 // PRISMA is the exception: its programs come from coing.co's public JSON API,
 // read directly (free) — see coingRows().
 //
+// THREE KINDS OF SOURCE (sources.json "type", default "activity"):
+//   activity  → table activities, through the listing extraction and refine().
+//   job       → table jobs: the JLM SPARK jobs page, read as markdown after
+//               clicking "טען עוד" until every post is on the page, then parsed
+//               by parseJobsMarkdown()/buildJobRow() in listings.ts. No model.
+//   volunteer → table volunteering: the social-involvement booklet, a Canva
+//               design whose address (an edit link) is the secret named by
+//               url_env, never stored in this repo. Read as HTML with the grid
+//               view open, so hidden pages can be told apart and skipped
+//               (parseBooklet()/bookletItems()/buildVolunteerRow()). Its
+//               pictures are on signed links that expire within hours, so they
+//               are copied to the listing-images bucket.
+// Each kind has its own required fields; an item missing one is skipped and
+// counted under its reason, and every other field is stored only when stated.
+//
 // Manual use:  POST ?source=<index>&dry=1       → extract one source, write nothing.
 //              POST ?recheck=1&offset=0&limit=25 → re-read club pages and re-apply the
 //                 gate to stored rows; rows that fail are deleted (add &dry=1 to preview).
@@ -40,16 +55,24 @@
 // whose dependency tarball was not on npm yet, and every deploy failed to bundle.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import SOURCES from "./sources.json" with { type: "json" };
+import { activityType, bookletItems, buildJobRow, buildVolunteerRow, logoName, parseBooklet, parseJobsMarkdown } from "./listings.ts";
 
 // The tables have no generated types here, so the client is left untyped rather
 // than typed as never for every table.
 // deno-lint-ignore no-explicit-any
 type Sb = any;
 
+type Kind = "activity" | "job" | "volunteer";
+type Plain = Record<string, unknown>; // a jobs or volunteering row
 type Source = {
+  type?: Kind;                                // default "activity"
   organization: string; neighborhood: string | null; url: string; page_ages?: [number, number];
   coing?: { org: number; community: number }; // a coing.co community, read from its API instead of Firecrawl
+  url_env?: string;                           // the real address is this secret; `url` is only its key
+  every?: "weekly" | "monthly";               // default weekly; monthly = at most once per 28 days
 };
+const kindOf = (s: Source): Kind => s.type ?? "activity";
+const TABLE: Record<Kind, string> = { activity: "activities", job: "jobs", volunteer: "volunteering" };
 
 // Runs are weekly, so an item has to be missing from two runs in a row before it goes.
 const STALE_DAYS = 15;
@@ -59,8 +82,8 @@ const ITEM_SCHEMA = {
   type: "object",
   properties: {
     title: { type: "string", description: "The item's name exactly as written on the page." },
-    kind: { type: "string", enum: ["club", "course", "workshop", "event", "show", "camp", "other"],
-      description: "club = weekly recurring חוג; event/show = a one-off happening on a date." },
+    kind: { type: "string", enum: ["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition", "other"],
+      description: "club = weekly recurring חוג; course = a course with a start date; event/show/lecture/tour/competition = a one-off happening on a date." },
     category: { type: "string", enum: CATEGORIES,
       description: "sport, tech (computers/robotics/science), art (visual arts/crafts), music (instruments/singing), stage (theater, drama, and ALL dance incl. hip hop/jazz/ballet, circus), nature, volunteer, leadership (youth movements/leadership), learning (languages/study/enrichment), gaming (board/role-playing/e-sports), wellbeing (yoga/mindfulness/health)." },
     topics: { type: "array", items: { type: "string" }, description: "1–3 short Hebrew words that literally appear for this item, e.g. 'היפ הופ', 'כדורסל'." },
@@ -462,13 +485,22 @@ function refine(r: Row, pageAges?: [number, number]): { row: Row } | { skip: str
   const start = r.start_time;
   const recurring = r.schedule_type === "recurring";
   const days = r.recurrence_days;
+  const title = cleanTitle(t);
+  const description = descFor(r.description, String(r.organization_name ?? ""), title);
 
-  if (!start) return { skip: "no hours" };
-  if (recurring && !days?.length) return { skip: "no weekdays" };
-  if (!recurring && !r.start_date) return { skip: "no date" };
+  // Required for every activity: title, description, start and end time,
+  // location name, age_min or age_max (checked above), price (is_free follows
+  // from it), registration link and source link. Status and updated date are
+  // always set. Days and dates are not required: stored when the page has them.
+  // descFor() falls back to the title when the page has no description of its
+  // own, so a description equal to the title is no description.
+  if (!description || description === title) return { skip: "no description" };
+  if (!start) return { skip: "no start time" };
+  if (!r.end_time) return { skip: "no end time" };
+  if (!r.location_name) return { skip: "no location" };
   if (r.price == null) return { skip: "no price" };
   if (!r.registration_url) return { skip: "no signup link" };
-  if (!r.location_name) return { skip: "no location" };
+  if (!r.source_url) return { skip: "no source link" };
 
   const { _factsFromPage: _f, _wrongPage: _w, ...clean } = r;
   return {
@@ -478,11 +510,12 @@ function refine(r: Row, pageAges?: [number, number]): { row: Row } | { skip: str
       age_max: hi ?? null,
       start_time: start,
       end_time: r.end_time,
-      recurrence_days: recurring ? days : null,
-      recurrence_freq: recurring ? "weekly" : "none",
+      recurrence_days: recurring && days?.length ? days : null,
+      recurrence_freq: recurring && days?.length ? "weekly" : "none",
       category: STAGE.test(t) ? "stage" : r.category,
-      title: cleanTitle(t),
-      description: descFor(r.description, String(r.organization_name ?? ""), cleanTitle(t)),
+      activity_type: activityType(String(r.activity_type ?? ""), title, !recurring),
+      title,
+      description,
       short_description: null,
     } as Row,
   };
@@ -518,9 +551,8 @@ function toDraft(it: Item, src: Source, today: string): { row: Row } | { skip: s
   if (!title) return { skip: "no title" };
 
   const date = ymd(it.date);
-  const oneOff = it.kind === "event" || it.kind === "show";
-  if (oneOff && !date) return { skip: "no date" };
-  if (oneOff && date! < today) return { skip: "past event" };
+  const oneOff = ["event", "show", "lecture", "tour", "competition"].includes(it.kind ?? "");
+  if (oneOff && date && date < today) return { skip: "past event" };
 
   const page = new URL(src.url).href;
   let link = absUrl(it.link, page);
@@ -534,6 +566,7 @@ function toDraft(it: Item, src: Source, today: string): { row: Row } | { skip: s
     row: {
       item_kind: oneOff ? "event" : "activity",
       schedule_type: oneOff ? "one_time" : "recurring",
+      activity_type: activityType(it.kind, title, oneOff),
       category: CATEGORIES.includes(it.category ?? "") ? it.category! : "learning",
       topics: (it.topics ?? []).map(text).filter(Boolean).slice(0, 3),
       title,
@@ -779,6 +812,7 @@ function coingRows(src: Source, recs: CoingRecord[], today: string) {
 
       const row = {
         item_kind: "activity", schedule_type: "recurring",
+        activity_type: activityType(undefined, title, false),
         category: CATEGORY_WORDS.find(([re]) => re.test(`${title} ${p.body}`))?.[1] ?? "learning",
         topics: [], title, short_description: null,
         description: cleanDescription(prose.join(" "), src.organization) ?? title,
@@ -811,6 +845,7 @@ function coingRows(src: Source, recs: CoingRecord[], today: string) {
 }
 
 Deno.serve(async (req) => {
+  started = Date.now();
   const secret = Deno.env.get("SCRAPER_SECRET");
   if (!secret || req.headers.get("x-scraper-secret") !== secret) return json({ error: "unauthorized" }, 401);
   const key = Deno.env.get("FIRECRAWL_API_KEY");
@@ -831,16 +866,30 @@ Deno.serve(async (req) => {
     index = Number(params.get("source"));
     if (!Number.isInteger(index) || !sources[index]) return json({ error: "no such source" }, 400);
   } else {
-    const { data: runs, error } = await sb.from("scrape_runs").select("source_url").eq("last_run_on", today);
+    const { data: runs, error } = await sb.from("scrape_runs").select("source_url, last_run_on, last_status");
     if (error) return json({ error: error.message }, 500);
-    const done = new Set((runs ?? []).map(r => r.source_url));
-    index = sources.findIndex(s => !done.has(s.url));
+    // Weekly sources run on every Sunday pass; a "monthly" one (the booklet) only
+    // when its last run is 28+ days old, so it lands on one Sunday a month.
+    // A failed run does not start the 28 days: the next Sunday tries again.
+    const last = new Map((runs ?? []).map(r => [r.source_url, r.last_status === "ok" || r.last_run_on === today ? String(r.last_run_on) : ""]));
+    const due = (s: Source) => {
+      const l = last.get(s.url);
+      if (l === today) return false;
+      return s.every === "monthly" && l ? (Date.parse(today) - Date.parse(l)) / 86400000 >= 28 : true;
+    };
+    index = sources.findIndex(due);
     if (index < 0) return json({ cleanup: { ...(await cleanup(sb, sources, today)), ...(await dedupe(sb)) } });
   }
 
   const src = sources[index];
   const t0 = Date.now();
   try {
+    const kind = kindOf(src);
+    if (kind !== "activity") {
+      const c = kind === "job" ? await jobRows(src, key) : await volunteerRows(src, key, sb, dry);
+      if (dry) return json({ source: index, type: kind, found: c.found, kept: c.kept, skipped: c.skipped, ...c.info, credits: await credits(key) });
+      return json({ source: index, type: kind, organization: src.organization, ...(await store(sb, src, today, c.found, c.kept, c.skipped)), ms: Date.now() - t0 });
+    }
     if (isCoing(src)) {
       const c = coingRows(src, await coingRecords(src, key), today);
       if (dry) return json({ source: index, url: src.url, found: c.found, kept: c.kept, skipped: c.skipped });
@@ -874,15 +923,195 @@ Deno.serve(async (req) => {
   }
 });
 
-// Upsert one source's rows and record the run.
-async function store(sb: Sb, src: Source, today: string, found: number, rows: Row[], skipped: Record<string, number>) {
-  const { data: existing, error: exErr } = await sb.from("activities")
+// ---- Jobs: the JLM SPARK jobs page ----
+// The page shows a first batch of posts and a "טען עוד" button for the rest;
+// the script clicks it until it is gone (or 15 times), then Firecrawl returns
+// the page as markdown. 1 credit; parsed by code in listings.ts.
+const LOAD_MORE_JS = `(async()=>{for(let i=0;i<15;i++){const b=[...document.querySelectorAll("a,button,div,span")].find(e=>e.children.length===0&&e.textContent.trim()==="טען עוד"&&e.offsetParent!==null);if(!b)break;(b.closest("a,button")||b).click();await new Promise(r=>setTimeout(r,1500));}})()`;
+
+async function firecrawl(body: Record<string, unknown>, key: string) {
+  const res = await fetch("https://api.firecrawl.dev/v2/scrape", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ timeout: 110000, ...body }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.success) throw new Error(`Firecrawl ${res.status}: ${String(out.error ?? "").slice(0, 200)}`);
+  return out.data ?? {};
+}
+
+async function jobRows(src: Source, key: string) {
+  const page = new URL(src.url).href;
+  const data = await firecrawl({
+    url: page, formats: ["markdown"], onlyMainContent: false,
+    actions: [{ type: "wait", milliseconds: 2000 }, { type: "executeJavascript", script: LOAD_MORE_JS }, { type: "wait", milliseconds: 3000 }],
+  }, key);
+  const posts = parseJobsMarkdown(String(data.markdown ?? ""));
+  // A page that parses to nothing has changed shape; failing the run keeps the
+  // stored jobs instead of letting cleanup hide them all.
+  if (!posts.length) throw new Error("jobs page: no posts found (page layout changed?)");
+  const now = new Date().toISOString();
+  const kept = new Map<string, Plain>();
+  const skipped: Record<string, number> = {};
+  for (const p of posts) {
+    const b = buildJobRow(p, { pageUrl: page, sourceName: src.organization, sourcePage: src.url, now });
+    if ("skip" in b) tally(skipped, b.skip);
+    else kept.set(String(b.row.source_url), { ...b.row, neighborhood: src.neighborhood });
+  }
+  return { found: posts.length, kept: [...kept.values()], skipped, info: {} };
+}
+
+// ---- Volunteering: the Canva booklet ----
+// Opening the grid view puts every page's thumbnail in the HTML, and a hidden
+// page's thumbnail is the only one carrying Canva's crossed-eye <svg>.
+const GRID_JS = `(async()=>{await new Promise(r=>setTimeout(r,2500));const b=[...document.querySelectorAll('button,[role=button]')].find(e=>/grid view|תצוגת רשת|תצוגת גריד/i.test((e.getAttribute('aria-label')||'')+' '+(e.title||'')));if(b)b.click();await new Promise(r=>setTimeout(r,3500));})()`;
+const IMAGE_BUCKET = "listing-images";
+
+async function volunteerRows(src: Source, key: string, sb: Sb, dry: boolean) {
+  const url = src.url_env ? Deno.env.get(src.url_env) : src.url;
+  if (!url) throw new Error(`${src.url_env} not set`);
+  const data = await firecrawl({
+    url, formats: ["rawHtml"],
+    actions: [{ type: "wait", milliseconds: 3000 }, { type: "executeJavascript", script: GRID_JS }, { type: "wait", milliseconds: 2000 }],
+  }, key);
+  const book = parseBooklet(String(data.rawHtml ?? ""));
+  // Without the grid view there is no way to tell a hidden page from a shown
+  // one, so a run that did not get it stores nothing rather than guess.
+  if (!book.buttons) throw new Error("booklet: grid view did not open, cannot tell hidden pages");
+  if (book.buttons !== book.groups) throw new Error(`booklet: ${book.buttons} thumbnails for ${book.groups} pages`);
+  const { items, hidden, sections } = bookletItems(book.pages);
+  if (hidden.length > book.pages.length / 2) throw new Error(`booklet: ${hidden.length} of ${book.pages.length} pages read as hidden`);
+
+  // The school year, from the cover ("תשפ"ז").
+  const cover = book.pages.slice(0, 3).flatMap(p => p.paras.map(x => x.text)).join(" ");
+  const schoolYear = cover.match(/תשפ["”״']?[א-ת]/)?.[0]?.replace(/[”״']/, '"') ?? null;
+
+  // 1. Pictures: one per page. Copied to the bucket (Canva's links expire);
+  //    a dry run reads them off Canva's link and stores nothing.
+  const pageImage = new Map<number, string>(); // page → stable URL (bucket) or Canva link (dry)
+  const pagesWithImage = [...new Set(items.filter(it => it.image).map(it => it.page))];
+  let copied = 0;
+  await inBatches(pagesWithImage, 8, async n => {
+    const link = items.find(it => it.page === n)!.image!;
+    if (dry) { pageImage.set(n, link); return; }
+    const pub = await copyImage(sb, link).catch(() => null);
+    if (pub) { pageImage.set(n, pub); copied++; }
+  });
+
+  // 2. The name in each picture, read by Firecrawl's OCR (1 credit a picture).
+  //    A picture already read on an earlier run (same bytes → same bucket URL)
+  //    is not read again. Only pages holding a single item: a page that lists
+  //    three programs has one picture for all of them. The OCR stops starting
+  //    new reads near the function's time limit; the rest keep their text name
+  //    this run and are read on the next one.
+  const perPage = new Map<number, number>();
+  for (const it of items) perPage.set(it.page, (perPage.get(it.page) ?? 0) + 1);
+  const read = new Map<string, string>(); // picture URL → OCR text ("" = nothing readable)
+  if (!dry) {
+    const { data: prev } = await sb.from("volunteering").select("image_url, logo_text")
+      .eq("source_page", src.url).not("image_url", "is", null).not("logo_text", "is", null);
+    for (const r of prev ?? []) read.set(r.image_url, r.logo_text);
+  }
+  const toRead = [...new Set([...pageImage].filter(([n]) => perPage.get(n) === 1).map(([, u]) => u))].filter(u => !read.has(u));
+  let ocrCalls = 0, ocrLeft = 0;
+  const visionKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (visionKey) await inBatches(toRead, 6, async u => {
+    if (Date.now() - started > OCR_BUDGET_MS) { ocrLeft++; return; }
+    ocrCalls++;
+    try { read.set(u, await readLogo(u, visionKey)); } catch { /* unreadable this run; tried again next run */ }
+  });
+
+  // 3. Rows.
+  const now = new Date().toISOString();
+  const kept = new Map<string, Plain>();
+  const skipped: Record<string, number> = {};
+  const names: Record<string, number> = {};
+  for (const it of items) {
+    const img = pageImage.get(it.page) ?? null;
+    const ocr = img && perPage.get(it.page) === 1 && read.has(img) ? read.get(img)! : null;
+    const logo = ocr == null ? null : logoName(ocr.split(" | ").join("\n"));
+    const b = buildVolunteerRow(it, { sourceKey: src.url, sourceName: src.organization, schoolYear, now, logo });
+    if ("skip" in b) { tally(skipped, b.skip); continue; }
+    const id = String(b.row.source_url);
+    if (kept.has(id)) { tally(skipped, "same name twice"); continue; }
+    tally(names, String(b.row.name_source));
+    // A dry run's picture is a link that expires within hours: not a value to show.
+    kept.set(id, { ...b.row, neighborhood: src.neighborhood, image_url: dry ? null : img });
+  }
+  return {
+    found: items.length, kept: [...kept.values()], skipped,
+    info: {
+      pages: book.pages.length, hidden_pages: hidden, section_pages: sections, school_year: schoolYear,
+      images: dry ? pageImage.size : copied, ocr_calls: ocrCalls, ocr_left_for_next_run: ocrLeft, name_from: names,
+    },
+  };
+}
+
+// The name written in a logo, read by a vision model — the only thing it is
+// asked for, and only the letters it can see. Firecrawl's image OCR was tried
+// first (2026-12-07) and invented Hebrew for the logos ("הפונקציה", "הקודם עליו"),
+// so it is not used. Needs the ANTHROPIC_API_KEY function secret; without it
+// names come from the booklet's text. Returns "" when the logo holds no words.
+async function readLogo(link: string, apiKey: string): Promise<string> {
+  const img = await fetch(link);
+  if (!img.ok) throw new Error(`image ${img.status}`);
+  const type = (img.headers.get("content-type") ?? "").split(";")[0].trim();
+  if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(type)) return "";
+  const bytes = new Uint8Array(await img.arrayBuffer());
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-haiku-5-5", max_tokens: 60,
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: type, data: btoa(bin) } },
+        { type: "text", text: "This is the logo of an organization. Reply with only the organization's name exactly as the letters in the picture spell it (Hebrew or English), nothing else. If the picture shows no name written in letters, reply NONE. Never guess a name." },
+      ] }],
+    }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`vision ${res.status}`);
+  const t = String(out.content?.[0]?.text ?? "").trim().split("\n")[0].replace(/^["“”'״]+|["“”'״]+$/g, "").trim();
+  return !t || /^none$/i.test(t) ? "" : t;
+}
+
+// The function has 150 s; the booklet read takes up to about a minute.
+const OCR_BUDGET_MS = 100_000;
+let started = Date.now();
+
+async function inBatches<T>(list: T[], size: number, fn: (x: T) => Promise<void>) {
+  for (let i = 0; i < list.length; i += size) await Promise.all(list.slice(i, i + size).map(fn));
+}
+
+// Copy one picture into the public bucket under the hash of its bytes, so the
+// same logo is stored once and a re-run overwrites nothing that changed.
+async function copyImage(sb: Sb, link: string): Promise<string | null> {
+  const res = await fetch(link);
+  if (!res.ok) return null;
+  const type = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+  const ext = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" } as Record<string, string>)[type];
+  if (!ext) return null;
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > 5 * 1024 * 1024) return null;
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].slice(0, 16)
+    .map(b => b.toString(16).padStart(2, "0")).join("");
+  const path = `volunteering/${hash}.${ext}`;
+  const { error } = await sb.storage.from(IMAGE_BUCKET).upload(path, bytes, { contentType: type, upsert: true });
+  if (error) return null;
+  return sb.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl as string;
+}
+
+// Upsert one source's rows into its kind's table and record the run.
+async function store(sb: Sb, src: Source, today: string, found: number, rows: Plain[], skipped: Record<string, number>) {
+  const table = TABLE[kindOf(src)];
+  const { data: existing, error: exErr } = await sb.from(table)
     .select("source_url").eq("source_name", src.organization).not("source_url", "is", null);
   if (exErr) throw exErr;
   const have = new Set((existing ?? []).map((e: { source_url: string }) => e.source_url));
   const inserted = rows.filter(r => !have.has(r.source_url as string)).length;
   const updated = rows.length - inserted;
-  if (rows.length) { const { error } = await sb.from("activities").upsert(rows, { onConflict: "source_url" }); if (error) throw error; }
+  if (rows.length) { const { error } = await sb.from(table).upsert(rows, { onConflict: "source_url" }); if (error) throw error; }
   await sb.from("scrape_runs").upsert({ source_url: src.url, last_run_on: today, last_run_at: new Date().toISOString(),
     last_status: "ok", found, kept: rows.length, inserted, updated, skipped, last_error: null });
   return { found, inserted, updated, skipped };
@@ -894,9 +1123,15 @@ async function cleanup(sb: Sb, sources: Source[], today: string) {
   const okPages = (okRuns ?? []).map((r: { source_url: string }) => r.source_url).filter((u: string) => sources.some(s => s.url === u));
   if (!okPages.length) return { unpublished: 0 };
   const cutoff = new Date(Date.now() - STALE_DAYS * 86400000).toISOString();
-  const { data, error } = await sb.from("activities").update({ is_published: false })
-    .in("source_page", okPages).lt("last_seen_at", cutoff).eq("is_published", true).select("id");
-  return error ? { error: error.message } : { unpublished: data?.length ?? 0 };
+  const out: Record<string, number | string> = {};
+  for (const kind of ["activity", "job", "volunteer"] as Kind[]) {
+    const pages = okPages.filter((u: string) => sources.some(s => s.url === u && kindOf(s) === kind));
+    if (!pages.length) continue;
+    const { data, error } = await sb.from(TABLE[kind]).update({ is_published: false })
+      .in("source_page", pages).lt("last_seen_at", cutoff).eq("is_published", true).select("id");
+    out[`unpublished_${TABLE[kind]}`] = error ? error.message : data?.length ?? 0;
+  }
+  return out;
 }
 
 // Re-run the gate over stored rows, re-reading each club's own page (free).
