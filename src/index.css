@@ -1,9 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is([data-theme="dark"] *, :root:not([data-theme="light"]) *));
+@custom-variant dark (&:is([data-theme="dark"] *));
 
-     green, muted gold for ornaments. Dark mode keeps the same roles on near-black. ---- */
+/* Palette: butter-yellow ground, cyan blue and black type, a little forest green, muted gold for ornaments. Dark mode keeps the same roles on near-black. */
   :root {
     --bg: #FFF4C7;
     --surface: #FFFDF3;

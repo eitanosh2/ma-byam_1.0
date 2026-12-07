@@ -1,6 +1,9 @@
 import { S, useApp } from "@/lib/app";
 import BottomNav from "@/components/BottomNav";
 import NoticeBanner from "@/components/NoticeBanner";
+import ActivityDetail from "@/components/ActivityDetail";
+import MapSheet from "@/components/MapSheet";
+import FilterSheet from "@/components/FilterSheet";
 import Welcome from "@/screens/Welcome";
 import Auth from "@/screens/Auth";
 import Quiz from "@/screens/Quiz";
@@ -28,6 +31,9 @@ export default function App() {
         {S.booted ? <Screen /> : null}
       </main>
       {showNav && <BottomNav />}
+      <ActivityDetail />
+      <FilterSheet />
+      <MapSheet />
       <NoticeBanner />
     </div>
   );

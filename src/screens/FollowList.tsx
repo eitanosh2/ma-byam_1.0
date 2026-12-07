@@ -1,6 +1,70 @@
-import { useT } from "@/lib/app";
-// STUB — to be ported from docs/legacy/index.html
+import { useEffect, useState } from "react";
+import { S, useT, back, goRoot, go, denyOrRemove } from "@/lib/app";
+import { sb } from "@/lib/supabase";
+import { LANG_DIR } from "@/lib/strings";
+import { UserRow } from "@/components/social/UserRow";
+import { FollowButton } from "@/components/social/FollowButton";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
 export default function FollowListScreen() {
-  useT();
-  return <div className="p-6">FollowList (not ported yet)</div>;
+  const t = useT();
+  const userId: string = S.params.userId;
+  const [kind, setKind] = useState<"followers" | "following">(S.params.kind || "followers");
+  const [users, setUsers] = useState<any[] | null>(null);
+  const [rel, setRel] = useState<Map<string, string>>(new Map());
+  const [tick, setTick] = useState(0);
+  const own = kind === "followers" && userId === S.currentUserId;
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const filterCol = kind === "followers" ? "followee_id" : "follower_id";
+      const targetCol = kind === "followers" ? "follower_id" : "followee_id";
+      const { data: rows } = await sb.from("follows").select(targetCol).eq(filterCol, userId).eq("status", "accepted");
+      const ids = ((rows || []) as any[]).map(r => r[targetCol]);
+      if (!ids.length) { if (live) setUsers([]); return; }
+      const { data: us } = await sb.from("users").select("id, username, display_name, avatar_url, is_private").in("id", ids);
+      let relMap = new Map<string, string>();
+      if (!own) {
+        const { data: r } = await sb.from("follows").select("followee_id, status").eq("follower_id", S.currentUserId!).in("followee_id", ids);
+        relMap = new Map(((r || []) as any[]).map(x => [x.followee_id, x.status]));
+      }
+      if (live) { setRel(relMap); setUsers((us || []) as any[]); }
+    })();
+    return () => { live = false; };
+  }, [kind, userId, tick, own]);
+
+  const rtl = LANG_DIR[S.lang] === "rtl";
+  const goBack = () => {
+    if (S.stack.length) back("profile");
+    else if (userId === S.currentUserId) goRoot("profile");
+    else go("otherProfile", { userId }, { replace: true });
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <button type="button" onClick={goBack} className="self-start font-display text-sm font-bold text-ink-soft">
+        {(rtl ? "› " : "‹ ") + t.profileTitle}
+      </button>
+      <div className="grid grid-cols-2 gap-2">
+        {(["followers", "following"] as const).map(k => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setUsers(null); setKind(k); }}
+            className={cn("rounded-full border px-3 py-2 font-display text-sm font-bold",
+              kind === k ? "border-ink bg-ink text-background" : "bg-card text-ink")}>
+            {k === "followers" ? t.followersLabel : t.followingLabel}
+          </button>
+        ))}
+      </div>
+      {users === null ? <p className="text-ink-soft">…</p>
+        : !users.length ? <p className="text-ink-soft">{kind === "followers" ? t.noFollowersMsg : t.noFollowingMsg}</p>
+        : <div className="flex flex-col gap-2">
+            {users.map(u => (
+              <UserRow key={u.id} u={u} action={own
+                ? <Button type="button" size="sm" variant="outline" className="rounded-full font-bold text-destructive"
+                    onClick={async () => { await denyOrRemove(u.id); setTick(x => x + 1); }}>{t.removeFollowerBtn}</Button>
+                : <FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={rel.get(u.id) || null} onChange={() => setTick(x => x + 1)} />} />
+            ))}
+          </div>}
+    </div>
+  );
 }
