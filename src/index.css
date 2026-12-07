@@ -1,0 +1,229 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is([data-theme="dark"] *, :root:not([data-theme="light"]) *));
+
+     green, muted gold for ornaments. Dark mode keeps the same roles on near-black. ---- */
+  :root {
+    --bg: #FFF4C7;
+    --surface: #FFFDF3;
+    --surface-raised: #FFF9E0;
+    --ink: #111111;
+    --ink-soft: #4B4734;
+    --ink-faint: #7C7558;
+    --accent: #00739A;
+    --accent-ink: #FFFDF3;
+    --accent-wash: #D8EEF4;
+    --stamp: #0A93C2;
+    /* Muted gold — ratings and ornaments. Deep enough to read on butter
+       yellow, never a glowing yellow. */
+    --star: #B8912A;
+    --gold: #B8912A;
+    --forest: #2E6B3A;
+    --stone: #E3CB8F;
+    --stone-deep: #C7A963;
+    --bark: #7A5230;
+    --sky: #BFE3EE;
+    --line: #EADB9E;
+    --line-strong: #111111;
+    --chip-bg: #FBEDB4;
+    --plate: #00739A;
+    --plate-ink: #FFFDF3;
+    --shadow: 45 40% 20%;
+    --danger: #B3261E;
+    --art-blend: normal;
+    --art-ground: #FFEFB3;
+
+    --cat-sport: #0A8FBF;
+    --cat-tech: #1F5FA8;
+    --cat-art: #B8912A;
+    --cat-music: #8A5A1E;
+    --cat-stage: #9C3D54;
+    --cat-nature: #2E6B3A;
+    --cat-volunteer: #13817A;
+    --cat-leadership: #A07A1A;
+    --cat-learning: #00739A;
+    --cat-gaming: #3F5568;
+    --cat-wellbeing: #5E8C3A;
+    --cat-jobs: #C4571A;
+
+    --font-display: "Rubik", "Noto Sans Arabic", "Assistant", sans-serif;
+    --font-body: "Assistant", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+
+    --r-sm: 10px;
+    --r-md: 16px;
+    --r-lg: 22px;
+    --r-xl: 30px;
+    --text-scale: 1;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12140F;
+      --surface: #1B1E17;
+      --surface-raised: #23271E;
+      --ink: #FFF4C7;
+      --ink-soft: #CBC29A;
+      --ink-faint: #8F8968;
+      --accent: #3CC3E8;
+      --accent-ink: #0B1410;
+      --accent-wash: #0F2C35;
+      --stamp: #3CC3E8;
+      --star: #D4B04A;
+      --gold: #D4B04A;
+      --forest: #6FB27A;
+      --stone: #8C7440;
+      --stone-deep: #6F5A31;
+      --bark: #A97C4E;
+      --sky: #17323C;
+      --line: #2E3226;
+      --line-strong: #4A4F3E;
+      --chip-bg: #262A20;
+      --plate: #3CC3E8;
+      --plate-ink: #0B1410;
+      --shadow: 0 0% 0%;
+      --danger: #FF7A70;
+      --art-blend: normal;
+      --art-ground: #1F231A;
+
+      --cat-sport: #3CC3E8;
+      --cat-tech: #6F9EE0;
+      --cat-art: #D4B04A;
+      --cat-music: #C99257;
+      --cat-stage: #D27A90;
+      --cat-nature: #6FB27A;
+      --cat-volunteer: #4FC1B8;
+      --cat-leadership: #D9B24E;
+      --cat-learning: #3CC3E8;
+      --cat-gaming: #93A7BA;
+      --cat-wellbeing: #9CC473;
+      --cat-jobs: #F08A4B;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #12140F;
+    --surface: #1B1E17;
+    --surface-raised: #23271E;
+    --ink: #FFF4C7;
+    --ink-soft: #CBC29A;
+    --ink-faint: #8F8968;
+    --accent: #3CC3E8;
+    --accent-ink: #0B1410;
+    --accent-wash: #0F2C35;
+    --stamp: #3CC3E8;
+    --star: #D4B04A;
+    --gold: #D4B04A;
+    --forest: #6FB27A;
+    --stone: #8C7440;
+    --stone-deep: #6F5A31;
+    --bark: #A97C4E;
+    --sky: #17323C;
+    --line: #2E3226;
+    --line-strong: #4A4F3E;
+    --chip-bg: #262A20;
+    --plate: #3CC3E8;
+    --plate-ink: #0B1410;
+    --shadow: 0 0% 0%;
+    --danger: #FF7A70;
+    --art-blend: normal;
+    --art-ground: #1F231A;
+
+    --cat-sport: #3CC3E8;
+    --cat-tech: #6F9EE0;
+    --cat-art: #D4B04A;
+    --cat-music: #C99257;
+    --cat-stage: #D27A90;
+    --cat-nature: #6FB27A;
+    --cat-volunteer: #4FC1B8;
+    --cat-leadership: #D9B24E;
+    --cat-learning: #3CC3E8;
+    --cat-gaming: #93A7BA;
+    --cat-wellbeing: #9CC473;
+      --cat-jobs: #F08A4B;
+  }
+
+
+  /* Catch-all first: these are all attribute selectors at equal specificity,
+     so a trailing catch-all would silently win over every named category. */
+
+/* ---- shadcn/ui theme mapping: the owner's tokens ARE the shadcn variables. ---- */
+:root {
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-ink);
+  --secondary: var(--chip-bg);
+  --secondary-foreground: var(--ink);
+  --muted: var(--chip-bg);
+  --muted-foreground: var(--ink-soft);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--accent);
+  --radius: 16px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-wash);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-cyan: var(--accent);
+  --color-forest: var(--forest);
+  --color-gold: var(--gold);
+  --color-stone: var(--stone);
+  --color-bark: var(--bark);
+  --color-sky: var(--sky);
+  --color-cat: var(--cat);
+  --font-sans: var(--font-body);
+  --font-display: "Rubik", "Noto Sans Arabic", "Assistant", sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+    font-size: calc(15px * var(--text-scale));
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+  :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  [hidden] { display: none !important; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+}
+
+/* Type scale from the old app: Rubik headlines, Assistant reading. */
+.display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; text-wrap: balance; margin: 0; }
+.display-xl { font-size: calc(38px * var(--text-scale)); }
+.display-lg { font-size: calc(29px * var(--text-scale)); }
+.display-md { font-size: calc(22px * var(--text-scale)); letter-spacing: -0.03em; }
+.display-sm { font-size: calc(17px * var(--text-scale)); letter-spacing: -0.02em; line-height: 1.2; }
