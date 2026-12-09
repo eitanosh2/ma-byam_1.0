@@ -47,7 +47,7 @@ function DetailFriends({ activityId }: { activityId: string }) {
   if (users.length === 1) {
     return (
       <Pressable accessibilityRole="button" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5 active:opacity-80">
-        <UserRowAvatars users={users} onOpen={() => open(users[0].id)} />
+        <UserRowAvatars users={users} />
         {sentence}
         <Icon name={isRtl() ? "chevron" : "chevronBack"} size={16} color={pal["ink-faint"]} />
       </Pressable>
