@@ -20,6 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/qrcode/qrcode.js"></script>
   <!-- The app below defines its own global L() for strings; Leaflet moves to LeafletLib. -->
   <script>window.LeafletLib = window.L ? window.L.noConflict() : null;</script>
   <style>
@@ -626,45 +627,124 @@
 
   .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 
+  /* ---- Search, laid out like Airbnb's: one pill on the page, a sheet of cards behind it. ---- */
+  .filter-btn { height: 54px; align-self: center; border-radius: 50%; }
+  .search-pill {
+    flex: 1;
+    min-width: 0;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 18px;
+    border-radius: 99px;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 8px 22px -14px rgba(0, 0, 0, .5);
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+  }
+  .search-pill:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+  .search-pill > .ic { width: 22px; height: 22px; flex: none; }
+  .search-pill-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .search-pill-text b { font: 800 calc(14.5px * var(--text-scale)) var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-pill-text small { font-size: calc(12px * var(--text-scale)); color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quick-row .chip .ic { width: 14px; height: 14px; margin-inline-start: 4px; vertical-align: -2px; }
+
   .filter-sheet {
     position: fixed;
     inset: 0;
     z-index: 130;
     display: flex;
-    align-items: flex-end;
     justify-content: center;
-    background: rgba(0, 0, 0, .5);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
   }
   .filter-sheet[hidden] { display: none; }
-  .filter-panel {
-    width: 100%;
-    max-width: 430px;
-    max-height: 86dvh;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg);
-    border-radius: 24px 24px 0 0;
-    border: 1.5px solid var(--line-strong);
-    border-bottom: none;
-  }
-  .filter-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+  .filter-panel { width: 100%; max-width: 430px; height: 100dvh; display: flex; flex-direction: column; }
+  .filter-head { display: flex; justify-content: flex-end; padding: 14px 18px 6px; }
   .filter-close {
-    width: 38px; height: 38px; border-radius: 50%;
+    width: 40px; height: 40px; border-radius: 50%;
     border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink);
     display: grid; place-items: center; cursor: pointer;
   }
   .filter-close .ic { width: 18px; height: 18px; }
-  .filter-body { overflow-y: auto; padding: 4px 20px 12px; display: flex; flex-direction: column; gap: 20px; }
-  .filter-sec { display: flex; flex-direction: column; gap: 10px; }
-  .filter-sec h3 { margin: 0; font: 800 calc(14px * var(--text-scale)) var(--font-display); color: var(--ink-soft); }
+  .filter-body { flex: 1; overflow-y: auto; padding: 6px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
   .filter-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
     border-top: 1.5px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
   }
-  .filter-foot .map-btn:last-child { flex: 1; padding-block: 12px; }
+  .sx-clear { border: 0; background: none; color: var(--ink); text-decoration: underline; font: 700 calc(14px * var(--text-scale)) var(--font-display); cursor: pointer; padding: 10px 6px; }
+  .sx-go { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border: 0; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 800 calc(16px * var(--text-scale)) var(--font-display); cursor: pointer; }
+  .sx-go .ic { width: 20px; height: 20px; }
+
+  .sx-card { border-radius: var(--r-lg); background: var(--surface); border: 1.5px solid var(--line); box-shadow: 0 12px 28px -18px rgba(0, 0, 0, .55); }
+  .sx-card-sum { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+  .sx-card-sum span { font-size: calc(14px * var(--text-scale)); font-weight: 600; color: var(--ink-soft); }
+  .sx-card-sum b { max-width: 62%; font: 800 calc(14px * var(--text-scale)) var(--font-display); text-align: end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sx-card-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .sx-q { margin: 0; font: 800 calc(24px * var(--text-scale)) / 1.1 var(--font-display); letter-spacing: -0.03em; }
+  .sx-label { margin: 6px 0 0; font: 700 calc(11.5px * var(--text-scale)) var(--font-display); letter-spacing: .06em; color: var(--ink-faint); }
+  .sx-note { margin: 0; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-faint); line-height: 1.5; }
+
+  .sx-input { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border-radius: var(--r-md); border: 1.5px solid var(--line-strong); background: var(--bg); }
+  .sx-input:focus-within { border-color: var(--accent); }
+  .sx-input .ic { width: 20px; height: 20px; flex: none; color: var(--ink-soft); }
+  .sx-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 600 calc(15px * var(--text-scale)) var(--font-body); }
+  .sx-input input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+  .sx-list { display: flex; flex-direction: column; gap: 2px; }
+  .sx-row { display: flex; align-items: center; gap: 14px; padding: 8px 6px; border: 0; border-radius: var(--r-md); background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+  .sx-row:hover { background: var(--chip-bg); }
+  .sx-tile { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--chip-color, var(--accent)); color: var(--accent-ink); }
+  .sx-tile .ic { width: 24px; height: 24px; }
+  .sx-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sx-row-text b { font: 800 calc(15px * var(--text-scale)) var(--font-display); }
+  .sx-row-text small { font-size: calc(12.5px * var(--text-scale)); color: var(--ink-faint); }
+  .sx-check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; }
+  .sx-check .ic { width: 15px; height: 15px; stroke-width: 3; }
+  [aria-pressed="true"] > .sx-check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .sx-check-row { display: flex; align-items: center; gap: 12px; padding: 6px 2px; border: 0; background: none; color: var(--ink); font: 700 calc(15px * var(--text-scale)) var(--font-display); cursor: pointer; text-align: start; }
+
+  .sx-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sx-qbtn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: var(--r-md); border: 1.5px solid var(--line-strong); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+  .sx-qbtn b { font: 800 calc(14px * var(--text-scale)) var(--font-display); }
+  .sx-qbtn small { font-size: calc(11.5px * var(--text-scale)); color: var(--ink-faint); }
+  .sx-qbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .sx-days { display: flex; justify-content: space-between; gap: 4px; }
+  .sx-day { flex: 1; max-width: 44px; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--bg); color: var(--ink); font: 800 calc(14px * var(--text-scale)) var(--font-display); cursor: pointer; }
+  .sx-day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  .sx-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .sx-cal-head b { font: 800 calc(15px * var(--text-scale)) var(--font-display); }
+  .sx-cal-head button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--chip-bg); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+  .sx-cal-head .ic { width: 16px; height: 16px; }
+  .sx-cal-dow, .sx-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .sx-cal-dow span { padding: 4px 0; font: 700 calc(11px * var(--text-scale)) var(--font-display); color: var(--ink-faint); }
+  .sx-cal-day { aspect-ratio: 1; border: 0; border-radius: 50%; background: none; color: var(--ink); font: 700 calc(13.5px * var(--text-scale)) var(--font-body); cursor: pointer; }
+  .sx-cal-day:disabled { opacity: .35; cursor: default; }
+  .sx-cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  .sx-cal-day.is-mid { background: var(--accent-wash); border-radius: 0; }
+  .sx-cal-day.is-edge { background: var(--accent); color: var(--accent-ink); border-radius: 50%; }
+
+  .sx-price-val { margin: 0; font: 800 calc(20px * var(--text-scale)) var(--font-display); }
+  .sx-range { position: relative; height: 96px; }
+  .sx-range.is-off { opacity: .45; }
+  .sx-hist { position: absolute; inset: 0 0 30px; display: flex; align-items: flex-end; gap: 2px; }
+  .sx-hist i { flex: 1; min-height: 3px; border-radius: 3px 3px 0 0; background: var(--line-strong); }
+  .sx-hist i.is-in { background: var(--accent); }
+  .sx-track { position: absolute; inset-inline: 0; bottom: 12px; height: 4px; border-radius: 4px; background: var(--ink); opacity: .85; }
+  .sx-range input[type="range"] { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 28px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .sx-range input[type="range"]::-webkit-slider-runnable-track { background: none; height: 28px; }
+  .sx-range input[type="range"]::-moz-range-track { background: none; }
+  .sx-range input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 26px; height: 26px; margin-top: 1px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--ink); cursor: grab; }
+  .sx-range input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--ink); cursor: grab; }
+  .sx-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
   .map-head { display: flex; align-items: center; gap: 12px; }
   .map-back { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
@@ -1261,7 +1341,7 @@
     border: none;
     border-radius: 99px;
     background: var(--accent);
-    color: #FFF;
+    color: var(--accent-ink);
     font-family: var(--font-display);
     font-size: calc(16px * var(--text-scale));
     font-weight: 700;
@@ -1342,6 +1422,29 @@
     background: rgb(255 244 199 / 0.12);
   }
   .notice-ic .ic { width: 22px; height: 22px; stroke: #FFF4C7; }
+  .top-notice { overflow: hidden; }
+  .top-notice[data-tone="loc"] .notice-ic { background: #3CC3E8; }
+  .top-notice[data-tone="loc"] .notice-ic .ic { stroke: #0B1A20; }
+  .top-notice-act {
+    flex: none;
+    margin-inline-start: auto;
+    padding: 8px 15px;
+    border-radius: 99px;
+    background: #3CC3E8;
+    color: #0B1A20;
+    font: 800 calc(13px * var(--text-scale)) var(--font-display);
+    white-space: nowrap;
+  }
+  .top-notice-timer {
+    position: absolute;
+    bottom: 0;
+    inset-inline-start: 0;
+    height: 3px;
+    width: 100%;
+    background: rgb(60 195 232 / 0.85);
+    animation: notice-timer linear forwards;
+  }
+  @keyframes notice-timer { from { width: 100%; } to { width: 0%; } }
   @media (prefers-reduced-motion: reduce) {
     .top-notice { transform: none; transition: opacity 0.2s linear; }
   }
@@ -1450,6 +1553,168 @@
   }
   .icon-btn:hover { background: var(--chip-bg); border-color: var(--ink-faint); }
   .icon-btn:active { transform: translateY(1.5px); }
+
+  /* Bell: a red count that pops in, and one small ring when it appears. */
+  .icon-btn.has-notif > .ic { transform-origin: 50% 10%; animation: bell-ring 1.1s var(--ease-out) 0.35s 1; }
+  @keyframes bell-ring {
+    0%, 100% { rotate: 0deg; }
+    14% { rotate: 15deg; } 28% { rotate: -12deg; } 42% { rotate: 8deg; }
+    56% { rotate: -5deg; } 70% { rotate: 2deg; }
+  }
+  .notif-badge {
+    position: absolute;
+    top: -6px;
+    inset-inline-start: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 99px;
+    background: #E5372B;
+    color: #fff;
+    border: 2px solid var(--bg);
+    font: 800 11.5px/16px var(--font-display);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    box-shadow: 0 3px 8px rgb(229 55 43 / 0.35);
+    animation: badge-pop 0.42s cubic-bezier(.3, 1.6, .5, 1) both;
+  }
+  @keyframes badge-pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* Notifications: a window that drops from the bell, with a small arrow
+     pointing back at it. Three parts: notifications, permissions, messages. */
+  .notif-pop { position: fixed; inset: 0; z-index: 140; background: rgb(0 0 0 / 0.22); }
+  .notif-pop[hidden] { display: none; }
+  .notif-pop-panel {
+    position: absolute;
+    top: var(--pop-top, 76px);
+    left: var(--pop-left, 12px);
+    width: min(400px, calc(100vw - 24px));
+    transform-origin: var(--arrow-x, 28px) 0;
+    animation: notif-pop-in 0.26s cubic-bezier(.2, .9, .3, 1.15) both;
+    filter: drop-shadow(0 22px 40px rgb(0 0 0 / 0.28));
+  }
+  .notif-pop-panel::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: calc(var(--arrow-x, 28px) - 8px);
+    width: 16px;
+    height: 16px;
+    background: var(--bg);
+    border-top: 1.5px solid var(--line-strong);
+    border-left: 1.5px solid var(--line-strong);
+    border-radius: 4px 0 0 0;
+    transform: rotate(45deg);
+  }
+  @keyframes notif-pop-in { from { opacity: 0; transform: scale(0.94) translateY(-6px); } }
+  .notif-pop-inner {
+    position: relative;
+    max-height: calc(100dvh - var(--pop-top, 76px) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 22px;
+  }
+  .np-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 6px; }
+  .np-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .np-head h2 { margin: 0; font: 800 calc(21px * var(--text-scale))/1.15 var(--font-display); color: var(--ink); }
+  .notif-sub { font: 600 calc(12.5px * var(--text-scale)) var(--font-body); color: var(--ink-soft); }
+  .np-close {
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .np-close .ic { width: 16px; height: 16px; }
+  .np-sec { padding: 8px 14px 4px; display: flex; flex-direction: column; gap: 8px; }
+  .np-label { margin: 6px 4px 0; font: 800 calc(12px * var(--text-scale)) var(--font-display); letter-spacing: .02em; color: var(--ink-soft); }
+  .np-item {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+  }
+  .np-item-ic {
+    flex: none; width: 38px; height: 38px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+  }
+  .np-item-ic .ic { width: 20px; height: 20px; }
+  .np-item.is-blocked .np-item-ic { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .np-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-inline-end: 14px; }
+  .np-item-text b { font: 800 calc(14.5px * var(--text-scale))/1.3 var(--font-display); color: var(--ink); }
+  .np-item-text span { font-size: calc(13px * var(--text-scale)); line-height: 1.45; color: var(--ink-soft); }
+  .notif-dot {
+    position: absolute;
+    top: 16px;
+    inset-inline-end: 14px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #E5372B;
+    box-shadow: 0 0 0 3px rgb(229 55 43 / 0.18);
+  }
+  .np-none {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; border-radius: 16px;
+    border: 1.5px dashed var(--line);
+    font-size: calc(13px * var(--text-scale)); color: var(--ink-soft);
+  }
+  .np-none .ic { width: 18px; height: 18px; flex: none; color: var(--ink-faint); }
+  .notif-privacy { margin: 0; padding: 12px 18px 16px; display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--text-scale)); color: var(--ink-soft); }
+  .notif-privacy .ic { width: 14px; height: 14px; flex: none; }
+
+  /* A permission row: the same in the window and in Settings. */
+  .perm-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+  }
+  .perm-row.is-flat { border: none; border-radius: 0; background: none; padding: 15px 16px; }
+  .perm-ic {
+    flex: none; width: 40px; height: 40px; border-radius: 13px;
+    display: grid; place-items: center;
+    background: var(--chip-bg); color: var(--ink-soft);
+  }
+  .perm-ic .ic { width: 21px; height: 21px; }
+  .perm-ic.is-on { background: color-mix(in srgb, var(--forest) 16%, transparent); color: var(--forest); }
+  .perm-ic.is-off, .perm-ic.is-asking { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+  .perm-ic.is-blocked { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .perm-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .perm-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 800 calc(15px * var(--text-scale))/1.3 var(--font-display); color: var(--ink); }
+  .perm-hint { font-size: calc(12.5px * var(--text-scale)); line-height: 1.45; color: var(--ink-soft); }
+  .perm-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 99px;
+    font: 700 calc(11.5px * var(--text-scale))/1.5 var(--font-body);
+    background: var(--chip-bg); color: var(--ink-soft);
+  }
+  .perm-pill .ic { width: 12px; height: 12px; }
+  .perm-pill.is-on { background: color-mix(in srgb, var(--forest) 16%, transparent); color: var(--forest); }
+  .perm-pill.is-blocked { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .perm-pill.is-asking { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+  .perm-act { flex: none; }
+  .perm-act .map-btn { gap: 6px; padding: 9px 16px; font-size: calc(13.5px * var(--text-scale)); }
+  .map-btn.is-ghost { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  .notif-spin {
+    display: inline-block; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    border-top-color: var(--accent);
+    animation: notif-spin 0.8s linear infinite;
+  }
+  @keyframes notif-spin { to { rotate: 360deg; } }
+  @media (prefers-reduced-motion: reduce) {
+    .icon-btn.has-notif > .ic, .notif-badge, .notif-pop-panel { animation: none; }
+  }
 
   .icon-btn-dot {
     position: absolute;
@@ -1963,6 +2228,70 @@
   }
 
   .welcome-guest { align-self: center; margin-top: 6px; }
+
+  /* ---- Welcome as a sheet: the X to guest mode, the art smaller, a value carousel ---- */
+  .welcome { position: relative; }
+  .welcome-x {
+    position: absolute; inset-block-start: 2px; inset-inline-start: 0;
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .welcome-x .ic { width: 18px; height: 18px; }
+  .welcome .welcome-art { max-width: 210px; margin: 12px 0 14px; }
+  .vp { width: 100%; max-width: 340px; margin: 0 0 18px; }
+  .vp-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .vp-track::-webkit-scrollbar { display: none; }
+  .vp-slide {
+    flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always;
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-align: start;
+    background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
+  }
+  .vp-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-wash); color: var(--accent); }
+  .vp-ic .ic { width: 24px; height: 24px; }
+  .vp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .vp-text b { font: 800 calc(15px * var(--text-scale)) var(--font-display); }
+  .vp-text small { font-size: calc(13px * var(--text-scale)); color: var(--ink-soft); line-height: 1.4; }
+  .vp-dots { display: flex; justify-content: center; gap: 7px; margin-top: 10px; }
+  .vp-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: var(--ink); opacity: .25; cursor: pointer; transition: width .2s var(--ease-out); }
+  .vp-dots button[aria-current] { width: 20px; background: var(--accent); opacity: 1; }
+
+  .home-top-actions { display: flex; align-items: center; gap: 8px; }
+  .detail-topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+  /* ---- Bottom sheets: the soft gate, sharing, an invitation ---- */
+  .mb-sheet { position: fixed; inset: 0; z-index: 160; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .45); }
+  .mb-sheet[hidden] { display: none; }
+  .mb-sheet-card {
+    width: 100%; max-width: 430px; max-height: 92dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 22px 22px calc(22px + env(safe-area-inset-bottom));
+    background: var(--bg); border: 1.5px solid var(--line-strong); border-bottom: 0; border-radius: 26px 26px 0 0;
+    animation: sheet-up .3s var(--ease-out);
+  }
+  @keyframes sheet-up { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .mb-sheet-card h2 { margin: 0; }
+  .mb-sheet-card p { margin: 0; color: var(--ink-soft); line-height: 1.55; }
+  .mb-sheet-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-wash); color: var(--accent); }
+  .mb-sheet-ic .ic { width: 26px; height: 26px; }
+  .mb-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mb-sheet-later { align-self: center; }
+  .invite-avatar { width: 64px; height: 64px; font-size: 26px; }
+  .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 10px; }
+  .share-opt {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px;
+    border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
+    font: 700 calc(12px * var(--text-scale)) var(--font-display); text-decoration: none; cursor: pointer;
+  }
+  .share-opt .ic { width: 22px; height: 22px; }
+  .share-qr { align-self: center; padding: 12px; background: #fff; border-radius: var(--r-md); border: 1.5px solid var(--line); }
+  .share-qr svg { display: block; width: 168px; height: 168px; }
+  .share-qr-note { text-align: center; font-size: calc(12.5px * var(--text-scale)); }
+  @media (prefers-reduced-motion: reduce) { .mb-sheet-card { animation: none; } }
+
+  /* The permission steps of the questionnaire. */
+  .perm-hero-ic { width: 84px; height: 84px; margin: 0 auto 6px; border-radius: 26px; display: grid; place-items: center; background: var(--accent-wash); color: var(--accent); }
+  .perm-hero-ic .ic { width: 40px; height: 40px; }
 
   .gate-copy {
     display: flex;
@@ -2995,7 +3324,7 @@
     padding: 0 7px;
     border-radius: 99px;
     background: var(--accent);
-    color: #FFF;
+    color: var(--accent-ink);
     font-family: var(--font-display);
     font-size: calc(12px * var(--text-scale));
     font-weight: 800;
@@ -3327,7 +3656,7 @@
   .chip[aria-pressed="true"] {
     background: var(--chip-color, var(--accent));
     border-color: var(--chip-color, var(--accent));
-    color: #fff;
+    color: var(--accent-ink);
   }
 
   .chip-row--topics .chip { font-weight: 500; font-size: calc(12.5px * var(--text-scale)); padding: 6px 12px; }
@@ -3626,9 +3955,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
        what this is, then three plainly labelled ways in. -->
   <div class="frame" id="welcomeScreen" hidden>
     <main class="gate welcome">
+      <button type="button" class="welcome-x" id="welcomeCloseBtn"></button>
       <h1 class="welcome-mark">מה בי<i>״</i>ם</h1>
       <p class="welcome-title" id="welcomeTitle"></p>
       <div class="welcome-art" id="welcomeArt" aria-hidden="true"></div>
+      <div class="vp" id="vpBox" aria-roledescription="carousel"></div>
       <div class="welcome-actions">
         <button type="button" class="plate-btn" id="welcomeStartBtn"></button>
         <button type="button" class="outline-btn" id="welcomeLoginBtn"></button>
@@ -3678,22 +4009,20 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           <span class="home-user-name" id="homeUserName"></span>
         </span>
       </button>
-      <button type="button" class="icon-btn" id="homeMessagesBtn"></button>
+      <div class="home-top-actions">
+        <button type="button" class="icon-btn" id="homeSettingsBtn" hidden></button>
+        <button type="button" class="icon-btn" id="homeMessagesBtn"></button>
+      </div>
     </header>
 
     <h1 class="display display-lg home-headline" id="homeHeadline"></h1>
 
     <div class="search-row">
-      <div class="searchbar">
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.1-4.1"/></svg>
-        <input type="search" id="searchInput" aria-label="Search">
-      </div>
+      <button type="button" class="search-pill" id="searchPill"></button>
       <button type="button" class="filter-btn" id="filterBtn"></button>
     </div>
     <button type="button" class="home-map-btn" id="homeMapBtn"></button>
     <div class="pf-tags" id="pfTags" hidden></div>
-
-    <div class="loc-prompt" id="locPrompt" hidden></div>
 
     <div class="data-notice" id="homeDataNotice" hidden></div>
 
@@ -3740,12 +4069,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <button type="button" class="settings-back" id="archiveBack"></button>
     <h1 class="quiz-title" id="archiveTitleText"></h1>
     <div class="search-row">
-      <div class="search-bar">
-        <svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="search" id="archiveSearchInput" aria-label="Search">
-      </div>
+      <button type="button" class="search-pill" id="archivePill"></button>
       <button type="button" class="filter-btn" id="archiveFilterBtn"></button>
     </div>
+    <div class="chip-row quick-row" id="archiveQuick"></div>
     <div class="pf-tags" id="archivePfTags" hidden></div>
     <div class="chip-row" id="archiveCategoryChips" aria-label="Filter by category"></div>
     <div class="chip-row chip-row--topics" id="archiveTopicChips" aria-label="Filter by topic" hidden></div>
@@ -3844,6 +4171,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <div class="detail-topbar">
       <button type="button" class="detail-round-btn" id="detailBackBtn"></button>
       <div class="detail-topbar-actions">
+        <button type="button" class="detail-round-btn" id="detailShareBtn"></button>
         <button type="button" class="detail-round-btn" id="detailSaveBtn"></button>
       </div>
     </div>
@@ -3853,6 +4181,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
   <div class="filter-sheet" id="filterSheet" hidden role="dialog" aria-modal="true">
     <div class="filter-panel" id="filterPanel"></div>
+  </div>
+
+  <div class="mb-sheet" id="gateSheet" hidden role="dialog" aria-modal="true"><div class="mb-sheet-card" id="gateCard"></div></div>
+  <div class="mb-sheet" id="shareSheet" hidden role="dialog" aria-modal="true"><div class="mb-sheet-card" id="shareCard"></div></div>
+  <div class="mb-sheet" id="inviteSheet" hidden role="dialog" aria-modal="true"><div class="mb-sheet-card" id="inviteCard"></div></div>
+
+  <div class="notif-pop" id="notifSheet" hidden>
+    <div class="notif-pop-panel" id="notifPanel" role="dialog" aria-modal="true"></div>
   </div>
 
   <div class="map-sheet" id="mapSheet" hidden role="dialog" aria-modal="true">
@@ -3973,7 +4309,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>',
     filter: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',
     chevronDown: '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
-    locate: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.6"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/>'
+    locate: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.6"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/>',
+    share: '<path d="M12 15.5V3.5"/><path d="m7.5 7.8 4.5-4.3 4.5 4.3"/><path d="M5 12v6.5A2 2 0 0 0 7 20.5h10a2 2 0 0 0 2-2V12"/>'
   };
 
   function icon(name, cls) {
@@ -4279,7 +4616,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     return { href: null, label: L().registrationSoon, kind: "disabled" };
   }
 
-  const searchInput = document.getElementById("searchInput");
   const previewRecommendedEl = document.getElementById("previewRecommended");
   const previewNewEl = document.getElementById("previewNew");
   const previewWeekEl = document.getElementById("previewWeek");
@@ -4288,7 +4624,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   const homeState = { category: null };
 
   const archiveScreenEl = document.getElementById("archiveScreen");
-  const archiveSearchInputEl = document.getElementById("archiveSearchInput");
   const archiveCategoryChipsEl = document.getElementById("archiveCategoryChips");
   const archiveTopicChipsEl = document.getElementById("archiveTopicChips");
   const archiveListEl = document.getElementById("archiveListEl");
@@ -4448,7 +4783,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   }
 
   function saveBtnHtml(a, cls) {
-    if (isGuestMode() || !a.id) return "";
+    if (!a.id) return "";
     const isFav = favoriteIds.has(a.id);
     return `<button type="button" class="${cls}" data-fav-id="${a.id}" aria-pressed="${isFav}"
       aria-label="${isFav ? L().unfavoriteLabel : L().favoriteLabel}">${icon("heart")}</button>`;
@@ -4592,12 +4927,9 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
     document.getElementById("homeHeadline").textContent = guest ? t.homeHeadlineGuest : t.homeHeadline;
     renderPfBar();
-    searchInput.placeholder = t.searchPlaceholder;
 
-    const msgBtn = document.getElementById("homeMessagesBtn");
-    msgBtn.innerHTML = icon("bell");
-    msgBtn.setAttribute("aria-label", t.messagesLabel);
-    msgBtn.hidden = guest;
+    updateBell();
+    { const g = document.getElementById("homeSettingsBtn"); g.hidden = !guest; g.innerHTML = icon("gear"); g.setAttribute("aria-label", t.guestSettingsLabel); }
 
     document.getElementById("weekTitleText").textContent = t.weekSectionTitle;
     document.getElementById("recommendedTitleText").textContent = t.recommendedSectionTitle;
@@ -4646,18 +4978,12 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     if (isGuestMode()) showSettings(); else showProfile();
   });
 
-  document.getElementById("homeMessagesBtn").addEventListener("click", () => {
-    toast(L().messagesSoon);
-  });
+  document.getElementById("homeMessagesBtn").addEventListener("click", () => openNotifSheet());
 
   document.getElementById("recommendedArchiveLink").addEventListener("click", () => showArchive("all"));
   document.getElementById("newArchiveLink").addEventListener("click", () => showArchive("new"));
   document.getElementById("weekArchiveLink").addEventListener("click", () => showArchive("week"));
 
-  searchInput.addEventListener("input", (e) => {
-    const q = e.target.value.trim();
-    if (q) { logUserEvent("search"); searchInput.value = ""; showArchive("all", q); }
-  });
 
 
   // ---- Top notice: news from the top edge on black, in both themes — an
@@ -4666,6 +4992,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   const noticeQueue = [];
   let noticeShowing = false;
   let noticeTimer = 0;
+  let noticeAction = null;
 
   function noticeIconHtml(name) {
     return `<span class="notice-ic">${icon(name)}</span>`;
@@ -4680,6 +5007,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const n = noticeQueue.shift();
     if (!n) { noticeShowing = false; return; }
     noticeShowing = true;
+    noticeAction = n.action || null;
     let el = document.getElementById("topNotice");
     if (!el) {
       el = document.createElement("div");
@@ -4687,10 +5015,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       el.className = "top-notice";
       el.setAttribute("role", "status");
       el.setAttribute("aria-live", "polite");
-      el.addEventListener("click", hideNotice);
+      el.addEventListener("click", () => { const f = noticeAction; noticeAction = null; hideNotice(); if (f) f(); });
       document.body.appendChild(el);
     }
-    el.innerHTML = `${n.badge || ""}<span class="top-notice-text"><b>${n.title}</b>${n.body ? `<span>${n.body}</span>` : ""}</span>`;
+    el.dataset.tone = n.tone || "";
+    el.innerHTML = `${n.badge || ""}<span class="top-notice-text"><b>${n.title}</b>${n.body ? `<span>${n.body}</span>` : ""}</span>${n.actionLabel ? `<span class="top-notice-act">${n.actionLabel}</span>` : ""}<i class="top-notice-timer" style="animation-duration:${n.ms || 4400}ms"></i>`;
     void el.offsetWidth; // let the slide-in start from the top every time
     el.classList.add("is-on");
     clearTimeout(noticeTimer);
@@ -4975,7 +5304,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
   function clearArchiveFilters() {
     archiveState.q = ""; archiveState.category = null; archiveState.topic = null;
-    archiveSearchInputEl.value = "";
     renderArchive();
   }
 
@@ -4983,7 +5311,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const t = L();
     document.getElementById("archiveTitleText").textContent = archiveState.mode === "new" ? t.newSectionTitle
       : archiveState.mode === "week" ? t.weekSectionTitle : t.recommendedSectionTitle;
-    archiveSearchInputEl.placeholder = t.searchPlaceholder;
     renderPfBar();
 
     const catChips = [{ key: null, label: t.chipAll }, ...categoryOrder().map(c => ({ key: c, label: t.categories[c] || c, color: CATEGORY_COLOR[c] }))];
@@ -5018,14 +5345,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       document.getElementById("archiveClearFiltersBtn").addEventListener("click", clearArchiveFilters);
       return;
     }
-    archiveListEl.innerHTML = list.map(a => favRowHtml(a, { readOnly: isGuestMode() })).join("");
+    archiveListEl.innerHTML = list.map(a => favRowHtml(a)).join("");
   }
-
-  archiveSearchInputEl.addEventListener("input", (e) => {
-    archiveState.q = e.target.value.trim();
-    if (archiveState.q) logUserEvent("search");
-    renderArchive();
-  });
 
   archiveCategoryChipsEl.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-cat]");
@@ -5071,7 +5392,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     archiveState.q = initialQuery || "";
     archiveState.category = null;
     archiveState.topic = null;
-    archiveSearchInputEl.value = archiveState.q;
     renderArchive();
   }
 
@@ -5178,7 +5498,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   }
 
   async function toggleFavorite(activityId) {
-    if (!currentUserId) return;
+    if (!currentUserId || isGuestMode()) { openGate("save"); return; }
     const wasFav = favoriteIds.has(activityId);
     if (wasFav) { favoriteIds.delete(activityId); favoritedAt.delete(activityId); }
     else { favoriteIds.add(activityId); favoritedAt.set(activityId, new Date().toISOString()); }
@@ -5188,7 +5508,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         ? await sb.from("favorites").delete().eq("user_id", currentUserId).eq("activity_id", activityId)
         : await sb.from("favorites").insert({ user_id: currentUserId, activity_id: activityId });
       if (error) throw error;
-      if (!wasFav) checkAchievements();
+      if (!wasFav) { checkAchievements(); maybeNudgeNotifications(); }
     } catch (err) {
       if (wasFav) { favoriteIds.add(activityId); favoritedAt.set(activityId, new Date().toISOString()); }
       else { favoriteIds.delete(activityId); favoritedAt.delete(activityId); }
@@ -5423,6 +5743,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   const detailDockEl = document.getElementById("detailDock");
   const detailBackBtnEl = document.getElementById("detailBackBtn");
   const detailSaveBtnEl = document.getElementById("detailSaveBtn");
+  const detailShareBtnEl = document.getElementById("detailShareBtn");
 
   function detailKind(a) {
     if (a.item_kind === "event") return "event";
@@ -5496,6 +5817,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     detailScreenEl.hidden = false;
     detailScreenEl.scrollTop = 0;
     document.body.style.overflow = "hidden";
+    { const da = activities.find(x => x.id === id); if (da && hasCoords(da)) nudgeLocation(); }
     loadReviews(id).then(() => {
       if (favDetailOpenId !== id) return;
       // Same reason the favorites list repaints one control: re-rendering the
@@ -5525,7 +5847,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const rtl = LANG_DIR[currentLang] === "rtl";
     const status = activityStatusInfo(a);
     const cta = ctaForKind(a);
-    const canSave = !isGuestMode() && a.id;
+    const canSave = !!a.id;
     const isFav = a.id && favoriteIds.has(a.id);
 
     detailScreenEl.dataset.cat = a.category;
@@ -5534,6 +5856,9 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     detailBackBtnEl.innerHTML = icon(rtl ? "chevronBack" : "chevron");
     detailBackBtnEl.setAttribute("aria-label", t.backLabel);
     detailSaveBtnEl.hidden = !canSave;
+    detailShareBtnEl.hidden = !a.id;
+    detailShareBtnEl.innerHTML = icon("share");
+    detailShareBtnEl.setAttribute("aria-label", t.shareBtn);
     if (canSave) {
       detailSaveBtnEl.innerHTML = icon("heart");
       detailSaveBtnEl.setAttribute("aria-pressed", String(isFav));
@@ -5777,7 +6102,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           ? `<div class="rev-list">${detailReviews.map(reviewItemHtml).join("")}</div>`
           : `<p class="rev-empty">${t.noReviewsYet}</p>`}
         ${isGuestMode() || !currentUserId
-          ? `<p class="rev-note">${t.reviewGuestNote}</p>`
+          ? `<p class="rev-note">${t.reviewGuestNote}</p><button type="button" class="map-btn" data-gate="review">${t.gateCta}</button>`
           : reviewFormHtml()}
       </div>`;
   }
@@ -5912,7 +6237,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   // strings function (see noConflict next to the Leaflet script tag in the head).
   let userLoc = null;               // { lat, lng, acc }
   let locStatus = "idle";           // idle | asking | granted | denied | unavailable
-  const LOC_DISMISS_KEY = "mb_loc_dismissed";
 
   const hasCoords = a => typeof a.lat === "number" && typeof a.lng === "number";
 
@@ -5969,32 +6293,180 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     renderLocPrompt();
   }
 
-  const locPromptEl = document.getElementById("locPrompt");
+  // No banner on Home any more. A missing location shows as a red count on the
+  // bell, a list behind it, and a short notice from the top whenever a map is
+  // opened (the map screen, an activity's map).
+  const notifSheetEl = document.getElementById("notifSheet");
+  const notifPanelEl = document.getElementById("notifPanel");
+  const notifSupported = () => typeof Notification !== "undefined";
+  const notifPermState = () => !notifSupported() ? "na" : Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "blocked" : "off";
+  // One count per permission still missing (a blocked one cannot be fixed from here).
+  const notifCount = () => (locStatus === "granted" ? 0 : 1) + (notifPermState() === "off" ? 1 : 0);
+
+  function updateBell() {
+    const btn = document.getElementById("homeMessagesBtn");
+    if (!btn) return;
+    const t = L(), n = notifCount();
+    btn.innerHTML = icon("bell") + (n ? `<span class="notif-badge" aria-hidden="true">${n}</span>` : "");
+    btn.setAttribute("aria-label", n ? `${t.notifTitle} (${n})` : t.notifTitle);
+    btn.classList.toggle("has-notif", n > 0);
+    btn.hidden = false;
+  }
+
+  // Where the location permission stands, for the window and for Settings.
+  function locPermState() {
+    if (locStatus === "granted") return "on";
+    if (locStatus === "asking") return "asking";
+    if (locStatus === "denied") return "blocked";
+    if (locStatus === "unavailable") return "na";
+    return "off";
+  }
+
+  function permRowHtml(flat) {
+    const t = L(), st = locPermState();
+    const pill = {
+      on: `<span class="perm-pill is-on">${icon("check")}${t.permOn}</span>`,
+      asking: `<span class="perm-pill is-asking">${t.permAsking}</span>`,
+      blocked: `<span class="perm-pill is-blocked">${t.permBlocked}</span>`,
+      na: `<span class="perm-pill">${t.permUnavailable}</span>`,
+      off: `<span class="perm-pill">${t.permOff}</span>`,
+    }[st];
+    const hint = { on: t.permLocHintOn, asking: t.locAsking, blocked: t.locDenied, na: t.locUnavailable, off: t.permLocHintOff }[st];
+    const act = st === "off" ? `<button type="button" class="map-btn" data-loc-allow>${t.permAllow}</button>`
+      : (st === "blocked" || st === "na") ? `<button type="button" class="map-btn is-ghost" data-loc-refresh>${t.locRetry}</button>`
+      : st === "asking" ? `<span class="notif-spin" aria-hidden="true"></span>` : "";
+    return `
+      <div class="perm-row${flat ? " is-flat" : ""}">
+        <span class="perm-ic is-${st}">${icon(st === "blocked" ? "lock" : "locate")}</span>
+        <div class="perm-text">
+          <span class="perm-name">${t.permLocation}${pill}</span>
+          <span class="perm-hint">${hint}</span>
+        </div>
+        ${act ? `<div class="perm-act">${act}</div>` : ""}
+      </div>`;
+  }
+
+  function notifPermRowHtml(flat) {
+    const t = L(), st = notifPermState();
+    const pill = {
+      on: `<span class="perm-pill is-on">${icon("check")}${t.permOn}</span>`,
+      blocked: `<span class="perm-pill is-blocked">${t.permBlocked}</span>`,
+      na: `<span class="perm-pill">${t.permUnavailable}</span>`,
+      off: `<span class="perm-pill">${t.permOff}</span>`,
+    }[st];
+    const hint = { on: t.permNotifHintOn, blocked: t.permNotifHintBlocked, na: t.permUnavailable, off: t.permNotifHintOff }[st];
+    const act = st === "off" ? `<button type="button" class="map-btn" data-notif-allow>${t.permAllow}</button>` : "";
+    return `
+      <div class="perm-row${flat ? " is-flat" : ""}">
+        <span class="perm-ic is-${st}">${icon(st === "blocked" ? "lock" : "bell")}</span>
+        <div class="perm-text">
+          <span class="perm-name">${t.permNotifications}${pill}</span>
+          <span class="perm-hint">${hint}</span>
+        </div>
+        ${act ? `<div class="perm-act">${act}</div>` : ""}
+      </div>`;
+  }
+  function renderNotifSheet() {
+    const t = L(), n = notifCount(), denied = locStatus === "denied";
+    const locNote = locStatus === "granted" ? "" : `
+      <div class="np-item${denied ? " is-blocked" : ""}">
+        <span class="notif-dot" aria-hidden="true"></span>
+        <span class="np-item-ic">${icon(denied ? "lock" : "pin")}</span>
+        <div class="np-item-text"><b>${t.locNoticeTitle}</b><span>${denied ? t.locNoticeBodyDenied : t.notifLocBody}</span></div>
+      </div>`;
+    const pushNote = notifPermState() !== "off" ? "" : `
+      <div class="np-item">
+        <span class="notif-dot" aria-hidden="true"></span>
+        <span class="np-item-ic">${icon("bell")}</span>
+        <div class="np-item-text"><b>${t.nudgeNotifTitle}</b><span>${t.nudgeNotifBody}</span></div>
+      </div>`;
+    const notes = (locNote + pushNote) || `<div class="np-none">${icon("bell")}${t.notifEmpty}</div>`;
+    notifPanelEl.innerHTML = `
+      <div class="notif-pop-inner">
+        <div class="np-head">
+          <div class="np-head-text">
+            <h2 id="npTitle">${t.notifTitle}</h2>
+            <span class="notif-sub">${n ? t.notifNew(n) : t.notifAllRead}</span>
+          </div>
+          <button type="button" class="np-close" data-notif-close aria-label="${t.mapClose}">${icon("x")}</button>
+        </div>
+        <section class="np-sec">
+          <p class="np-label">${t.notifSection}</p>
+          ${notes}
+        </section>
+        <section class="np-sec">
+          <p class="np-label">${t.permsTitle}</p>
+          ${permRowHtml(false)}${notifPermRowHtml(false)}
+        </section>
+        <section class="np-sec">
+          <p class="np-label">${t.messagesTitle}</p>
+          <div class="np-none">${icon("users")}${t.messagesEmpty}</div>
+        </section>
+        <p class="notif-privacy">${icon("lock")}${t.notifPrivacy}</p>
+      </div>`;
+    notifPanelEl.setAttribute("aria-labelledby", "npTitle");
+  }
+
+  // The window hangs from the bell: its top under the button, its arrow at the
+  // button's middle, kept inside the screen on both sides.
+  function placeNotifPop() {
+    const btn = document.getElementById("homeMessagesBtn");
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(400, window.innerWidth - 24);
+    const mid = r.left + r.width / 2;
+    const left = Math.max(12, Math.min(window.innerWidth - 12 - w, mid - 28));
+    notifPanelEl.style.setProperty("--pop-top", Math.round(r.bottom + 12) + "px");
+    notifPanelEl.style.setProperty("--pop-left", Math.round(left) + "px");
+    notifPanelEl.style.setProperty("--arrow-x", Math.round(mid - left) + "px");
+  }
+
+  function openNotifSheet() {
+    renderNotifSheet();
+    placeNotifPop();
+    notifSheetEl.hidden = false;
+    document.body.style.overflow = "hidden";
+    const c = notifPanelEl.querySelector("[data-notif-close]");
+    if (c) c.focus({ preventScroll: true });
+  }
+  function closeNotifSheet() {
+    notifSheetEl.hidden = true;
+    document.body.style.overflow = "";
+    document.getElementById("homeMessagesBtn").focus({ preventScroll: true });
+  }
+  window.addEventListener("resize", () => { if (!notifSheetEl.hidden) placeNotifPop(); });
+  notifSheetEl.addEventListener("click", (e) => {
+    if (e.target === notifSheetEl || e.target.closest("[data-notif-close]")) closeNotifSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !notifSheetEl.hidden) { closeNotifSheet(); e.stopImmediatePropagation(); }
+  }, true);
+
+  // Every time a map opens without a location: a few seconds of notice from the
+  // top. Tapping it asks for the location (unless the browser has blocked it).
+  let lastNudge = 0;
+  function nudgeLocation() {
+    if (locStatus === "granted" || locStatus === "asking") return;
+    const now = Date.now();
+    if (now - lastNudge < 8000) return;
+    lastNudge = now;
+    const t = L(), denied = locStatus === "denied";
+    showNotice({ tone: "loc", title: t.locNoticeTitle, body: denied ? t.locNoticeBodyDenied : t.locNoticeBody, badge: noticeIconHtml("pin"), ms: 5000, actionLabel: denied ? "" : t.locNoticeAct, action: denied ? null : requestLocation });
+  }
 
   function renderLocPrompt() {
-    const t = L();
-    const show = (locStatus === "idle" && localStorage.getItem(LOC_DISMISS_KEY) !== "1") || locStatus === "asking";
-    locPromptEl.hidden = !show;
-    if (!show) { locPromptEl.innerHTML = ""; return; }
-    const asking = locStatus === "asking";
-    locPromptEl.innerHTML = `
-      ${icon("pin")}
-      <p class="loc-prompt-text">${asking ? t.locAsking : t.locPromptText}</p>
-      ${asking ? "" : `<div class="loc-prompt-actions">
-        <button type="button" class="map-btn" data-loc-allow>${t.locAllow}</button>
-        <button type="button" class="map-btn is-quiet" data-loc-later>${t.locLater}</button>
-      </div>`}`;
+    updateBell();
+    if (!notifSheetEl.hidden) renderNotifSheet();
   }
 
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-loc-allow], [data-loc-refresh]")) { requestLocation(); return; }
-    if (e.target.closest("[data-loc-later]")) { localStorage.setItem(LOC_DISMISS_KEY, "1"); renderLocPrompt(); }
+    if (e.target.closest("[data-loc-allow], [data-loc-refresh]")) requestLocation();
   });
 
   // A new fix repaints only what shows distances. `light` is the "asking" blip:
   // just the prompt and the map's controls, no list repaints.
   function afterLocChange(light) {
     renderLocPrompt();
+    if (!settingsScreenEl.hidden) renderSettings();
     if (!mapScreenEl.hidden) { renderMapChips(); renderMapPanel(); if (!light) updateMapMarkers(true); }
     if (!filterSheetEl.hidden) renderFilterSheet();
     if (light) return;
@@ -6009,7 +6481,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   // The same state drives all three, so a choice made on Home is still there
   // on the map and the other way round. In memory only: a reload starts clean.
   // `radius` is measured from pfOrigin() — the user, or an address picked on the map.
-  const pf = { cats: [], kinds: [], places: [], radius: null, anchor: null, originMode: "me" };
+  const pf = { cats: [], kinds: [], places: [], radius: null, anchor: null, originMode: "me",
+    days: [], when: null, from: null, to: null, priceMin: null, priceMax: null, free: false };
   const MAP_RADII = [1, 3, 5, 10, 25];
   const placeOf = a => a.neighborhood || a.location_name || "";
   const KIND_KEYS = { club: "kindClub", event: "kindEvent", activity: "kindActivity" };
@@ -6021,7 +6494,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   const archivePfTagsEl = document.getElementById("archivePfTags");
 
   function pfOrigin() { return pf.originMode === "anchor" && pf.anchor ? pf.anchor : userLoc; }
-  function pfActive() { return pf.cats.length + pf.kinds.length + pf.places.length + (pf.radius != null ? 1 : 0); }
+  function pfActive() { return pf.cats.length + pf.kinds.length + pf.places.length + (pf.radius != null ? 1 : 0) + (pfWhenActive() ? 1 : 0) + (pfPriceActive() ? 1 : 0); }
 
   function passesPF(a) {
     if (pf.cats.length && !pf.cats.includes(a.category)) return false;
@@ -6032,9 +6505,114 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       // No origin yet: the distance filter waits for one instead of hiding everything.
       if (o && (!hasCoords(a) || haversineKm(o.lat, o.lng, a.lat, a.lng) > pf.radius)) return false;
     }
+    if (!passesWhen(a) || !passesPrice(a)) return false;
     return true;
   }
   const pfActivities = () => activities.filter(passesPF);
+
+  // ---- When and how much ----
+  // The same state that carries interest, kind and place now carries days of
+  // the week, a date window and a price range. An activity passes the "when"
+  // test when it actually meets on a day inside the window.
+  const ymdOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const parseYmd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const dm = d => `${d.getDate()}.${d.getMonth() + 1}`;
+
+  // Friday to Saturday; from today when today is already one of them.
+  function windowFor(kind) {
+    const today = dayStart(new Date());
+    if (kind === "today") return [today, today];
+    if (kind === "tomorrow") { const d = addDays(today, 1); return [d, d]; }
+    if (kind === "weekend") {
+      const dow = today.getDay();
+      if (dow === 6) return [today, today];
+      const fri = dow === 5 ? today : addDays(today, 5 - dow);
+      return [fri, addDays(fri, 1)];
+    }
+    return null;
+  }
+
+  // Days chosen without a date look four weeks ahead.
+  function pfWindow() {
+    if (pf.when === "range" && pf.from) return [parseYmd(pf.from), parseYmd(pf.to || pf.from)];
+    if (pf.when) return windowFor(pf.when);
+    if (pf.days.length) { const today = dayStart(new Date()); return [today, addDays(today, 27)]; }
+    return null;
+  }
+
+  function occursOn(a, d) {
+    const iso = ymdOf(d), dow = d.getDay();
+    if (a.schedule_type === "recurring") {
+      return (a.recurrence_days || []).includes(dow) && (!a.start_date || a.start_date <= iso) && (!a.end_date || a.end_date >= iso);
+    }
+    if (!a.start_date) return false;
+    return a.start_date <= iso && iso <= (a.end_date || a.start_date);
+  }
+
+  function passesWhen(a) {
+    const w = pfWindow();
+    if (!w) return true;
+    for (let d = w[0], n = 0; d <= w[1] && n < 120; d = addDays(d, 1), n++) {
+      if (pf.days.length && !pf.days.includes(d.getDay())) continue;
+      if (occursOn(a, d)) return true;
+    }
+    return false;
+  }
+
+  const hasPrice = a => a.price !== null && a.price !== undefined && a.price !== "" && !Number.isNaN(Number(a.price));
+  function passesPrice(a) {
+    if (pf.free) return hasPrice(a) && Number(a.price) === 0;
+    if (pf.priceMin == null && pf.priceMax == null) return true;
+    if (!hasPrice(a)) return false;
+    const p = Number(a.price);
+    return (pf.priceMin == null || p >= pf.priceMin) && (pf.priceMax == null || p <= pf.priceMax);
+  }
+
+  const pfWhenActive = () => pf.when !== null || pf.days.length > 0;
+  const pfPriceActive = () => pf.free || pf.priceMin != null || pf.priceMax != null;
+  // The slider's top end: where nine in ten priced activities sit, rounded up,
+  // never below 100. A handful of courses cost thousands and would squash the
+  // rest into the left edge; dragging to the end means "this much and more".
+  function pfPriceCap() {
+    const v = activities.filter(hasPrice).map(a => Number(a.price)).sort((x, y) => x - y);
+    const p90 = v.length ? v[Math.min(v.length - 1, Math.floor(v.length * 0.9))] : 0;
+    return Math.max(100, Math.ceil(p90 / 50) * 50);
+  }
+
+  function pfWhenText() {
+    const t = L();
+    const parts = [];
+    if (pf.when === "today") parts.push(t.sxToday);
+    else if (pf.when === "tomorrow") parts.push(t.sxTomorrow);
+    else if (pf.when === "weekend") parts.push(t.sxWeekend);
+    else if (pf.when === "range" && pf.from) parts.push(dm(parseYmd(pf.from)) + (pf.to && pf.to !== pf.from ? " – " + dm(parseYmd(pf.to)) : ""));
+    if (pf.days.length) parts.push([...pf.days].sort((x, y) => x - y).map(d => t.sxDaysShort[d]).join(" "));
+    return parts.join(" · ");
+  }
+
+  function pfPriceText() {
+    const t = L();
+    if (pf.free) return t.sxFree;
+    if (pf.priceMin == null && pf.priceMax == null) return "";
+    if (pf.priceMax == null) return `₪${pf.priceMin}+`;
+    if (!pf.priceMin) return t.sxUpTo(pf.priceMax);
+    return `₪${pf.priceMin}–₪${pf.priceMax}`;
+  }
+
+  // What the pill under Home's headline says about the current search.
+  function pfSummaryParts() {
+    const t = L();
+    const parts = [];
+    pf.cats.forEach(c => parts.push(t.categories[c] || c));
+    pf.kinds.forEach(k => parts.push(t[KIND_KEYS[k]]));
+    pf.places.forEach(p => parts.push(p));
+    if (pf.radius != null) parts.push(t.mapKm(pf.radius));
+    if (pfWhenActive()) parts.push(pfWhenText());
+    if (pfPriceActive()) parts.push(pfPriceText());
+    return parts;
+  }
 
   // Places are chosen by index: the names are stored HTML-escaped, and a quote
   // in one would not survive a round trip through a data attribute.
@@ -6082,7 +6660,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
   // Handles a tap on any filter control, on Home's sheet or inside the map.
   function pfClick(e) {
-    const el = e.target.closest("[data-pf-cat],[data-pf-kind],[data-pf-place],[data-pf-radius],[data-pf-origin],[data-pf-anchor-clear],[data-pf-clear],[data-pf-remove]");
+    const el = e.target.closest("[data-pf-cat],[data-pf-kind],[data-pf-place],[data-pf-radius],[data-pf-origin],[data-pf-anchor-clear],[data-pf-clear],[data-pf-remove],[data-pf-day],[data-pf-when],[data-pf-free]");
     if (!el) return false;
     const d = el.dataset;
     const tog = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); };
@@ -6092,12 +6670,20 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     else if (d.pfRadius !== undefined) pf.radius = d.pfRadius === "" ? null : Number(d.pfRadius);
     else if (d.pfOrigin !== undefined) pf.originMode = d.pfOrigin;
     else if (d.pfAnchorClear !== undefined) { pf.anchor = null; pf.originMode = "me"; }
-    else if (d.pfClear !== undefined) { pf.cats = []; pf.kinds = []; pf.places = []; pf.radius = null; }
+    else if (d.pfDay !== undefined) tog(pf.days, Number(d.pfDay));
+    else if (d.pfWhen !== undefined) { pf.when = pf.when === d.pfWhen ? null : d.pfWhen; pf.from = pf.to = null; }
+    else if (d.pfFree !== undefined) { pf.free = !pf.free; if (pf.free) pf.priceMin = pf.priceMax = null; }
+    else if (d.pfClear !== undefined) {
+      pf.cats = []; pf.kinds = []; pf.places = []; pf.radius = null;
+      pf.days = []; pf.when = null; pf.from = pf.to = null; pf.priceMin = pf.priceMax = null; pf.free = false;
+    }
     else if (d.pfRemove !== undefined) {
       const [kind, val] = d.pfRemove.split("|");
       if (kind === "cat") tog(pf.cats, val);
       else if (kind === "kind") tog(pf.kinds, val);
       else if (kind === "place") tog(pf.places, pfPlaceList()[Number(val)]);
+      else if (kind === "when") { pf.when = null; pf.from = pf.to = null; pf.days = []; }
+      else if (kind === "price") { pf.free = false; pf.priceMin = pf.priceMax = null; }
       else pf.radius = null;
     }
     if (pfActive()) logUserEvent("filter");
@@ -6127,15 +6713,142 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const homeMapBtn = document.getElementById("homeMapBtn");
     homeMapBtn.innerHTML = `${icon("map")}<span class="home-map-text"><b>${t.homeMapBtn}</b><small>${t.homeMapSub}</small></span>${icon(rtl ? "chevron" : "chevronBack")}`;
 
+    // The pill on Home and on the results page say what is being searched.
+    const parts = pfSummaryParts();
+    const pillSub = parts.length ? parts.join(" · ") : t.searchPillSub;
+    const pill = (title) => `${icon("search")}<span class="search-pill-text"><b>${title}</b><small>${pillSub}</small></span>`;
+    document.getElementById("searchPill").innerHTML = pill(t.searchPillTitle);
+    document.getElementById("archivePill").innerHTML = pill(archiveState.q ? escHtml(archiveState.q) : t.searchPillTitle);
+    const quickBtn = (open, label, on) => `<button type="button" class="chip" data-sx-open="${open}" aria-pressed="${on}">${label}${icon("caretDown")}</button>`;
+    document.getElementById("archiveQuick").innerHTML =
+      quickBtn("what", t.sxQuickType, pf.kinds.length > 0)
+      + quickBtn("when", pf.days.length || pf.when ? pfWhenText() : t.sxQuickDays, pfWhenActive())
+      + quickBtn("price", pfPriceActive() && !pf.free ? pfPriceText() : t.sxQuickPrice, pfPriceActive() && !pf.free)
+      + `<button type="button" class="chip" data-pf-free aria-pressed="${pf.free}">${t.sxQuickFree}</button>`;
+
     const tags = [];
     pf.cats.forEach(c => tags.push([t.categories[c] || c, "cat|" + c]));
     pf.kinds.forEach(k => tags.push([t[KIND_KEYS[k]], "kind|" + k]));
     const places = pfPlaceList();
     pf.places.forEach(p => tags.push([p, "place|" + places.indexOf(p)]));
+    if (pfWhenActive()) tags.push([pfWhenText(), "when|"]);
+    if (pfPriceActive()) tags.push([pfPriceText(), "price|"]);
     if (pf.radius != null) tags.push([`${t.mapKm(pf.radius)} · ${pf.originMode === "anchor" && pf.anchor ? escHtml(pf.anchor.label) : t.mapFromMe}`, "radius|"]);
     for (const el of [pfTagsEl, archivePfTagsEl]) el.hidden = !tags.length;
     pfTagsEl.innerHTML = archivePfTagsEl.innerHTML = tags.map(([label, rm]) => `<button type="button" class="pf-tag" data-pf-remove="${rm}">${label}${icon("x")}</button>`).join("")
       + (tags.length > 1 ? `<button type="button" class="pf-tag is-clear" data-pf-clear>${t.filterClear}</button>` : "");
+  }
+
+  // ---- The search sheet, laid out like Airbnb's: one card open at a time
+  // (what · where · when · how much), the others folded to a line with what
+  // they currently say, and one search button at the bottom. ----
+  const sheetUi = { open: "what", month: null, q: "" };
+  const CAT_ICON = { sport: "bolt", tech: "orbit", art: "pencil", music: "star", stage: "ticket", nature: "sun", volunteer: "hearts", leadership: "trophy", learning: "clipboard", gaming: "layers", wellbeing: "heart", jobs: "coin" };
+  const fwdIcon = () => icon(LANG_DIR[currentLang] === "rtl" ? "chevron" : "chevronBack");
+  const bckIcon = () => icon(LANG_DIR[currentLang] === "rtl" ? "chevronBack" : "chevron");
+
+  function sxRow(attr, val, iconHtml, title, sub, on, color) {
+    return `<button type="button" class="sx-row" ${attr}="${val}" aria-pressed="${on}"${color ? ` style="--chip-color:${color}"` : ""}>
+      <span class="sx-tile">${iconHtml}</span>
+      <span class="sx-row-text"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>
+      <span class="sx-check">${icon("check")}</span>
+    </button>`;
+  }
+
+  function calendarHtml() {
+    const t = L();
+    if (!sheetUi.month) { const b = pf.from ? parseYmd(pf.from) : new Date(); sheetUi.month = new Date(b.getFullYear(), b.getMonth(), 1); }
+    const m = sheetUi.month;
+    const lead = new Date(m.getFullYear(), m.getMonth(), 1).getDay();
+    const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const todayIso = ymdOf(new Date());
+    const from = pf.when === "range" ? pf.from : null;
+    const to = pf.when === "range" ? (pf.to || pf.from) : null;
+    let cells = "";
+    for (let i = 0; i < lead; i++) cells += "<span></span>";
+    for (let n = 1; n <= days; n++) {
+      const iso = ymdOf(new Date(m.getFullYear(), m.getMonth(), n));
+      const cls = [iso === todayIso ? "is-today" : "", iso === from || iso === to ? "is-edge" : "", from && to && iso > from && iso < to ? "is-mid" : ""].filter(Boolean).join(" ");
+      cells += `<button type="button" class="sx-cal-day ${cls}" data-cal-day="${iso}"${iso < todayIso ? " disabled" : ""}>${n}</button>`;
+    }
+    return `<div class="sx-cal">
+      <div class="sx-cal-head">
+        <button type="button" data-cal-nav="-1" aria-label="${t.sxPrevMonth}">${bckIcon()}</button>
+        <b>${t.sxMonths[m.getMonth()]} ${m.getFullYear()}</b>
+        <button type="button" data-cal-nav="1" aria-label="${t.sxNextMonth}">${fwdIcon()}</button>
+      </div>
+      <div class="sx-cal-dow">${t.sxDaysShort.map(d => `<span>${d}</span>`).join("")}</div>
+      <div class="sx-cal-grid">${cells}</div>
+    </div>`;
+  }
+
+  function priceHistHtml(cap, lo, hi) {
+    const N = 24, bins = new Array(N).fill(0);
+    for (const a of activities) if (hasPrice(a)) bins[Math.min(N - 1, Math.floor(Number(a.price) / cap * N))]++;
+    const mx = Math.max(1, ...bins);
+    return `<div class="sx-hist" aria-hidden="true">${bins.map((n, i) => {
+      const inn = !pf.free && (i + 1) * cap / N > lo && i * cap / N < hi + 0.0001;
+      return `<i${inn ? ' class="is-in"' : ""} style="height:${Math.max(5, Math.round(n / mx * 100))}%"></i>`;
+    }).join("")}</div>`;
+  }
+
+  function sxBody(key) {
+    const t = L();
+    if (key === "what") {
+      const cats = Object.keys(t.categories);
+      return `<h2 class="sx-q">${t.sxWhatQ}</h2>
+        <label class="sx-input">${icon("search")}<input type="search" id="sxQuery" value="${escHtml(sheetUi.q)}" placeholder="${t.sxWhatPh}" autocomplete="off" enterkeyhint="search"></label>
+        <p class="sx-label">${t.filterInterest}</p>
+        <div class="sx-list">${cats.map(c => sxRow("data-pf-cat", c, icon(CAT_ICON[c] || "tag"), t.categories[c], t.sxCount(activities.filter(a => a.category === c).length), pf.cats.includes(c), CATEGORY_COLOR[c])).join("")}</div>
+        <p class="sx-label">${t.filterKind}</p>
+        <div class="chip-wrap">${pfSectionHtml("kind")}</div>`;
+    }
+    if (key === "where") {
+      return `<h2 class="sx-q">${t.sxWhereQ}</h2>
+        <div class="sx-list">${sxRow("data-sx-near", "1", icon("locate"), t.sxNearby, t.sxNearbySub, pf.radius != null)}</div>
+        ${pf.radius != null ? pfDistHtml() : ""}
+        <p class="sx-label">${t.filterPlace}</p>
+        <div class="sx-list">${pfPlaceList().map((p, i) => sxRow("data-pf-place", i, icon("pin"), p, t.sxCount(activities.filter(a => placeOf(a) === p).length), pf.places.includes(p))).join("")}</div>`;
+    }
+    if (key === "when") {
+      const quick = ["today", "tomorrow", "weekend"].map(k => {
+        const w = windowFor(k);
+        const sub = w[0] === w[1] ? dm(w[0]) : `${w[0].getDate()}–${dm(w[1])}`;
+        return `<button type="button" class="sx-qbtn" data-pf-when="${k}" aria-pressed="${pf.when === k}"><b>${t["sx" + k[0].toUpperCase() + k.slice(1)]}</b><small>${sub}</small></button>`;
+      }).join("");
+      const days = t.sxDaysShort.map((d, i) => `<button type="button" class="sx-day" data-pf-day="${i}" aria-pressed="${pf.days.includes(i)}" aria-label="${t.sxDaysLong[i]}">${d}</button>`).join("");
+      return `<h2 class="sx-q">${t.sxWhenQ}</h2>
+        <div class="sx-quick">${quick}</div>
+        <p class="sx-label">${t.sxDaysTitle}</p>
+        <div class="sx-days">${days}</div>
+        <p class="sx-label">${t.sxRange}</p>
+        ${calendarHtml()}`;
+    }
+    const cap = pfPriceCap(), lo = pf.priceMin ?? 0, hi = pf.priceMax ?? cap;
+    const off = pf.free ? " disabled" : "";
+    return `<h2 class="sx-q">${t.sxPriceQ}</h2>
+      <p class="sx-price-val" id="sxPriceVal">${pfPriceText() || t.sxAnyPrice}</p>
+      <div class="sx-range${pf.free ? " is-off" : ""}">
+        ${priceHistHtml(cap, lo, hi)}<span class="sx-track"></span>
+        <input type="range" id="sxMin" min="0" max="${cap}" step="5" value="${lo}"${off} aria-label="${t.sxPriceMin}">
+        <input type="range" id="sxMax" min="0" max="${cap}" step="5" value="${hi}"${off} aria-label="${t.sxPriceMax}">
+      </div>
+      <button type="button" class="sx-check-row" data-pf-free aria-pressed="${pf.free}"><span class="sx-check">${icon("check")}</span><span>${t.sxFreeOnly}</span></button>
+      <p class="sx-note">${t.sxPriceNote}</p>`;
+  }
+
+  function sxSummary(key) {
+    const t = L();
+    if (key === "what") {
+      const parts = [sheetUi.q.trim(), ...pf.cats.map(c => t.categories[c] || c), ...pf.kinds.map(k => t[KIND_KEYS[k]])].filter(Boolean);
+      return parts.join(", ") || t.sxAnyWhat;
+    }
+    if (key === "where") {
+      const parts = [...(pf.radius != null ? [`${t.sxNearby} · ${t.mapKm(pf.radius)}`] : []), ...pf.places];
+      return parts.join(", ") || t.sxAnyWhere;
+    }
+    if (key === "when") return pfWhenText() || t.sxAnyWhen;
+    return pfPriceText() || t.sxAnyPrice;
   }
 
   function renderFilterSheet() {
@@ -6143,27 +6856,27 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     const panel = document.getElementById("filterPanel");
     const prev = panel.querySelector(".filter-body");
     const scroll = prev ? prev.scrollTop : 0;
-    const sec = (title, body) => `<section class="filter-sec"><h3>${title}</h3>${body}</section>`;
-    const chips = key => `<div class="chip-wrap">${pfSectionHtml(key)}</div>`;
+    const cards = ["what", "where", "when", "price"].map(k => {
+      const label = t["sxLabel_" + k];
+      return sheetUi.open === k
+        ? `<section class="sx-card is-open" aria-label="${label}"><div class="sx-card-body">${sxBody(k)}</div></section>`
+        : `<section class="sx-card"><button type="button" class="sx-card-sum" data-sx-open="${k}"><span>${label}</span><b>${sxSummary(k)}</b></button></section>`;
+    }).join("");
     panel.innerHTML = `
       <div class="filter-head">
-        <h2 class="display display-md">${t.filterTitle}</h2>
         <button type="button" class="filter-close" data-filter-close aria-label="${t.mapClose}">${icon("x")}</button>
       </div>
-      <div class="filter-body">
-        ${sec(t.filterInterest, chips("cat"))}
-        ${sec(t.filterKind, chips("kind"))}
-        ${sec(t.filterPlace, chips("place"))}
-        ${sec(t.filterNear, pfDistHtml())}
-      </div>
+      <div class="filter-body">${cards}</div>
       <div class="filter-foot">
-        <button type="button" class="map-btn is-quiet" data-pf-clear>${t.filterClear}</button>
-        <button type="button" class="map-btn" data-filter-close>${t.filterShow(pfActivities().length)}</button>
+        <button type="button" class="sx-clear" data-pf-clear>${t.sxClearAll}</button>
+        <button type="button" class="sx-go" id="sxGo">${icon("search")}${t.sxSearch}</button>
       </div>`;
     panel.querySelector(".filter-body").scrollTop = scroll;
   }
 
-  function openFilterSheet() {
+  function openFilterSheet(section) {
+    sheetUi.open = typeof section === "string" ? section : "what";
+    sheetUi.q = !archiveScreenEl.hidden ? archiveState.q : "";
     filterSheetEl.hidden = false;
     document.body.style.overflow = "hidden";
     renderFilterSheet();
@@ -6173,14 +6886,75 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     document.body.style.overflow = "";
   }
 
+  // The search button: results always open in the archive list, with whatever
+  // the card said it was looking for.
+  function runSheetSearch() {
+    const q = sheetUi.q.trim();
+    closeFilterSheet();
+    if (q) logUserEvent("search");
+    if (!archiveScreenEl.hidden) { archiveState.q = q; renderArchive(); }
+    else showArchive("all", q);
+  }
+
+  function pickCalDay(iso) {
+    if (pf.when !== "range" || !pf.from || pf.to) { pf.when = "range"; pf.from = iso; pf.to = null; }
+    else if (iso < pf.from) { pf.to = pf.from; pf.from = iso; }
+    else pf.to = iso;
+    logUserEvent("filter");
+    pfChanged();
+  }
+
+  function toggleNearby() {
+    if (pf.radius != null) pf.radius = null;
+    else { pf.radius = 5; if (!pfOrigin()) requestLocation(); }
+    pfChanged();
+  }
+
+  // Dragging a price thumb updates the numbers at once and the lists on release.
+  function sliderInput() {
+    const lo = document.getElementById("sxMin"), hi = document.getElementById("sxMax");
+    let a = Number(lo.value), b = Number(hi.value);
+    if (a > b - 5) { if (document.activeElement === lo) { a = b - 5; lo.value = a; } else { b = a + 5; hi.value = b; } }
+    pf.free = false;
+    pf.priceMin = a > 0 ? a : null;
+    pf.priceMax = b < Number(hi.max) ? b : null;
+    document.getElementById("sxPriceVal").textContent = pfPriceText() || L().sxAnyPrice;
+  }
+
   filterBtnEl.addEventListener("click", openFilterSheet);
   archiveFilterBtnEl.addEventListener("click", openFilterSheet);
+  document.getElementById("searchPill").addEventListener("click", () => openFilterSheet("what"));
+  document.getElementById("archivePill").addEventListener("click", () => openFilterSheet("what"));
   archivePfTagsEl.addEventListener("click", pfClick);
+  document.getElementById("archiveQuick").addEventListener("click", (e) => {
+    const open = e.target.closest("[data-sx-open]");
+    if (open) { openFilterSheet(open.dataset.sxOpen); return; }
+    pfClick(e);
+  });
   document.getElementById("homeMapBtn").addEventListener("click", showMap);
   pfTagsEl.addEventListener("click", pfClick);
   filterSheetEl.addEventListener("click", (e) => {
     if (e.target === filterSheetEl || e.target.closest("[data-filter-close]")) { closeFilterSheet(); return; }
+    const open = e.target.closest("[data-sx-open]");
+    if (open) { sheetUi.open = open.dataset.sxOpen; renderFilterSheet(); return; }
+    if (e.target.closest("#sxGo")) { runSheetSearch(); return; }
+    const nav = e.target.closest("[data-cal-nav]");
+    if (nav) { const m = sheetUi.month; sheetUi.month = new Date(m.getFullYear(), m.getMonth() + Number(nav.dataset.calNav), 1); renderFilterSheet(); return; }
+    const day = e.target.closest("[data-cal-day]");
+    if (day) { pickCalDay(day.dataset.calDay); return; }
+    if (e.target.closest("[data-sx-near]")) { toggleNearby(); return; }
+    if (e.target.closest("[data-pf-clear]")) sheetUi.q = "";
     pfClick(e);
+  });
+  filterSheetEl.addEventListener("input", (e) => {
+    if (e.target.id === "sxQuery") sheetUi.q = e.target.value;
+    else if (e.target.id === "sxMin" || e.target.id === "sxMax") sliderInput();
+  });
+  filterSheetEl.addEventListener("change", (e) => {
+    if (e.target.id === "sxMin" || e.target.id === "sxMax") { logUserEvent("filter"); pfChanged(); }
+  });
+  filterSheetEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.id === "sxQuery") { e.preventDefault(); runSheetSearch(); }
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !filterSheetEl.hidden) { closeFilterSheet(); e.stopImmediatePropagation(); }
@@ -6216,6 +6990,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     mapState.panel = null;
     renderMap(true);
     window.scrollTo(0, 0);
+    nudgeLocation();
   }
 
   function renderMapChips() {
@@ -6537,6 +7312,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     sheetActivityId = id;
     mapSheetEl.hidden = false;
     renderMapSheet();
+    nudgeLocation();
   }
 
   function closeMapSheet() {
@@ -6954,6 +7730,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.1-4.1"/></svg>
         <input type="search" id="socialSearchInput" placeholder="${t.userSearchPlaceholder}" value="${userSearchState.q}">
       </div>
+      <button type="button" class="outline-btn" id="socialInviteBtn">${icon("userPlus")} ${t.friendsInvite}</button>
       <div id="socialSearchResults"></div>
       <section class="section" id="socialRequestsSection" hidden>
         <div class="section-head">
@@ -6967,6 +7744,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         <div class="user-list" id="socialRecommended"><p class="rail-empty">…</p></div>
       </section>
     `;
+    document.getElementById("socialInviteBtn").addEventListener("click", openInviteShare);
     document.getElementById("socialSearchInput").addEventListener("input", async (e) => {
       const q = e.target.value.trim();
       userSearchState.q = q;
@@ -7122,6 +7900,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       mapSearchFail: "החיפוש לא הצליח. אפשר לנסות שוב.", mapSearchHint: "אפשר להקליד שם של מקום או כתובת.", mapSearchAddress: "חיפוש כתובת", mapKm: n => `${n} ק״מ`, mapRadiusLabel: "מרחק ממני", mapTypeLabel: "סוג פעילות",
       locPromptText: "אפשר להראות לך מה קרוב אליך? המיקום נשאר במכשיר שלך ולא נשמר.",
       locAllow: "הפעלת מיקום", locLater: "לא עכשיו", locAsking: "מחפשים את המיקום שלך…",
+      notifTitle: "התראות", notifEmpty: "אין התראות חדשות", notifEmptySub: "כאן יופיעו עדכונים חשובים בשבילך.", notifAllRead: "הכול מעודכן",
+      notifSection: "התראות", permsTitle: "הרשאות", permLocation: "מיקום", permOn: "פעיל", permOff: "כבוי", permBlocked: "חסום", permUnavailable: "לא זמין", permAsking: "מחפשים…", permAllow: "אישור", permLocHintOn: "מרחקים והמפה מותאמים למקום שלך. אפשר לבטל בהגדרות הדפדפן.", permLocHintOff: "כדי לראות מה קרוב אליך ומרחק לכל פעילות.", messagesTitle: "הודעות", messagesEmpty: "אין הודעות עדיין",
+      notifNew: n => (n === 1 ? "התראה חדשה אחת" : `${n} התראות חדשות`), notifLocTitle: "מה קרוב אליך?", notifLocBody: "הפעלת המיקום תציג מרחק לכל פעילות ותסמן אותך על המפה.", notifPrivacy: "המיקום נשאר במכשיר שלך ולא נשמר אצלנו.",
+      locNoticeTitle: "המיקום כבוי", locNoticeBody: "הפעלה תציג מה קרוב אליך ומרחק לכל פעילות.", locNoticeBodyDenied: "אפשר להפעיל אותו בהגדרות הדפדפן.", locNoticeAct: "הפעלה",
       locDenied: "המיקום חסום בדפדפן. אפשר להפעיל אותו בהגדרות האתר ולנסות שוב.",
       locUnavailable: "לא הצלחנו לקבל מיקום. אפשר לנסות שוב.", locRetry: "ניסיון חוזר", locMe: "המיקום שלי",
       locNeededForRadius: "כדי לסנן לפי מרחק צריך להפעיל מיקום.",
@@ -7291,6 +8073,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       mapSearchFail: "تعذّر البحث. يمكنك المحاولة مرة أخرى.", mapSearchHint: "اكتب اسم مكان أو عنوانًا.", mapSearchAddress: "ابحث عن العنوان", mapKm: n => `${n} كم`, mapRadiusLabel: "المسافة مني", mapTypeLabel: "نوع النشاط",
       locPromptText: "هل نُظهر لك ما هو قريب منك؟ يبقى موقعك على جهازك ولا يتم حفظه.",
       locAllow: "تفعيل الموقع", locLater: "ليس الآن", locAsking: "نبحث عن موقعك…",
+      notifTitle: "الإشعارات", notifEmpty: "لا توجد إشعارات جديدة", notifEmptySub: "ستظهر هنا التحديثات المهمة لك.", notifAllRead: "كل شيء محدّث",
+      notifSection: "الإشعارات", permsTitle: "الأذونات", permLocation: "الموقع", permOn: "مفعّل", permOff: "متوقف", permBlocked: "محظور", permUnavailable: "غير متاح", permAsking: "جارٍ البحث…", permAllow: "سماح", permLocHintOn: "المسافات والخريطة حسب مكانك. يمكنك الإلغاء من إعدادات المتصفح.", permLocHintOff: "لترى ما القريب منك والمسافة لكل نشاط.", messagesTitle: "الرسائل", messagesEmpty: "لا توجد رسائل بعد",
+      notifNew: n => (n === 1 ? "إشعار جديد واحد" : `${n} إشعارات جديدة`), notifLocTitle: "ما القريب منك؟", notifLocBody: "تفعيل الموقع يعرض المسافة لكل نشاط ويحدد مكانك على الخريطة.", notifPrivacy: "يبقى موقعك على جهازك ولا نحفظه.",
+      locNoticeTitle: "الموقع متوقف", locNoticeBody: "فعّله لترى ما القريب منك والمسافة لكل نشاط.", locNoticeBodyDenied: "يمكنك تفعيله من إعدادات المتصفح.", locNoticeAct: "تفعيل",
       locDenied: "الموقع محظور في المتصفح. يمكنك تفعيله من إعدادات الموقع ثم المحاولة مجددًا.",
       locUnavailable: "تعذّر تحديد موقعك. يمكنك المحاولة مرة أخرى.", locRetry: "إعادة المحاولة", locMe: "موقعي",
       locNeededForRadius: "لتصفية النتائج حسب المسافة، يلزم تفعيل الموقع.",
@@ -7459,6 +8245,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       mapSearchFail: "The search failed. You can try again.", mapSearchHint: "Type a place name or an address.", mapSearchAddress: "Search address", mapKm: n => `${n} km`, mapRadiusLabel: "Distance from me", mapTypeLabel: "Type",
       locPromptText: "Show what's near you? Your location stays on your device and isn't saved.",
       locAllow: "Turn on location", locLater: "Not now", locAsking: "Finding your location…",
+      notifTitle: "Notifications", notifEmpty: "No new notifications", notifEmptySub: "Important updates for you will show up here.", notifAllRead: "All caught up",
+      notifSection: "Notifications", permsTitle: "Permissions", permLocation: "Location", permOn: "On", permOff: "Off", permBlocked: "Blocked", permUnavailable: "Unavailable", permAsking: "Finding…", permAllow: "Allow", permLocHintOn: "Distances and the map follow where you are. You can turn it off in your browser settings.", permLocHintOff: "To see what's near you and how far each activity is.", messagesTitle: "Messages", messagesEmpty: "No messages yet",
+      notifNew: n => (n === 1 ? "1 new notification" : `${n} new notifications`), notifLocTitle: "What's near you?", notifLocBody: "Turning on location shows the distance to every activity and puts you on the map.", notifPrivacy: "Your location stays on your device and is never saved.",
+      locNoticeTitle: "Location is off", locNoticeBody: "Turn it on to see what's near you and how far each activity is.", locNoticeBodyDenied: "You can allow it in your browser settings.", locNoticeAct: "Turn on",
       locDenied: "Location is blocked in your browser. You can allow it in the site settings and try again.",
       locUnavailable: "Couldn't get your location. You can try again.", locRetry: "Try again", locMe: "My location",
       locNeededForRadius: "Turn on location to filter by distance.",
@@ -7626,6 +8416,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       mapSearchFail: "Поиск не удался. Можно попробовать ещё раз.", mapSearchHint: "Введите название места или адрес.", mapSearchAddress: "Найти адрес", mapKm: n => `${n} км`, mapRadiusLabel: "Расстояние от меня", mapTypeLabel: "Тип занятия",
       locPromptText: "Показать, что рядом с вами? Местоположение остаётся на вашем устройстве и не сохраняется.",
       locAllow: "Включить геолокацию", locLater: "Не сейчас", locAsking: "Определяем ваше местоположение…",
+      notifTitle: "Уведомления", notifEmpty: "Новых уведомлений нет", notifEmptySub: "Здесь появятся важные для вас новости.", notifAllRead: "Всё прочитано",
+      notifSection: "Уведомления", permsTitle: "Разрешения", permLocation: "Геолокация", permOn: "Вкл.", permOff: "Выкл.", permBlocked: "Заблокирована", permUnavailable: "Недоступна", permAsking: "Ищем…", permAllow: "Разрешить", permLocHintOn: "Расстояния и карта по вашему местоположению. Отключить можно в настройках браузера.", permLocHintOff: "Чтобы видеть, что рядом и как далеко каждое занятие.", messagesTitle: "Сообщения", messagesEmpty: "Сообщений пока нет",
+      notifNew: n => (n === 1 ? "1 новое уведомление" : `Новых уведомлений: ${n}`), notifLocTitle: "Что рядом с вами?", notifLocBody: "Геолокация покажет расстояние до каждого занятия и отметит вас на карте.", notifPrivacy: "Местоположение остаётся на устройстве и не сохраняется.",
+      locNoticeTitle: "Геолокация выключена", locNoticeBody: "Включите её, чтобы видеть, что рядом и как далеко каждое занятие.", locNoticeBodyDenied: "Её можно разрешить в настройках браузера.", locNoticeAct: "Включить",
       locDenied: "Геолокация заблокирована в браузере. Её можно разрешить в настройках сайта и повторить.",
       locUnavailable: "Не удалось определить местоположение. Можно попробовать ещё раз.", locRetry: "Повторить", locMe: "Моё местоположение",
       locNeededForRadius: "Чтобы фильтровать по расстоянию, нужно включить геолокацию.",
@@ -7778,6 +8572,276 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   const AGE_VALUES = ["12", "13", "14", "15", "16", "17", "18"];
 
   let currentLang = localStorage.getItem("mb_lang") || "he";
+  // ---- Strings for the search sheet and the first-run journey. Merged into
+  // STRINGS right after it is defined (L() has no fallback, so every key exists in all four). ----
+  const MORE_STRINGS = {
+    he: {
+      searchPillTitle: "חיפוש פעילויות", searchPillSub: "מה · איפה · מתי · כמה",
+      sxLabel_what: "מה", sxLabel_where: "איפה", sxLabel_when: "מתי", sxLabel_price: "מחיר",
+      sxWhatQ: "מה מחפשים?", sxWhatPh: "חוג, ארגון או נושא", sxWhereQ: "איפה?", sxWhenQ: "מתי?", sxPriceQ: "כמה זה עולה?",
+      sxAnyWhat: "הכול", sxAnyWhere: "בכל העיר", sxAnyWhen: "הוספת תאריכים", sxAnyPrice: "כל מחיר",
+      sxNearby: "קרוב אליי", sxNearbySub: "מה יש מסביבי עכשיו",
+      sxToday: "היום", sxTomorrow: "מחר", sxWeekend: "סוף השבוע", sxDaysTitle: "ימים בשבוע", sxRange: "טווח תאריכים",
+      sxDaysShort: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
+      sxDaysLong: ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"],
+      sxMonths: ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"],
+      sxPrevMonth: "החודש הקודם", sxNextMonth: "החודש הבא",
+      sxCount: n => n === 1 ? "פעילות אחת" : `${n} פעילויות`,
+      sxUpTo: n => `עד ₪${n}`, sxFree: "חינם", sxFreeOnly: "פעילויות חינמיות בלבד",
+      sxPriceMin: "מחיר מינימום", sxPriceMax: "מחיר מקסימום",
+      sxPriceNote: "המחיר כפי שמופיע בפעילות: לחודש, לכניסה או למחזור. פעילות בלי מחיר מוצג לא תופיע כשמסננים לפי מחיר.",
+      sxSearch: "חיפוש", sxClearAll: "ניקוי הכול",
+      sxQuickType: "סוג", sxQuickDays: "ימים", sxQuickPrice: "מחיר", sxQuickFree: "חינם",
+
+      welcomeClose: "סגירה והמשך כאורח",
+      vpTitle: "כל מה שקורה לנוער בירושלים, במקום אחד",
+      vp: [
+        ["heart", "שומרים מה שמעניין", "רשימת מועדפים אישית לחוגים ולאירועים."],
+        ["compass", "המלצות בשבילך", "לפי תחומי העניין והמיקום שלך."],
+        ["users", "ביחד עם חברים", "רואים מה חברים שמרו, ומצטרפים יחד."],
+        ["bell", "בלי לפספס", "עדכונים על מועדים והזמנות בזמן אמת."]
+      ],
+      guestSettingsLabel: "הגדרות",
+
+      gateTitle: "צריך להתחבר",
+      gateSave: "כדי לשמור פעילות למועדפים יש להתחבר לחשבון.",
+      gateFavorites: "כדי לראות את המועדפים שלך יש להתחבר לחשבון.",
+      gateSocial: "כדי למצוא חברים ולהצטרף לחבורות יש להתחבר לחשבון.",
+      gateProfile: "כדי לראות ולערוך את הפרופיל יש להתחבר לחשבון.",
+      gateFollow: "כדי לעקוב אחרי אנשים יש להתחבר לחשבון.",
+      gateReview: "כדי לכתוב ביקורת יש להתחבר לחשבון.",
+      gateInvite: "כדי להצטרף להזמנה יש להתחבר לחשבון.",
+      gateCta: "הרשמה / התחברות מהירה", gateLater: "אולי מאוחר יותר",
+
+      permLocTitle: "מה קורה לידך?",
+      permLocBody: "המיקום עוזר להראות פעילויות קרובות ומרחק לכל אחת. הוא נשאר במכשיר ולא נשמר.",
+      permLocAllow: "הפעלת מיקום", permLater: "לא עכשיו",
+      permNotifTitle: "בלי לפספס כלום",
+      permNotifBody: "עדכונים על מועדי פעילויות, הזמנות מחברים והודעות מהחבורה.",
+      permNotifAllow: "הפעלת התראות",
+      permNotifications: "התראות",
+      permNotifHintOff: "עדכונים על מועדים, הזמנות והודעות.",
+      permNotifHintOn: "ההתראות מופעלות. אפשר לבטל בהגדרות הדפדפן.",
+      permNotifHintBlocked: "ההתראות חסומות בדפדפן. אפשר להפעיל אותן בהגדרות האתר.",
+      nudgeNotifTitle: "להפעיל התראות?", nudgeNotifBody: "כך נעדכן על מועדים והזמנות מחברים.", nudgeNotifAct: "הפעלה",
+
+      friendsTitle: "חברים כבר כאן",
+      friendsBody: "אנשים עם תחומי עניין דומים לשלך. אפשר לעקוב בלחיצה, ולהזמין חברים שעוד לא הצטרפו.",
+      friendsEmpty: "אין עדיין הצעות. אפשר להזמין חברים בקישור.",
+      friendsInvite: "הזמנת חברים",
+      friendsContactsNote: "סנכרון אנשי קשר עוד לא זמין. בינתיים אפשר לשלוח קישור או קוד QR.",
+      friendsDone: "המשך", friendsFollowing: "במעקב",
+
+      shareTitle: "שיתוף", shareWhatsapp: "וואטסאפ", shareSms: "הודעה", shareCopy: "העתקת קישור", shareCopied: "הקישור הועתק", shareMore: "עוד…",
+      shareQrTitle: "קוד QR", shareQrNote: "סריקה במכשיר אחר פותחת את הקישור.", shareBtn: "שיתוף",
+      shareActivityText: title => `תראו את הפעילות הזאת במה בי״ם: ${title}`,
+      shareInviteText: "מצטרפים אליי למה בי״ם? כל מה שקורה לנוער בירושלים.",
+      shareProfileText: name => `${name} במה בי״ם`,
+      inviteFrom: name => `${name} מזמין אותך למה בי״ם`,
+      inviteBody: "אפשר לעקוב ולראות יחד פעילויות שמורות.",
+      inviteAccept: "מעקב", inviteSkip: "לא עכשיו", linkNotFound: "הקישור לא נמצא."
+    },
+    ar: {
+      searchPillTitle: "ابحث عن أنشطة", searchPillSub: "ماذا · أين · متى · كم",
+      sxLabel_what: "ماذا", sxLabel_where: "أين", sxLabel_when: "متى", sxLabel_price: "السعر",
+      sxWhatQ: "عمّ تبحث؟", sxWhatPh: "نادٍ أو جهة أو موضوع", sxWhereQ: "أين؟", sxWhenQ: "متى؟", sxPriceQ: "كم السعر؟",
+      sxAnyWhat: "الكل", sxAnyWhere: "في كل المدينة", sxAnyWhen: "إضافة تواريخ", sxAnyPrice: "أي سعر",
+      sxNearby: "بالقرب مني", sxNearbySub: "ما حولي الآن",
+      sxToday: "اليوم", sxTomorrow: "غدًا", sxWeekend: "نهاية الأسبوع", sxDaysTitle: "أيام الأسبوع", sxRange: "نطاق التواريخ",
+      sxDaysShort: ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"],
+      sxDaysLong: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+      sxMonths: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+      sxPrevMonth: "الشهر السابق", sxNextMonth: "الشهر التالي",
+      sxCount: n => n === 1 ? "نشاط واحد" : `${n} أنشطة`,
+      sxUpTo: n => `حتى ₪${n}`, sxFree: "مجاني", sxFreeOnly: "الأنشطة المجانية فقط",
+      sxPriceMin: "أقل سعر", sxPriceMax: "أعلى سعر",
+      sxPriceNote: "السعر كما يظهر في النشاط: شهريًا أو للدخول أو للدورة. النشاط بدون سعر معروض لا يظهر عند التصفية حسب السعر.",
+      sxSearch: "بحث", sxClearAll: "مسح الكل",
+      sxQuickType: "النوع", sxQuickDays: "الأيام", sxQuickPrice: "السعر", sxQuickFree: "مجاني",
+
+      welcomeClose: "إغلاق والمتابعة كضيف",
+      vpTitle: "كل ما يحدث للشباب في القدس، في مكان واحد",
+      vp: [
+        ["heart", "احفظ ما يهمك", "قائمة مفضلة شخصية للأندية والفعاليات."],
+        ["compass", "اقتراحات لك", "حسب اهتماماتك وموقعك."],
+        ["users", "مع الأصدقاء", "اطّلع على ما حفظه أصدقاؤك وانضموا معًا."],
+        ["bell", "لا يفوتك شيء", "تحديثات عن المواعيد والدعوات فورًا."]
+      ],
+      guestSettingsLabel: "الإعدادات",
+
+      gateTitle: "يلزم تسجيل الدخول",
+      gateSave: "لحفظ نشاط في المفضلة يجب تسجيل الدخول إلى حسابك.",
+      gateFavorites: "لرؤية مفضلتك يجب تسجيل الدخول إلى حسابك.",
+      gateSocial: "للعثور على أصدقاء والانضمام إلى المجموعات يجب تسجيل الدخول.",
+      gateProfile: "لرؤية ملفك الشخصي وتعديله يجب تسجيل الدخول.",
+      gateFollow: "لمتابعة الأشخاص يجب تسجيل الدخول.",
+      gateReview: "لكتابة تقييم يجب تسجيل الدخول.",
+      gateInvite: "للانضمام إلى الدعوة يجب تسجيل الدخول.",
+      gateCta: "تسجيل / دخول سريع", gateLater: "ربما لاحقًا",
+
+      permLocTitle: "ماذا يحدث بالقرب منك؟",
+      permLocBody: "الموقع يساعد على عرض الأنشطة القريبة والمسافة لكل نشاط. يبقى على جهازك ولا يُحفظ.",
+      permLocAllow: "تفعيل الموقع", permLater: "ليس الآن",
+      permNotifTitle: "لا يفوتك شيء",
+      permNotifBody: "تحديثات عن مواعيد الأنشطة ودعوات الأصدقاء ورسائل المجموعة.",
+      permNotifAllow: "تفعيل الإشعارات",
+      permNotifications: "الإشعارات",
+      permNotifHintOff: "تحديثات عن المواعيد والدعوات والرسائل.",
+      permNotifHintOn: "الإشعارات مفعّلة. يمكنك إيقافها من إعدادات المتصفح.",
+      permNotifHintBlocked: "الإشعارات محظورة في المتصفح. يمكنك تفعيلها من إعدادات الموقع.",
+      nudgeNotifTitle: "تفعيل الإشعارات؟", nudgeNotifBody: "لنخبرك بالمواعيد ودعوات الأصدقاء.", nudgeNotifAct: "تفعيل",
+
+      friendsTitle: "أصدقاء هنا بالفعل",
+      friendsBody: "أشخاص باهتمامات مشابهة لك. يمكنك متابعتهم بضغطة، ودعوة الأصدقاء الذين لم ينضموا بعد.",
+      friendsEmpty: "لا توجد اقتراحات بعد. يمكنك دعوة الأصدقاء برابط.",
+      friendsInvite: "دعوة الأصدقاء",
+      friendsContactsNote: "مزامنة جهات الاتصال غير متاحة بعد. يمكنك الآن إرسال رابط أو رمز QR.",
+      friendsDone: "متابعة", friendsFollowing: "تتابعه",
+
+      shareTitle: "مشاركة", shareWhatsapp: "واتساب", shareSms: "رسالة", shareCopy: "نسخ الرابط", shareCopied: "تم نسخ الرابط", shareMore: "المزيد…",
+      shareQrTitle: "رمز QR", shareQrNote: "مسحه بجهاز آخر يفتح الرابط.", shareBtn: "مشاركة",
+      shareActivityText: title => `شاهد هذا النشاط في «ما بيعيم»: ${title}`,
+      shareInviteText: "انضم إليّ في «ما بيعيم»؟ كل ما يحدث للشباب في القدس.",
+      shareProfileText: name => `${name} في «ما بيعيم»`,
+      inviteFrom: name => `${name} يدعوك إلى «ما بيعيم»`,
+      inviteBody: "يمكنك المتابعة ومشاهدة الأنشطة المحفوظة معًا.",
+      inviteAccept: "متابعة", inviteSkip: "ليس الآن", linkNotFound: "الرابط غير موجود."
+    },
+    en: {
+      searchPillTitle: "Search activities", searchPillSub: "What · Where · When · How much",
+      sxLabel_what: "What", sxLabel_where: "Where", sxLabel_when: "When", sxLabel_price: "Price",
+      sxWhatQ: "What are you looking for?", sxWhatPh: "Club, organizer or topic", sxWhereQ: "Where?", sxWhenQ: "When?", sxPriceQ: "How much?",
+      sxAnyWhat: "Anything", sxAnyWhere: "Anywhere in the city", sxAnyWhen: "Add dates", sxAnyPrice: "Any price",
+      sxNearby: "Nearby", sxNearbySub: "Find what's around you",
+      sxToday: "Today", sxTomorrow: "Tomorrow", sxWeekend: "This weekend", sxDaysTitle: "Days of the week", sxRange: "Date range",
+      sxDaysShort: ["S", "M", "T", "W", "T", "F", "S"],
+      sxDaysLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      sxMonths: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      sxPrevMonth: "Previous month", sxNextMonth: "Next month",
+      sxCount: n => n === 1 ? "1 activity" : `${n} activities`,
+      sxUpTo: n => `Up to ₪${n}`, sxFree: "Free", sxFreeOnly: "Free activities only",
+      sxPriceMin: "Minimum price", sxPriceMax: "Maximum price",
+      sxPriceNote: "The price as listed on the activity: per month, per entry or per course. Activities with no listed price are left out when you filter by price.",
+      sxSearch: "Search", sxClearAll: "Clear all",
+      sxQuickType: "Type", sxQuickDays: "Days", sxQuickPrice: "Price", sxQuickFree: "Free",
+
+      welcomeClose: "Close and continue as a guest",
+      vpTitle: "Everything happening for teens in Jerusalem, in one place",
+      vp: [
+        ["heart", "Save what interests you", "A personal favorites list for clubs and events."],
+        ["compass", "Picks for you", "Based on your interests and location."],
+        ["users", "Together with friends", "See what friends saved and join together."],
+        ["bell", "Never miss out", "Updates on times and invitations, as they happen."]
+      ],
+      guestSettingsLabel: "Settings",
+
+      gateTitle: "Sign in needed",
+      gateSave: "To save an activity to your favorites, sign in to your account.",
+      gateFavorites: "To see your favorites, sign in to your account.",
+      gateSocial: "To find friends and join groups, sign in to your account.",
+      gateProfile: "To see and edit your profile, sign in to your account.",
+      gateFollow: "To follow people, sign in to your account.",
+      gateReview: "To write a review, sign in to your account.",
+      gateInvite: "To accept this invitation, sign in to your account.",
+      gateCta: "Sign up / quick sign in", gateLater: "Maybe later",
+
+      permLocTitle: "What's happening near you?",
+      permLocBody: "Location lets us show activities close by and how far each one is. It stays on your device and isn't saved.",
+      permLocAllow: "Turn on location", permLater: "Not now",
+      permNotifTitle: "Never miss a thing",
+      permNotifBody: "Updates on activity times, invitations from friends and group messages.",
+      permNotifAllow: "Turn on notifications",
+      permNotifications: "Notifications",
+      permNotifHintOff: "Updates on times, invitations and messages.",
+      permNotifHintOn: "Notifications are on. You can turn them off in your browser settings.",
+      permNotifHintBlocked: "Notifications are blocked in the browser. You can allow them in site settings.",
+      nudgeNotifTitle: "Turn on notifications?", nudgeNotifBody: "So we can tell you about times and invitations from friends.", nudgeNotifAct: "Turn on",
+
+      friendsTitle: "Friends are already here",
+      friendsBody: "People with interests like yours. Follow with one tap, and invite friends who haven't joined yet.",
+      friendsEmpty: "No suggestions yet. You can invite friends with a link.",
+      friendsInvite: "Invite friends",
+      friendsContactsNote: "Contact sync isn't available yet. For now you can send a link or a QR code.",
+      friendsDone: "Continue", friendsFollowing: "Following",
+
+      shareTitle: "Share", shareWhatsapp: "WhatsApp", shareSms: "Message", shareCopy: "Copy link", shareCopied: "Link copied", shareMore: "More…",
+      shareQrTitle: "QR code", shareQrNote: "Scanning it on another device opens the link.", shareBtn: "Share",
+      shareActivityText: title => `Check out this activity on Mah Ba'im: ${title}`,
+      shareInviteText: "Join me on Mah Ba'im? Everything happening for teens in Jerusalem.",
+      shareProfileText: name => `${name} on Mah Ba'im`,
+      inviteFrom: name => `${name} invites you to Mah Ba'im`,
+      inviteBody: "You can follow and see saved activities together.",
+      inviteAccept: "Follow", inviteSkip: "Not now", linkNotFound: "The link wasn't found."
+    },
+    ru: {
+      searchPillTitle: "Поиск занятий", searchPillSub: "Что · Где · Когда · Сколько",
+      sxLabel_what: "Что", sxLabel_where: "Где", sxLabel_when: "Когда", sxLabel_price: "Цена",
+      sxWhatQ: "Что ищем?", sxWhatPh: "Кружок, организатор или тема", sxWhereQ: "Где?", sxWhenQ: "Когда?", sxPriceQ: "Сколько стоит?",
+      sxAnyWhat: "Всё", sxAnyWhere: "По всему городу", sxAnyWhen: "Добавить даты", sxAnyPrice: "Любая цена",
+      sxNearby: "Рядом", sxNearbySub: "Что вокруг вас",
+      sxToday: "Сегодня", sxTomorrow: "Завтра", sxWeekend: "Выходные", sxDaysTitle: "Дни недели", sxRange: "Диапазон дат",
+      sxDaysShort: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+      sxDaysLong: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+      sxMonths: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+      sxPrevMonth: "Предыдущий месяц", sxNextMonth: "Следующий месяц",
+      sxCount: n => `Занятий: ${n}`,
+      sxUpTo: n => `До ₪${n}`, sxFree: "Бесплатно", sxFreeOnly: "Только бесплатные занятия",
+      sxPriceMin: "Минимальная цена", sxPriceMax: "Максимальная цена",
+      sxPriceNote: "Цена так, как указана в занятии: в месяц, за вход или за курс. Занятия без указанной цены не показываются при фильтре по цене.",
+      sxSearch: "Поиск", sxClearAll: "Сбросить всё",
+      sxQuickType: "Тип", sxQuickDays: "Дни", sxQuickPrice: "Цена", sxQuickFree: "Бесплатно",
+
+      welcomeClose: "Закрыть и продолжить как гость",
+      vpTitle: "Всё, что происходит для подростков в Иерусалиме, в одном месте",
+      vp: [
+        ["heart", "Сохраняйте интересное", "Личный список избранного для кружков и событий."],
+        ["compass", "Подборка для вас", "По вашим интересам и местоположению."],
+        ["users", "Вместе с друзьями", "Смотрите, что сохранили друзья, и идите вместе."],
+        ["bell", "Ничего не пропустите", "Уведомления о времени и приглашениях сразу."]
+      ],
+      guestSettingsLabel: "Настройки",
+
+      gateTitle: "Нужно войти",
+      gateSave: "Чтобы сохранить занятие в избранное, войдите в аккаунт.",
+      gateFavorites: "Чтобы увидеть избранное, войдите в аккаунт.",
+      gateSocial: "Чтобы найти друзей и вступить в группы, войдите в аккаунт.",
+      gateProfile: "Чтобы увидеть и изменить профиль, войдите в аккаунт.",
+      gateFollow: "Чтобы подписываться на людей, войдите в аккаунт.",
+      gateReview: "Чтобы написать отзыв, войдите в аккаунт.",
+      gateInvite: "Чтобы принять приглашение, войдите в аккаунт.",
+      gateCta: "Регистрация / быстрый вход", gateLater: "Может быть, позже",
+
+      permLocTitle: "Что происходит рядом?",
+      permLocBody: "Геолокация помогает показать ближайшие занятия и расстояние до каждого. Она остаётся на устройстве и не сохраняется.",
+      permLocAllow: "Включить геолокацию", permLater: "Не сейчас",
+      permNotifTitle: "Ничего не пропустите",
+      permNotifBody: "Уведомления о времени занятий, приглашениях от друзей и сообщениях группы.",
+      permNotifAllow: "Включить уведомления",
+      permNotifications: "Уведомления",
+      permNotifHintOff: "О времени, приглашениях и сообщениях.",
+      permNotifHintOn: "Уведомления включены. Отключить можно в настройках браузера.",
+      permNotifHintBlocked: "Уведомления заблокированы в браузере. Разрешить можно в настройках сайта.",
+      nudgeNotifTitle: "Включить уведомления?", nudgeNotifBody: "Чтобы сообщать о времени и приглашениях от друзей.", nudgeNotifAct: "Включить",
+
+      friendsTitle: "Друзья уже здесь",
+      friendsBody: "Люди с похожими интересами. Подписка в одно касание, а ещё можно пригласить друзей, которых здесь пока нет.",
+      friendsEmpty: "Пока нет предложений. Можно пригласить друзей по ссылке.",
+      friendsInvite: "Пригласить друзей",
+      friendsContactsNote: "Синхронизация контактов пока недоступна. Пока можно отправить ссылку или QR-код.",
+      friendsDone: "Продолжить", friendsFollowing: "Вы подписаны",
+
+      shareTitle: "Поделиться", shareWhatsapp: "WhatsApp", shareSms: "Сообщение", shareCopy: "Скопировать ссылку", shareCopied: "Ссылка скопирована", shareMore: "Ещё…",
+      shareQrTitle: "QR-код", shareQrNote: "Если отсканировать его на другом устройстве, откроется ссылка.", shareBtn: "Поделиться",
+      shareActivityText: title => `Смотрите это занятие в «Ма Баим»: ${title}`,
+      shareInviteText: "Присоединяйся ко мне в «Ма Баим»? Всё, что происходит для подростков в Иерусалиме.",
+      shareProfileText: name => `${name} в «Ма Баим»`,
+      inviteFrom: name => `${name} приглашает вас в «Ма Баим»`,
+      inviteBody: "Можно подписаться и смотреть сохранённые занятия вместе.",
+      inviteAccept: "Подписаться", inviteSkip: "Не сейчас", linkNotFound: "Ссылка не найдена."
+    }
+  };
+  for (const lang of Object.keys(MORE_STRINGS)) Object.assign(STRINGS[lang], MORE_STRINGS[lang]);
+
   function L() { return STRINGS[currentLang]; }
 
   function applyDocLang() {
@@ -7799,12 +8863,13 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     document.getElementById("authUsernameLabel").textContent = t.usernameLabel;
     document.getElementById("authPasswordLabel").textContent = t.passwordLabel;
     document.getElementById("guestBtn").textContent = t.guestBtn;
+    { const x = document.getElementById("welcomeCloseBtn"); x.innerHTML = icon("x"); x.setAttribute("aria-label", t.welcomeClose); }
+    renderValueCarousel();
     document.getElementById("navHomeLabel").textContent = t.homeTab;
     document.getElementById("navFavoritesLabel").textContent = t.favoritesBtn;
     document.getElementById("navSocialLabel").textContent = t.socialTab;
     document.getElementById("navProfileLabel").textContent = t.profileBtn;
     document.getElementById("navSettingsLabel").textContent = t.settingsBtn;
-    document.getElementById("searchInput").placeholder = t.searchPlaceholder;
     document.getElementById("archiveBack").textContent = LANG_DIR[currentLang] === "rtl" ? "› " + t.homeTab : "‹ " + t.homeTab;
     document.getElementById("favoritesTitleText").textContent = t.favoritesTitle;
     document.getElementById("favSearchInput").placeholder = t.searchPlaceholder;
@@ -8044,17 +9109,18 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     appRootEl.hidden = false;
     const guest = isGuestMode();
     bottomNavEl.hidden = false;
-    navFavoritesEl.hidden = guest;
-    navSocialEl.hidden = guest;
-    navProfileEl.hidden = guest;
-    // Settings moved off the bottom nav for logged-in users — it's reached via the
-    // gear icon on the Profile screen instead. Guests have no Profile screen, so
-    // they keep Settings as their own tab (their only way to reach it).
-    navSettingsEl.hidden = !guest;
+    // Every tab stays visible to guests too, so the whole product shows; the
+    // ones that need an account open the soft gate. Settings is no tab for anyone:
+    // the cog on Profile, or on Home for a guest.
+    navFavoritesEl.hidden = false;
+    navSocialEl.hidden = false;
+    navProfileEl.hidden = false;
+    navSettingsEl.hidden = true;
     document.body.classList.add("has-bottom-nav");
     setActiveTab("home");
     if (!appStarted) { appStarted = true; initAppUI(); }
     else renderHome();
+    if (pendingLink) setTimeout(() => handlePendingLink(), 350);
   }
 
   function showAuth() {
@@ -8079,9 +9145,9 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   }
 
   navHomeEl.addEventListener("click", () => showApp(userProfile?.username || null));
-  navFavoritesEl.addEventListener("click", showFavorites);
-  navSocialEl.addEventListener("click", showSocial);
-  navProfileEl.addEventListener("click", showProfile);
+  navFavoritesEl.addEventListener("click", () => { if (requireAccount("favorites")) showFavorites(); });
+  navSocialEl.addEventListener("click", () => { if (requireAccount("social")) showSocial(); });
+  navProfileEl.addEventListener("click", () => { if (requireAccount("profile")) showProfile(); });
   navSettingsEl.addEventListener("click", showSettings);
 
   // Registered users (login or signup) answer the onboarding questionnaire
@@ -9027,7 +10093,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     bottomNavEl.hidden = false;
     // Signed in, Settings belongs to the profile (it opens from the profile's
     // cog), so the profile tab stays marked. A guest has Settings as a tab.
-    setActiveTab(currentUserId ? "profile" : "settings");
+    setActiveTab("profile");
     renderSettings();
   }
 
@@ -9093,6 +10159,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
             </div>
           </div>
         </div>
+      </section>
+
+      <section class="settings-group">
+        <p class="label settings-group-label">${t.permsTitle}</p>
+        <div class="settings-card">${permRowHtml(true)}${notifPermRowHtml(true)}</div>
       </section>
 
       <button type="button" class="danger-btn" id="sSignOut">${loggedIn ? t.signOut : t.guestExitBtn}</button>
@@ -9224,6 +10295,26 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           </div>
         </div>`;
       foot = nav(t.finishBtn);
+    } else if (s === 4 || s === 6) {
+      const loc = s === 4;
+      main = `
+        <div class="qz-hero">
+          <span class="perm-hero-ic">${icon(loc ? "pin" : "bell")}</span>
+          <h2 class="display display-lg qz-hello">${loc ? t.permLocTitle : t.permNotifTitle}</h2>
+          <p class="qz-lede">${loc ? t.permLocBody : t.permNotifBody}</p>
+        </div>`;
+      foot = `<button type="button" class="plate-btn" id="qPermAllow">${loc ? t.permLocAllow : t.permNotifAllow}</button>
+        <button type="button" class="quiz-skip" id="qPermLater">${t.permLater}</button>`;
+    } else if (s === 7) {
+      main = `
+        <h1 class="quiz-title">${t.friendsTitle}</h1>
+        <p class="quiz-subtitle">${t.friendsBody}</p>
+        <div class="quiz-body">
+          <div class="user-list" id="qFriends"><p class="rail-empty">…</p></div>
+          <button type="button" class="outline-btn" id="qInvite">${t.friendsInvite}</button>
+          <p class="qz-note">${t.friendsContactsNote}</p>
+        </div>`;
+      foot = `<button type="button" class="plate-btn" id="qFriendsDone">${t.friendsDone}</button>`;
     } else if (s === 5) {
       main = `
         <div class="qz-hero">
@@ -9234,10 +10325,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       foot = `<button type="button" class="plate-btn" id="qEnter">${t.enterAppBtn}</button>`;
     }
 
-    quizContentEl.classList.toggle("is-hero", s === 0 || s === 5);
+    quizContentEl.classList.toggle("is-hero", s === 0 || s === 4 || s === 5 || s === 6);
     quizContentEl.innerHTML = `
       <div class="qz-main">${main}</div>
-      <div class="qz-scene" aria-hidden="true">${isleArtSvg(QUIZ_ISLES[s])}</div>
+      <div class="qz-scene" aria-hidden="true">${isleArtSvg(QUIZ_ISLES[s] || QUIZ_ISLES[s % 6])}</div>
       <div class="qz-foot">${foot}</div>`;
     wireQuizStep();
   }
@@ -9292,6 +10383,16 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       addInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTopic(); } });
       addBtn.addEventListener("click", addTopic);
       if (nextBtn) nextBtn.addEventListener("click", finishQuiz);
+    } else if (s === 4) {
+      document.getElementById("qPermAllow").addEventListener("click", () => { requestLocation(); quizAdvance(6); });
+      document.getElementById("qPermLater").addEventListener("click", () => quizAdvance(6));
+    } else if (s === 6) {
+      document.getElementById("qPermAllow").addEventListener("click", async () => { await askNotifications(); quizAdvance(7); });
+      document.getElementById("qPermLater").addEventListener("click", () => quizAdvance(7));
+    } else if (s === 7) {
+      loadQuizFriends();
+      document.getElementById("qInvite").addEventListener("click", openInviteShare);
+      document.getElementById("qFriendsDone").addEventListener("click", () => quizAdvance(5));
     } else if (s === 0) {
       if (nextBtn) nextBtn.addEventListener("click", () => { quiz.step = 1; renderQuiz(); });
     }
@@ -9319,11 +10420,283 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     checkAchievements();
   }
 
-  async function finishQuiz() {
-    await saveQuizProgress();
-    quiz.step = 5;
+  // After the topics: location, notifications, friends, then the closing screen.
+  // A step is skipped when it has nothing left to ask.
+  function quizAdvance(step) {
+    quiz.step = step;
+    for (;;) {
+      if (quiz.step === 4 && (locStatus === "granted" || !navigator.geolocation)) quiz.step = 6;
+      else if (quiz.step === 6 && !(notifSupported() && Notification.permission === "default")) quiz.step = 7;
+      else break;
+    }
     renderQuiz();
   }
+
+  async function finishQuiz() {
+    await saveQuizProgress();
+    quizAdvance(4);
+  }
+  // =====================================================================
+  // First-run journey: value carousel and the X to guest mode, the soft gate
+  // for everything that needs an account, the permission steps, friends, and
+  // sharing by link and QR.
+  // =====================================================================
+
+  // ---- Value carousel on the welcome screen ----
+  let vpTimer = null;
+  function renderValueCarousel() {
+    const box = document.getElementById("vpBox");
+    if (!box) return;
+    const t = L();
+    box.innerHTML = `
+      <div class="vp-track" id="vpTrack">${t.vp.map(([ic, title, body]) => `
+        <div class="vp-slide"><span class="vp-ic">${icon(ic)}</span><span class="vp-text"><b>${title}</b><small>${body}</small></span></div>`).join("")}</div>
+      <div class="vp-dots" id="vpDots">${t.vp.map((_, i) => `<button type="button" data-vp="${i}" aria-label="${i + 1} / ${t.vp.length}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("")}</div>`;
+    const track = document.getElementById("vpTrack");
+    const rtl = LANG_DIR[currentLang] === "rtl";
+    const goTo = (i, smooth) => track.scrollTo({ left: (rtl ? -1 : 1) * i * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
+    const current = () => Math.round(Math.abs(track.scrollLeft) / Math.max(1, track.clientWidth));
+    track.addEventListener("scroll", () => {
+      const i = current();
+      document.querySelectorAll("#vpDots button").forEach((b, k) => b.toggleAttribute("aria-current", k === i));
+    }, { passive: true });
+    document.getElementById("vpDots").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-vp]");
+      if (b) { goTo(Number(b.dataset.vp), true); clearInterval(vpTimer); }
+    });
+    clearInterval(vpTimer);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      vpTimer = setInterval(() => {
+        if (welcomeScreenEl.hidden) return;
+        goTo((current() + 1) % t.vp.length, true);
+      }, 4500);
+    }
+  }
+  // The X: close the sheet and browse as a guest, exactly like the text link.
+  document.getElementById("welcomeCloseBtn").addEventListener("click", () => guestBtnEl.click());
+
+  // ---- Soft gate: what needs an account says so, and lets go ----
+  const gateSheetEl = document.getElementById("gateSheet");
+  const gateCardEl = document.getElementById("gateCard");
+  const signedIn = () => !!currentUserId && !isGuestMode();
+  function requireAccount(reason) {
+    if (signedIn()) return true;
+    openGate(reason);
+    return false;
+  }
+  function openGate(reason) {
+    const t = L();
+    const body = { save: t.gateSave, favorites: t.gateFavorites, social: t.gateSocial, profile: t.gateProfile, follow: t.gateFollow, review: t.gateReview, invite: t.gateInvite }[reason] || t.gateSave;
+    gateCardEl.innerHTML = `
+      <span class="mb-sheet-ic">${icon("lock")}</span>
+      <h2 class="display display-md" id="gateTitle">${t.gateTitle}</h2>
+      <p>${body}</p>
+      <button type="button" class="plate-btn" data-gate-go>${t.gateCta}</button>
+      <button type="button" class="text-link mb-sheet-later" data-gate-later>${t.gateLater}</button>`;
+    gateCardEl.setAttribute("aria-labelledby", "gateTitle");
+    gateSheetEl.hidden = false;
+    const go = gateCardEl.querySelector("[data-gate-go]");
+    if (go) go.focus({ preventScroll: true });
+  }
+  function closeGate() { gateSheetEl.hidden = true; }
+  gateSheetEl.addEventListener("click", (e) => {
+    if (e.target === gateSheetEl || e.target.closest("[data-gate-later]")) { closeGate(); return; }
+    if (e.target.closest("[data-gate-go]")) { closeGate(); closeActivityDetail(); showAuth(); showAuthMode("signup"); }
+  });
+  // Anything in a template can ask for the gate with data-gate="<reason>".
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-gate]");
+    if (g) { e.preventDefault(); openGate(g.dataset.gate); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !gateSheetEl.hidden) { closeGate(); e.stopImmediatePropagation(); }
+  }, true);
+
+  // ---- Notifications permission (the browser's own, asked politely) ----
+  async function askNotifications() {
+    if (!notifSupported()) return "unsupported";
+    let r = Notification.permission;
+    try { r = await Notification.requestPermission(); } catch (err) { r = Notification.permission; }
+    updateBell();
+    if (!notifSheetEl.hidden) renderNotifSheet();
+    if (!settingsScreenEl.hidden) renderSettings();
+    return r;
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-notif-allow]")) askNotifications();
+  });
+  // For accounts that never answered: a short, gentle reminder at the moment it
+  // matters (saving something, following someone), at most once a week.
+  function maybeNudgeNotifications() {
+    if (!signedIn() || !notifSupported() || Notification.permission !== "default") return;
+    const last = Number(localStorage.getItem("mb_notif_nudge") || 0);
+    if (Date.now() - last < 7 * 864e5) return;
+    localStorage.setItem("mb_notif_nudge", String(Date.now()));
+    const t = L();
+    showNotice({ tone: "loc", title: t.nudgeNotifTitle, body: t.nudgeNotifBody, badge: noticeIconHtml("bell"), ms: 6000, actionLabel: t.nudgeNotifAct, action: askNotifications });
+  }
+
+  // ---- Links: ?a=<activity id>, ?u=<username>, ?invite=<username> ----
+  const appBaseUrl = () => location.origin + location.pathname;
+  const activityLink = id => `${appBaseUrl()}?a=${encodeURIComponent(id)}`;
+  const inviteLink = name => `${appBaseUrl()}?invite=${encodeURIComponent(name)}`;
+  const profileLink = name => `${appBaseUrl()}?u=${encodeURIComponent(name)}`;
+  const plainText = s => new DOMParser().parseFromString(String(s || ""), "text/html").documentElement.textContent;
+
+  // ---- Share sheet: WhatsApp, SMS, copy, the system sheet, and a QR code ----
+  const shareSheetEl = document.getElementById("shareSheet");
+  const shareCardEl = document.getElementById("shareCard");
+  let shareCurrent = null;
+
+  function qrSvg(url) {
+    try {
+      const qr = window.qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      return qr.createSvgTag({ scalable: true, margin: 0 });
+    } catch (err) { console.warn("qr failed", err); return ""; }
+  }
+
+  function openShare(opts) {
+    shareCurrent = opts;
+    const t = L();
+    const canNative = typeof navigator.share === "function";
+    const qr = qrSvg(opts.url);
+    shareCardEl.innerHTML = `
+      <div class="mb-sheet-head"><h2 class="display display-md" id="shareTitleText">${opts.title || t.shareTitle}</h2>
+        <button type="button" class="filter-close" data-share-close aria-label="${t.mapClose}">${icon("x")}</button></div>
+      <div class="share-grid">
+        <a class="share-opt" data-share="wa" href="https://wa.me/?text=${encodeURIComponent(opts.text + " " + opts.url)}" target="_blank" rel="noopener">${icon("users")}<span>${t.shareWhatsapp}</span></a>
+        <a class="share-opt" data-share="sms" href="sms:?&body=${encodeURIComponent(opts.text + " " + opts.url)}">${icon("clipboard")}<span>${t.shareSms}</span></a>
+        <button type="button" class="share-opt" data-share="copy">${icon("tag")}<span>${t.shareCopy}</span></button>
+        ${canNative ? `<button type="button" class="share-opt" data-share="native">${icon("share")}<span>${t.shareMore}</span></button>` : ""}
+      </div>
+      ${qr ? `<div class="share-qr" role="img" aria-label="${t.shareQrTitle}">${qr}</div><p class="share-qr-note">${t.shareQrNote}</p>` : ""}`;
+    shareCardEl.setAttribute("aria-labelledby", "shareTitleText");
+    shareSheetEl.hidden = false;
+  }
+  function closeShare() { shareSheetEl.hidden = true; shareCurrent = null; }
+  shareSheetEl.addEventListener("click", async (e) => {
+    if (e.target === shareSheetEl || e.target.closest("[data-share-close]")) { closeShare(); return; }
+    const opt = e.target.closest("[data-share]");
+    if (!opt || !shareCurrent) return;
+    const kind = opt.dataset.share;
+    if (kind === "copy") {
+      try { await navigator.clipboard.writeText(shareCurrent.url); toast(L().shareCopied); }
+      catch (err) { window.prompt(L().shareCopy, shareCurrent.url); }
+    } else if (kind === "native") {
+      try { await navigator.share({ title: shareCurrent.title || "מה בי״ם", text: shareCurrent.text, url: shareCurrent.url }); } catch (err) { /* cancelled */ }
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !shareSheetEl.hidden) { closeShare(); e.stopImmediatePropagation(); }
+  }, true);
+
+  detailShareBtnEl.addEventListener("click", () => {
+    const a = activities.find(x => x.id === favDetailOpenId);
+    if (!a) return;
+    openShare({ url: activityLink(a.id), text: L().shareActivityText(plainText(a.title)), title: L().shareTitle });
+  });
+  function openInviteShare() {
+    const name = userProfile?.username || currentUserId;
+    if (!name) { openGate("social"); return; }
+    openShare({ url: inviteLink(name), text: L().shareInviteText, title: L().friendsInvite });
+  }
+
+  // ---- Arriving from a link: kept until the app is up (and signed in, when it has to be) ----
+  let pendingLink = null;
+  (function readLink() {
+    try {
+      const p = new URLSearchParams(location.search);
+      const a = p.get("a"), u = p.get("u"), inv = p.get("invite");
+      if (a) pendingLink = { type: "a", value: a };
+      else if (inv) pendingLink = { type: "invite", value: inv };
+      else if (u) pendingLink = { type: "u", value: u };
+      if (pendingLink) {
+        sessionStorage.setItem("mb_pending_link", JSON.stringify(pendingLink));
+        history.replaceState(null, "", location.pathname);
+      } else {
+        const saved = sessionStorage.getItem("mb_pending_link");
+        if (saved) pendingLink = JSON.parse(saved);
+      }
+    } catch (err) { pendingLink = null; }
+  })();
+
+  async function handlePendingLink(tries = 0) {
+    if (!pendingLink) return;
+    const link = pendingLink;
+    if (link.type === "a") {
+      const a = activities.find(x => x.id === link.value);
+      if (!a) {
+        if (activitiesStatus === "loading" && tries < 10) { setTimeout(() => handlePendingLink(tries + 1), 600); return; }
+        pendingLink = null; sessionStorage.removeItem("mb_pending_link");
+        toast(L().linkNotFound);
+        return;
+      }
+      pendingLink = null; sessionStorage.removeItem("mb_pending_link");
+      openActivityDetail(a.id);
+      return;
+    }
+    if (!signedIn()) {
+      if (link.type === "invite") openGate("invite");
+      return; // kept: it opens right after sign-in
+    }
+    pendingLink = null; sessionStorage.removeItem("mb_pending_link");
+    const { data: u } = await sb.from("users").select("id, username, display_name, avatar_url, is_private").eq("username", link.value).maybeSingle();
+    if (!u) { toast(L().linkNotFound); return; }
+    if (link.type === "u" || u.id === currentUserId) { showOtherProfile(u.id); return; }
+    openInviteSheet(u);
+  }
+
+  const inviteSheetEl = document.getElementById("inviteSheet");
+  const inviteCardEl = document.getElementById("inviteCard");
+  let inviteUser = null;
+  function openInviteSheet(u) {
+    inviteUser = u;
+    const t = L();
+    const style = userAvatarStyle(u);
+    const shown = displayNameOf(u);
+    inviteCardEl.innerHTML = `
+      <span class="avatar invite-avatar" style="${style}">${style ? "" : escHtml((shown || "?").charAt(0).toUpperCase())}</span>
+      <h2 class="display display-md" id="inviteTitleText">${t.inviteFrom(bidiIsolate(escHtml(shown)))}</h2>
+      <p>${t.inviteBody}</p>
+      <button type="button" class="plate-btn" data-invite-go>${t.inviteAccept}</button>
+      <button type="button" class="text-link mb-sheet-later" data-invite-skip>${t.inviteSkip}</button>`;
+    inviteCardEl.setAttribute("aria-labelledby", "inviteTitleText");
+    inviteSheetEl.hidden = false;
+  }
+  inviteSheetEl.addEventListener("click", async (e) => {
+    if (e.target === inviteSheetEl || e.target.closest("[data-invite-skip]")) { inviteSheetEl.hidden = true; return; }
+    if (e.target.closest("[data-invite-go]") && inviteUser) {
+      const ok = await followUser(inviteUser.id, !!inviteUser.is_private);
+      inviteSheetEl.hidden = true;
+      if (ok) { toast(L().friendsFollowing); showOtherProfile(inviteUser.id); }
+    }
+  });
+
+  // ---- Friends step of the questionnaire: people with shared interests ----
+  async function loadQuizFriends() {
+    const box = document.getElementById("qFriends");
+    if (!box) return;
+    const t = L();
+    let list = [];
+    try { list = await recommendedUsers(); } catch (err) { console.warn(err); }
+    if (!document.getElementById("qFriends")) return;
+    list = list.slice(0, 5);
+    box.innerHTML = list.length
+      ? list.map(u => userRowHtml(u, `<button type="button" class="map-btn" data-qfollow="${u.id}" data-private="${u.is_private ? 1 : 0}">${t.followBtn}</button>`)).join("")
+      : `<p class="qz-note">${t.friendsEmpty}</p>`;
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-qfollow]");
+    if (!b) return;
+    e.stopPropagation();
+    b.disabled = true;
+    const ok = await followUser(b.dataset.qfollow, b.dataset.private === "1");
+    if (ok) { b.textContent = L().friendsFollowing; b.classList.add("is-ghost"); } else b.disabled = false;
+  }, true);
+
+  document.getElementById("homeSettingsBtn").addEventListener("click", () => showSettings());
 
   (async function boot() {
     applyStaticText();
