@@ -14,7 +14,7 @@ export default function LoginRequired({ kind }: { kind: string }) {
     <View className="items-center gap-3.5 px-2 pt-24">
       <View className="size-16 items-center justify-center rounded-full bg-secondary"><Icon name={icon} size={28} color={pal.accent} /></View>
       <Text display weight="700" size={22} className="text-center">{t.lrTitle}</Text>
-      <Text size={15} className="max-w-[300px] text-center text-ink-soft">{body}</Text>
+      <View className="items-center gap-1">{String(body).split("\n").map((l, i) => <Text key={i} size={15} className="text-center text-ink-soft">{l}</Text>)}</View>
       <Button variant="plate" label={t.lrBtn} onPress={() => doSignOut()} className="mt-2" />
       {kind === "profile" ? <Button variant="outline" label={t.lrSettings} onPress={() => go("settings")} className="w-full" /> : null}
     </View>
