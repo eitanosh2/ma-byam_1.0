@@ -29,7 +29,7 @@ export function ListingCard({ a }: { a: any }) {
         </View>
         <Text size={14} numberOfLines={1} className="text-ink-soft">{[when.main, when.sub].filter(Boolean).join(" · ")}</Text>
         {place ? <Text size={14} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}
-        <Text size={14} numberOfLines={1} className="mt-1 text-ink"><Text weight="700" size={14}>{priceCompact(a, t)}</Text></Text>
+        {priceCompact(a, t) ? <Text size={14} numberOfLines={1} className="mt-1 text-ink"><Text weight="700" size={14}>{priceCompact(a, t)}</Text></Text> : null}
         <FriendsMeta id={a.id} className="mt-1" />
       </View>
     </Pressable>

@@ -23,7 +23,7 @@ export function PostCard({ a, width }: { a: any; width?: number }) {
         <Text weight="700" size={14} numberOfLines={1} className="text-ink">{a.title}</Text>
         <Text size={12.5} numberOfLines={1} className="text-ink-soft">{when.main}</Text>
         {place ? <Text size={12.5} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}
-        <Text weight="700" size={12.5} numberOfLines={1} className="text-ink">{priceCompact(a, t)}</Text>
+        {priceCompact(a, t) ? <Text weight="700" size={12.5} numberOfLines={1} className="text-ink">{priceCompact(a, t)}</Text> : null}
       </View>
     </Pressable>
   );

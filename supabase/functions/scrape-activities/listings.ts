@@ -472,11 +472,8 @@ export function buildVolunteerRow(it: BookletItem, ctx: {
       contact_note: contactParas.length > 1 || phones.length > 1 ? contactParas.map(p => p.text).join("\n") : null,
       registration_url: url,
       status: "open",
-      // Stored unpublished: the live app prints a missing place as "null" on a
-      // card, and the booklet gives none. The new UI publishes these when it
-      // can show them (update activities set is_published = true where
-      // activity_type = 'volunteer').
-      is_published: false,
+      // Published: the app handles a missing place, price and link (no price, no button).
+      is_published: true,
       // Keyed on the name the TEXT gives, never the OCR'd one: OCR can read a
       // logo slightly differently from run to run, and a changed key would make
       // a new row and hide the old one (losing its id, favourites and reviews).
@@ -494,7 +491,15 @@ export function buildVolunteerRow(it: BookletItem, ctx: {
 
 // Which kind of activity, from the title's own words first, then from what the
 // listing extraction said, then from its rhythm.
-export function activityType(kind: string | undefined, title: string, oneOff: boolean): string {
+export function activityType(kind: string | undefined, title: string, oneOff: boolean, text = ""): string {
+  const t = titleType(title);
+  if (t) return t;
+  if (kind && ["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition"].includes(kind)) return kind;
+  // The title says nothing: read how the description opens, never all of it (a club may mention a "workshop" in passing).
+  return titleType(text.trim().slice(0, 90)) || (oneOff ? "event" : "club");
+}
+
+function titleType(title: string): string | null {
   if (/הרצא/.test(title)) return "lecture";
   if (/סדנ/.test(title)) return "workshop";
   if (/מופע|הופעה|הצגה|קונצרט/.test(title)) return "show";
@@ -503,6 +508,5 @@ export function activityType(kind: string | undefined, title: string, oneOff: bo
   if (/סיור/.test(title)) return "tour";
   if (/תחרות|טורניר/.test(title)) return "competition";
   if (/חוג/.test(title)) return "club";
-  if (kind && ["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition"].includes(kind)) return kind;
-  return oneOff ? "event" : "club";
+  return null;
 }

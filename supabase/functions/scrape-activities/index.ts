@@ -571,7 +571,7 @@ function toDraft(it: Item, src: Source, today: string): { row: Row } | { skip: s
     row: {
       item_kind: oneOff ? "event" : "activity",
       schedule_type: oneOff ? "one_time" : "recurring",
-      activity_type: activityType(it.kind, title, oneOff),
+      activity_type: activityType(it.kind, title, oneOff, String((it as any).description ?? "")),
       category: CATEGORIES.includes(it.category ?? "") ? it.category! : "learning",
       topics: (it.topics ?? []).map(text).filter(Boolean).slice(0, 3),
       title,

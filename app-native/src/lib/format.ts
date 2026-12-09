@@ -93,7 +93,11 @@ export function ageText(a: any, t: Dict) {
   return t.ageTo(a.age_max);
 }
 
+/** Jobs and volunteering have no price: nothing is shown, not even a dash. */
+export const hasNoPrice = (a: any) => a.activity_type === "job" || a.activity_type === "volunteer";
+
 export function priceText(a: any, t: Dict) {
+  if (hasNoPrice(a)) return "";
   if (a.price == null) return t.priceNotPublished;
   if (a.price === 0) return t.free;
   const period = ({ total: t.perTotal, per_session: t.perSession, monthly: t.perMonth } as any)[a.price_period] || "";
@@ -102,13 +106,19 @@ export function priceText(a: any, t: Dict) {
 
 // Dock price: the amount only.
 export function priceCompact(a: any, t: Dict) {
+  if (hasNoPrice(a)) return "";
   if (a.price == null) return "—";
   if (a.price === 0) return t.free;
   return `${a.price} ₪`;
 }
 
 // Status outranks the kind: never invite registration for something full, cancelled or over.
-export function ctaForKind(a: any, t: Dict): { href: string | null; label: string; icon: string | null; disabled: boolean } {
+export function ctaForKind(a: any, t: Dict): { href: string | null; label: string; icon: string | null; disabled: boolean; hidden?: boolean } {
+  // Jobs and volunteering: a "details" button when there is a link, no button at all when there is none.
+  if (hasNoPrice(a)) {
+    const href = a.registration_url || a.source_url || null;
+    return href ? { href, label: t.ctaDetails, icon: "chevron", disabled: false } : { href: null, label: "", icon: null, disabled: true, hidden: true };
+  }
   const blocked = ({ full: t.ctaFull, cancelled: t.ctaCancelled, ended: t.ctaEnded } as any)[a.status];
   if (blocked) return { href: null, label: blocked, icon: null, disabled: true };
   if (a.status === "postponed") {
