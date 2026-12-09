@@ -1,66 +1,75 @@
-import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useT, go, logUserEvent, recommendedActivities, weekActivities, newestActivities, pfActivities,
-  categoryOrder, POSTS_MAX, isRtl, S } from "@/lib/app";
+import { useT, go, notify, recommendedActivities, weekActivities, newestActivities, pfActivities,
+  TYPE_GROUPS, typeGroupOf, POSTS_MAX, isRtl, S } from "@/lib/app";
 import { activityTimestamp } from "@/lib/format";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
-import { SearchBar } from "@/components/home/SearchBar";
-import { Chip, ChipRow } from "@/components/home/Chip";
-import { FilterButton, PfTags } from "@/components/home/PfBar";
+import { PfTags } from "@/components/home/PfBar";
 import { DataNotice } from "@/components/home/DataNotice";
 import { PostCarousel } from "@/components/home/PostCarousel";
-import { LocPrompt } from "@/components/FilterSheet";
-import { ListingCard } from "@/components/activity/ListingCard";
 import { useCol } from "@/lib/home";
+import { Chip, ChipRow } from "@/components/home/Chip";
+import { SHADOW } from "@/lib/ui";
 
-let homeCategory: string | null = null; // survives leaving Home, like the legacy homeState
+const ROW_MAX = 10;
 
-/** A row title that is itself the way to the archive, with the arrow right after it. */
-function Section({ title, mode, children }: { title: string; mode: "all" | "week" | "new"; children: React.ReactNode }) {
+/** A row: the title at the start, a round arrow at the end that opens the whole list. */
+function Section({ title, mode, children }: { title: string; mode: string; children: React.ReactNode }) {
   const t = useT(); const pal = useCol();
   return (
     <View className="w-full gap-3">
-      <Pressable accessibilityRole="button" accessibilityHint={t.seeAll} onPress={() => go("archive", { mode })} hitSlop={6}
-        className="flex-row items-center gap-1 self-start active:opacity-70">
-        <Text display weight="700" size={19} className="text-ink">{title}</Text>
-        <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.ink} strokeWidth={2.4} />
-      </Pressable>
+      <View className="flex-row items-center justify-between">
+        <Text display weight="700" size={19} className="min-w-0 flex-shrink text-ink" numberOfLines={1}>{title}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t.seeAll}: ${title}`} onPress={() => go("archive", { mode })} hitSlop={8}
+          className="size-9 items-center justify-center rounded-full bg-secondary active:opacity-70">
+          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.ink} strokeWidth={2.4} />
+        </Pressable>
+      </View>
       {children}
     </View>
   );
 }
 
-/** Home: the search pill, three rows of cards, then every activity as a big card. The map is the floating button (MapFab). */
+/** The big round pill that opens the full-screen search. */
+function SearchPill() {
+  const t = useT(); const pal = useCol();
+  return (
+    <Pressable accessibilityRole="search" accessibilityLabel={t.searchStart} onPress={() => { S.filterSheetOpen = true; notify(); }}
+      className="min-h-[60px] w-full flex-row items-center justify-center gap-2.5 rounded-full border border-border bg-card active:opacity-90"
+      style={SHADOW.pill}>
+      <Icon name="search" size={19} color={pal.ink} strokeWidth={2.4} />
+      <Text display weight="700" size={16} className="text-ink">{t.searchStart}</Text>
+    </Pressable>
+  );
+}
+
+/** Every type as a quiet chip row under the search; each one, "all" included, opens its own page to browse and filter. ("Other" is folded into "all".) */
+function BrowseChips() {
+  const t = useT();
+  return (
+    <ChipRow label={t.browseTitle}>
+      <Chip on label={t.groupAll} onClick={() => go("archive", { mode: "group:all" })} />
+      {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} label={t.groupTitle[g.key]} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
+    </ChipRow>
+  );
+}
+
+/** Home: the search pill, type chips, then rows that scroll sideways: recommended, this week, new, and one row per type. */
 export default function Home() {
   const t = useT();
-  const [q, setQ] = useState("");
-  const [, bump] = useState(0);
   const noData = S.activitiesStatus !== "ready";
 
-  // Native difference: the web goes to the archive on the first typed character; on a phone that would dismiss the keyboard, so it goes on submit.
-  const onSubmit = () => {
-    const s = q.trim();
-    if (s) { logUserEvent("search"); setQ(""); go("archive", { mode: "all", q: s }); }
-  };
-
-  const list = noData ? [] : pfActivities().filter(a => !homeCategory || a.category === homeCategory)
-    .sort((a, b) => activityTimestamp(a) - activityTimestamp(b));
-  const pickCategory = (c: string | null) => {
-    homeCategory = homeCategory === c ? null : c;
-    if (homeCategory) logUserEvent("filter");
-    bump(x => x + 1);
-  };
+  const byGroup: Record<string, any[]> = {};
+  if (!noData) pfActivities().forEach(a => { const k = typeGroupOf(a); (byGroup[k] ||= []).push(a); });
+  const groups = TYPE_GROUPS.filter(g => g.key !== "other" && byGroup[g.key]?.length);
+  const everything = noData ? [] : [...pfActivities()].sort((a, b) => activityTimestamp(a) - activityTimestamp(b));
 
   return (
     <View className="gap-7 pb-16">
-      <View className="gap-3">
-        <View className="flex-row items-center gap-2.5">
-          <SearchBar value={q} onChange={setQ} onSubmit={onSubmit} placeholder={t.searchPlaceholder} label={t.searchPlaceholder} />
-          <FilterButton />
-        </View>
+      <View className="gap-3.5">
+        <SearchPill />
+        {!noData && <BrowseChips />}
         <PfTags />
-        <LocPrompt />
       </View>
 
       {noData ? <DataNotice /> : (
@@ -68,16 +77,14 @@ export default function Home() {
           <Section title={t.recommendedSectionTitle} mode="all"><PostCarousel list={recommendedActivities().slice(0, POSTS_MAX)} /></Section>
           <Section title={t.weekSectionTitle} mode="week"><PostCarousel list={weekActivities().slice(0, POSTS_MAX)} /></Section>
           <Section title={t.newSectionTitle} mode="new"><PostCarousel list={newestActivities().slice(0, POSTS_MAX)} /></Section>
-          <View className="w-full gap-4 border-t border-border pt-6">
-            <Text display weight="700" size={19} className="text-ink">{t.homeAllTitle}</Text>
-            <ChipRow label={t.filterInterest}>
-              <Chip on={homeCategory === null} label={t.chipAll} onClick={() => pickCategory(null)} />
-              {categoryOrder().map(c => <Chip key={c} on={homeCategory === c} label={t.categories[c] || c} onClick={() => pickCategory(c)} />)}
-            </ChipRow>
-            <View className="w-full gap-7">
-              {list.length ? list.map(a => <ListingCard key={a.id} a={a} />) : <Text size={13.5} className="px-0.5 py-5 text-ink-faint">{t.emptyStateMsg}</Text>}
-            </View>
-          </View>
+          {groups.map(g => (
+            <Section key={g.key} title={t.groupTitle[g.key]} mode={"group:" + g.key}>
+              <PostCarousel list={byGroup[g.key].slice(0, ROW_MAX)} />
+            </Section>
+          ))}
+          {everything.length > 0 && (
+            <Section title={t.groupAll} mode="group:all"><PostCarousel list={everything.slice(0, ROW_MAX)} /></Section>
+          )}
         </>
       )}
     </View>

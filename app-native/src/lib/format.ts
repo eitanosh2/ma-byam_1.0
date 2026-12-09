@@ -37,6 +37,9 @@ export const hasCoords = (a: any) => typeof a.lat === "number" && typeof a.lng =
 export const placeOf = (a: any) => a.neighborhood || a.location_name || "";
 
 export function kindLabel(a: any, t: Dict) {
+  // A job or a volunteering placement says so, rather than borrowing the club label.
+  if (a.activity_type === "job") return t.groupTitle?.jobs || t.kindActivity;
+  if (a.activity_type === "volunteer") return t.groupTitle?.volunteer || t.kindActivity;
   if (a.item_kind === "event") return t.kindEvent;
   if (a.item_kind === "activity" && a.schedule_type === "recurring") return t.kindClub;
   return t.kindActivity;

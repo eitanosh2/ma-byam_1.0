@@ -1,9 +1,12 @@
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import { textScale } from "@/lib/scale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { S, useT, notify, pfActivities, pfPlaceList, pfToggle, pfSetRadius, pfClear, pfOrigin, MAP_RADII,
+import { S, useT, notify, go, logUserEvent, matchesQuery, pfActivities, pfPlaceList, pfToggle, pfToggleDay, pfSetPrice, pfSetRadius, pfClear, pfOrigin, MAP_RADII,
   requestLocation, dismissLocPrompt, showLocPrompt } from "@/lib/app";
 import { LANG_DIR } from "@/lib/strings";
-import { CATEGORY_COLOR } from "@/lib/format";
+import { CATEGORY_COLOR, placeOf } from "@/lib/format";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { Chip } from "@/components/home/Chip";
@@ -55,38 +58,207 @@ function DistSection() {
   );
 }
 
-/** The shared filter sheet (interest, type, place, distance), driven by S.filterSheetOpen and S.pf. A bottom sheet in a Modal. */
+const STEPS = ["what", "where", "when", "price"] as const;
+type Step = typeof STEPS[number];
+let sxQuery = ""; // the keyword typed in the search; kept while the app is open
+
+/** A closed step: one white pill with the question at the start and the current answer at the end (Airbnb's "איפה | בקרבת מקום"). */
+function ClosedStep({ label, value, active, onPress }: { label: string; value: string; active: boolean; onPress: () => void }) {
+  const pal = useCol();
+  return (
+    <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.duration(160)}>
+      <Pressable accessibilityRole="button" onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
+        <Text weight="600" size={14} className="text-ink-soft">{label}</Text>
+        <Text weight="700" size={14} numberOfLines={1} className={"min-w-0 flex-shrink " + (active ? "text-ink" : "text-ink-soft")}>{value}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** The open step: a big card with the question as its heading. */
+function OpenStep({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.duration(220)} style={[SHADOW.card, { borderRadius: 24 }]}>
+      <View className="gap-4 rounded-3xl bg-card px-5 pb-6 pt-5">
+        <Text display weight="800" size={26} className="text-ink">{title}</Text>
+        {children}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** A list row with a square icon tile, like Airbnb's suggested destinations. */
+function OptionRow({ icon, title, sub, on, onPress }: { icon: string; title: string; sub?: string; on?: boolean; onPress: () => void }) {
+  const pal = useCol();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
+      <View className="size-14 items-center justify-center rounded-xl" style={{ backgroundColor: on ? pal.accent : pal.secondary || pal.field }}>
+        <Icon name={icon} size={24} color={on ? pal["accent-ink"] : pal.ink} strokeWidth={2} />
+      </View>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text weight="700" size={15} className="text-ink">{title}</Text>
+        {sub ? <Text size={12.5} className="text-ink-soft">{sub}</Text> : null}
+      </View>
+      {on && <Icon name="check" size={20} color={pal.accent} strokeWidth={2.6} />}
+    </Pressable>
+  );
+}
+
+/** Seven round day buttons in a row, Sunday first, like the top of a calendar. */
+export function DayCircles() {
+  const t = useT(); const pal = useCol();
+  return (
+    <View className="flex-row justify-between">
+      {[0, 1, 2, 3, 4, 5, 6].map(d => {
+        const on = S.pf.days.includes(d);
+        return (
+          <Pressable key={d} accessibilityRole="button" accessibilityLabel={t.dayLong[d]} accessibilityState={{ selected: on }} onPress={() => pfToggleDay(d)}
+            className="size-11 items-center justify-center rounded-full border" style={{ backgroundColor: on ? pal.accent : "transparent", borderColor: on ? pal.accent : pal.field }}>
+            <Text weight="700" size={13} style={{ color: on ? pal["accent-ink"] : pal.ink }}>{t.dayShort[d]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * The search, full screen like Airbnb's: what / where / when / how much, one open at a time.
+ * "Next" (or picking a place) moves straight to the following step; the last step's button runs the search and opens the results.
+ */
 export default function FilterSheet() {
   const t = useT(); const pal = useCol(); const insets = useSafeAreaInsets();
+  const [step, setStep] = useState<Step>("what");
+  const [q, setQ] = useState(sxQuery);
   const pf = S.pf;
-  const close = () => { S.filterSheetOpen = false; notify(); };
-  const sec = (title: string, body: React.ReactNode) => (
-    <View className="gap-3.5 rounded-3xl bg-card p-5" style={SHADOW.card}><Text display weight="700" size={20} className="text-ink">{title}</Text>{body}</View>
-  );
+  const close = () => { sxQuery = q; S.filterSheetOpen = false; notify(); };
+  const idx = STEPS.indexOf(step);
+  const last = idx === STEPS.length - 1;
+  const next = () => setStep(s => STEPS[Math.min(STEPS.indexOf(s) + 1, STEPS.length - 1)]);
+  const search = () => {
+    sxQuery = q; S.filterSheetOpen = false; setStep("what");
+    logUserEvent("search");
+    // From a type page the search stays inside that type; from anywhere else it opens the results page.
+    const onResults = S.screen === "archive";
+    const mode = onResults && String(S.params.mode || "").startsWith("group:") ? S.params.mode : "search";
+    go("archive", { mode, q: q.trim() }, { replace: onResults });
+  };
+  const clearAll = () => { setQ(""); sxQuery = ""; pfClear(); setStep("what"); };
+
+  const n = pf.cats.length + pf.kinds.length;
+  const whatValue = q.trim() ? `"${q.trim()}"` : n === 0 ? t.sxAny : n === 1 ? (pf.cats[0] ? t.categories[pf.cats[0]] : t[KIND_KEYS[pf.kinds[0]]]) : t.sxSelected(n);
+  const whereValue = pf.radius != null ? `${t.sxNearMe} · ${t.mapKm(pf.radius)}` : pf.places.length ? pf.places.join(", ") : t.sxAnywhere;
+  const whenValue = pf.days.length ? [...pf.days].sort().map(d => t.dayShort[d]).join(" ") : t.sxAnyDay;
+  const priceValue = pf.free ? t.priceFree : pf.priceMax != null ? t.priceUpTo(pf.priceMax) : t.priceAny;
+  const PRICE_STEPS = [50, 100, 200, 400];
+
+  const placeCounts = new Map<string, number>();
+  S.activities.forEach(a => { const p = placeOf(a); if (p) placeCounts.set(p, (placeCounts.get(p) || 0) + 1); });
+  const pickPlace = (p: string) => {
+    const on = pf.places.length === 1 && pf.places[0] === p;
+    pf.places = on ? [] : [p]; pf.radius = null; logUserEvent("filter"); notify();
+    if (!on) setTimeout(next, 180); // a place is one choice: go straight on to "when"
+  };
+  const pickNear = () => {
+    if (pf.radius != null) { pfSetRadius(null); return; }
+    pf.places = []; pf.originMode = "me";
+    if (S.locStatus !== "granted") requestLocation();
+    pfSetRadius(5);
+    setTimeout(next, 180);
+  };
+  const setDays = (d: number[]) => { pf.days = d; logUserEvent("filter"); notify(); };
+  const same = (a: number[], b: number[]) => a.length === b.length && a.every(x => b.includes(x));
+
+  const openBody: Record<Step, React.ReactNode> = {
+    what: (
+      <OpenStep title={t.sxWhat}>
+        <View className="min-h-[54px] flex-row items-center gap-2.5 rounded-2xl border px-4" style={{ borderColor: pal.field }}>
+          <Icon name="search" size={18} color={pal.ink} strokeWidth={2.3} />
+          <TextInput value={q} onChangeText={setQ} placeholder={t.searchPlaceholder} placeholderTextColor={pal["ink-soft"]} returnKeyType="next"
+            onSubmitEditing={next} accessibilityLabel={t.sxTextLabel}
+            style={{ flex: 1, minWidth: 0, paddingVertical: 14, color: pal.ink, fontFamily: "Assistant_700Bold", fontSize: 15 * textScale(), textAlign: "auto", outlineStyle: "none" } as any} />
+        </View>
+        <Text weight="700" size={13} className="text-ink-soft">{t.filterInterest}</Text>
+        <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
+          <Chip key={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
+        <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
+        <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
+          <Chip key={k} on={pf.kinds.includes(k)} label={t[KIND_KEYS[k]]} onClick={() => pfToggle("kinds", k)} />)}</View>
+      </OpenStep>
+    ),
+    where: (
+      <OpenStep title={t.sxWhere}>
+        <OptionRow icon="pin" title={t.sxNearMe} sub={S.locStatus === "denied" ? t.locDenied : t.sxNearMeSub} on={pf.radius != null} onPress={pickNear} />
+        {pf.radius != null && pfOrigin() && (
+          <View className="flex-row flex-wrap gap-2">{MAP_RADII.map(r => <Chip key={r} small on={pf.radius === r} label={t.mapKm(r)} onClick={() => pfSetRadius(r)} />)}</View>
+        )}
+        <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxPlacesLabel}</Text>
+        {pfPlaceList().map(p => (
+          <OptionRow key={p} icon="map" title={p} sub={t.sxPlaceCount(placeCounts.get(p) || 0)} on={pf.places.includes(p)} onPress={() => pickPlace(p)} />
+        ))}
+      </OpenStep>
+    ),
+    when: (
+      <OpenStep title={t.sxWhen}>
+        <View className="flex-row flex-wrap gap-2">
+          <Chip on={!pf.days.length} label={t.sxAnyDay} onClick={() => setDays([])} />
+          <Chip on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} onClick={() => setDays([0, 1, 2, 3, 4])} />
+          <Chip on={same(pf.days, [5, 6])} label={t.sxWeekend} onClick={() => setDays([5, 6])} />
+        </View>
+        <Text weight="700" size={13} className="text-ink-soft">{t.sxPickDays}</Text>
+        <DayCircles />
+      </OpenStep>
+    ),
+    price: (
+      <OpenStep title={t.sxPrice}>
+        <OptionRow icon="ticket" title={t.priceAny} on={!pf.free && pf.priceMax == null} onPress={() => pfSetPrice(false, null)} />
+        <OptionRow icon="heart" title={t.priceFree} on={pf.free} onPress={() => pfSetPrice(true, null)} />
+        <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxMaxPrice}</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {PRICE_STEPS.map(p => <Chip key={p} on={!pf.free && pf.priceMax === p} label={t.priceUpTo(p)} onClick={() => pfSetPrice(false, p)} />)}
+        </View>
+        <Text size={12.5} className="text-ink-soft">{t.priceNote}</Text>
+      </OpenStep>
+    ),
+  };
+  const closed: Record<Step, [string, string, boolean]> = {
+    what: [t.sxWhat.replace("?", "").replace("؟", ""), whatValue, !!q.trim() || n > 0],
+    where: [t.sxWhere.replace("?", "").replace("؟", ""), whereValue, pf.places.length > 0 || pf.radius != null],
+    when: [t.sxWhen.replace("?", "").replace("؟", ""), whenValue, pf.days.length > 0],
+    price: [t.sxPrice.replace("?", "").replace("؟", ""), priceValue, pf.free || pf.priceMax != null],
+  };
+  const count = pfActivities().filter(a => matchesQuery(a, q.trim())).length;
+
   return (
-    <Modal visible={S.filterSheetOpen} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={S.filterSheetOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={close} statusBarTranslucent>
       {/* Modal content lives outside the root view, so the direction is set again here */}
-      <View style={{ flex: 1, direction: LANG_DIR[S.lang], justifyContent: "flex-end" }}>
-        <Pressable accessibilityLabel={t.mapClose} onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.4)" }} />
-        <View className="mx-auto w-full max-w-[430px] rounded-t-3xl bg-popover" style={{ maxHeight: "90%" }}>
-          <View className="flex-row items-center justify-between px-5 pb-2.5 pt-[18px]">
-            <Text display weight="700" size={18} className="text-ink">{t.filterTitle}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} className="size-9 items-center justify-center rounded-full border border-border bg-card">
-              <Icon name="x" size={18} color={pal.ink} />
+      <View className="flex-1 bg-background" style={{ direction: LANG_DIR[S.lang], paddingTop: insets.top }}>
+        <View className="mx-auto w-full max-w-[430px] flex-1">
+          <View className="flex-row items-center px-4 pb-2 pt-3">
+            <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close}
+              className="size-10 items-center justify-center rounded-full border border-border bg-card" style={SHADOW.card}>
+              <Icon name="x" size={18} color={pal.ink} strokeWidth={2.3} />
             </Pressable>
           </View>
-          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 12, paddingBottom: 16, paddingTop: 4 }}>
-            {sec(t.filterInterest, <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
-              <Chip key={c} on={pf.cats.includes(c)} label={t.categories[c]} color={CATEGORY_COLOR[c]} onClick={() => pfToggle("cats", c)} />)}</View>)}
-            {sec(t.filterKind, <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
-              <Chip key={k} on={pf.kinds.includes(k)} label={t[KIND_KEYS[k]]} onClick={() => pfToggle("kinds", k)} />)}</View>)}
-            {sec(t.filterPlace, <View className="flex-row flex-wrap gap-2">{pfPlaceList().map(p =>
-              <Chip key={p} on={pf.places.includes(p)} label={p} onClick={() => pfToggle("places", p)} />)}</View>)}
-            {sec(t.filterNear, <DistSection />)}
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 14, paddingBottom: 24, paddingTop: 6 }} keyboardShouldPersistTaps="handled">
+            {STEPS.map(s => s === step
+              ? <View key={s}>{openBody[s]}</View>
+              : <ClosedStep key={s} label={closed[s][0]} value={closed[s][1]} active={closed[s][2]} onPress={() => setStep(s)} />)}
           </ScrollView>
-          <View className="flex-row items-center justify-between gap-4 border-t border-border bg-card px-5 pt-3" style={{ paddingBottom: 16 + insets.bottom }}>
-            <SmallBtn quiet label={t.filterClear} onPress={pfClear} />
-            <SmallBtn label={t.filterShow(pfActivities().length)} onPress={close} className="!px-6 !py-3.5" />
+          <View className="flex-row items-center justify-between gap-4 border-t border-border bg-background px-5 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
+            <Pressable accessibilityRole="button" onPress={clearAll} className="px-1 py-2">
+              <Text display weight="700" size={15} className="text-ink underline">{t.sxClearAll}</Text>
+            </Pressable>
+            {last ? (
+              <Pressable accessibilityRole="button" onPress={search} className="flex-row items-center gap-2 rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
+                <Icon name="search" size={17} color={pal["accent-ink"]} strokeWidth={2.5} />
+                <Text display weight="700" size={15} className="text-primary-foreground">{`${t.sxSearch} · ${count}`}</Text>
+              </Pressable>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={next} className="rounded-xl bg-foreground px-8 py-3.5 active:opacity-90">
+                <Text display weight="700" size={15} className="text-background">{t.sxNext}</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       </View>

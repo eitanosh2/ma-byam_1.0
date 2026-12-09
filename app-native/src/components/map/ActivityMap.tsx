@@ -6,7 +6,7 @@ import { Component, useEffect, useRef, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import MapView, { Circle, Marker, Polyline, UrlTile } from "react-native-maps";
 import { Text } from "@/components/ui/text";
-import { type ActivityMapProps, JERUSALEM, OSM_TILES, USER_BLUE } from "./types";
+import { type ActivityMapProps, DEVICE_TILES, JERUSALEM, USER_BLUE } from "./types";
 
 class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -58,7 +58,7 @@ function NativeMap(p: ActivityMapProps) {
         scrollEnabled={p.interactive !== false} zoomEnabled={p.interactive !== false} rotateEnabled={false} pitchEnabled={false}
         toolbarEnabled={false} showsCompass={false} onPress={() => p.onMapPress?.()}
         onMapReady={() => { ready.current = true; fit(); }}>
-        <UrlTile urlTemplate={OSM_TILES} maximumZ={19} flipY={false} zIndex={-1} />
+        <UrlTile urlTemplate={DEVICE_TILES} maximumZ={19} flipY={false} zIndex={-1} />
         {p.pins.map(pin => (
           <Marker key={pin.key} coordinate={{ latitude: pin.lat, longitude: pin.lng }} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }}
             onPress={p.onPinPress ? () => p.onPinPress!(pin.key) : undefined}>
@@ -81,7 +81,7 @@ function NativeMap(p: ActivityMapProps) {
           strokeColor={USER_BLUE} strokeWidth={1.5} fillColor="rgba(31,111,235,0.06)" />}
       </MapView>
       <View pointerEvents="none" style={{ position: "absolute", bottom: 2, end: 6 }}>
-        <Text size={9} style={{ color: "#444", backgroundColor: "rgba(255,255,255,0.7)", paddingHorizontal: 3 }}>© OpenStreetMap</Text>
+        <Text size={9} style={{ color: "#444", backgroundColor: "rgba(255,255,255,0.7)", paddingHorizontal: 3 }}>© OpenStreetMap · CARTO</Text>
       </View>
     </View>
   );

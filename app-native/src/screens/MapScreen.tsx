@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import {
   S, useApp, L as getT, isRtl, back, openDetail, passesPF, pfActive, pfOrigin, pfPlaceList,
-  pfToggle, pfSetRadius, pfClear, notify, requestLocation, distanceText, MAP_RADII, logUserEvent
+  pfToggle, pfSetRadius, pfClear, notify, requestLocation, distanceText, MAP_RADII, logUserEvent, ensureLocation, allowLocation
 } from "@/lib/app";
 import { CATEGORY_COLOR, hasCoords, haversineKm } from "@/lib/format";
 import { useColors, openUrl, googleDirectionsUrl } from "@/lib/detail";
@@ -46,7 +46,8 @@ export function PfDistSection() {
           <Chip on={pf.radius === null} label={t.chipAll} onPress={() => pfSetRadius(null)} />
           {MAP_RADII.map(r => <Chip key={r} on={pf.radius === r} label={t.mapKm(r)} onPress={() => pfSetRadius(r)} />)}
         </View>
-      ) : S.locStatus === "denied" ? <MapNote text={t.locDenied} />
+      ) : S.locStatus === "denied" ? <MapNote text={t.locDenied} btn={<Button size="sm" label={t.permAllow} onPress={allowLocation} />} />
+        : S.locStatus === "off" ? <MapNote text={t.locOffMap} btn={<Button size="sm" label={t.permAllow} onPress={allowLocation} />} />
         : S.locStatus === "asking" ? <MapNote text={t.locAsking} />
         : S.locStatus === "unavailable" ? <MapNote text={t.locUnavailable} btn={<Button size="sm" label={t.locRetry} onPress={requestLocation} />} />
         : <MapNote text={t.locNeededForRadius} btn={<Button size="sm" label={t.locAllow} onPress={requestLocation} />} />}
@@ -59,6 +60,7 @@ type Result = { lat: number; lng: number; label: string };
 
 export default function MapScreen() {
   useApp();
+  useEffect(() => { ensureLocation(); }, []);
   const t = getT();
   const pal = useColors();
   const rtl = isRtl();
@@ -244,7 +246,7 @@ export default function MapScreen() {
           <View style={{ position: "absolute", top: 110, start: 14, end: 14 }} className="rounded-2xl bg-card px-3.5 py-2.5"><Text size={13} className="text-ink-soft">{t.mapEmpty}</Text></View>) : null}
 
         <Pressable accessibilityRole="button" accessibilityLabel={t.locMe}
-          onPress={() => { if (S.userLoc) setFly({ lat: S.userLoc.lat, lng: S.userLoc.lng, zoom: 14, nonce: Date.now() }); requestLocation(); }}
+          onPress={() => { if (S.userLoc) setFly({ lat: S.userLoc.lat, lng: S.userLoc.lng, zoom: 14, nonce: Date.now() }); allowLocation(); }}
           style={{ position: "absolute", bottom: selItems ? 190 : 24, end: 12, elevation: 4 }} className="size-11 items-center justify-center rounded-full border border-border bg-card">
           <Icon name="locate" size={22} color={pal.accent} />
         </Pressable>

@@ -10,6 +10,7 @@ import { MapFab } from "@/components/home/PfBar";
 import NoticeBanner from "@/components/NoticeBanner";
 import ActivityDetail from "@/components/ActivityDetail";
 import FilterSheet from "@/components/FilterSheet";
+import FiltersSheet from "@/components/FiltersSheet";
 import MapSheet from "@/components/MapSheet";
 
 // Navigation is the same screen + back-stack as the web port (lib/app.ts: go / back / goRoot).
@@ -31,7 +32,7 @@ export default function Index() {
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && <MapFab />}
       {showNav && <BottomNav />}
-      <ActivityDetail /><FilterSheet /><MapSheet /><NoticeBanner />
+      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><NoticeBanner />
     </View>
   );
 }
