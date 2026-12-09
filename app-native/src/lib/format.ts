@@ -116,7 +116,7 @@ export function priceCompact(a: any, t: Dict) {
 export function ctaForKind(a: any, t: Dict): { href: string | null; label: string; icon: string | null; disabled: boolean; hidden?: boolean } {
   // Jobs and volunteering: a "details" button when there is a link, no button at all when there is none.
   if (hasNoPrice(a)) {
-    const href = a.registration_url || a.source_url || null;
+    const href = a.registration_url || null; // source_url is only the listing page (a booklet or jobs page), never the organizer's own site
     return href ? { href, label: t.ctaDetails, icon: "chevron", disabled: false } : { href: null, label: "", icon: null, disabled: true, hidden: true };
   }
   const blocked = ({ full: t.ctaFull, cancelled: t.ctaCancelled, ended: t.ctaEnded } as any)[a.status];
