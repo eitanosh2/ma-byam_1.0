@@ -38,4 +38,7 @@ export type ActivityMapProps = {
 
 export const JERUSALEM: [number, number] = [31.7683, 35.2137];
 export const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+// Device tiles: tile.openstreetmap.org answers 403 "Access blocked" to native apps that send no identifying Referer
+// (Expo Go cannot set one), so the phone uses CARTO Voyager (OpenStreetMap data, no key, attribution required).
+export const DEVICE_TILES = "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
 export const USER_BLUE = "#1F6FEB";

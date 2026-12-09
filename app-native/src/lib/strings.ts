@@ -689,3 +689,127 @@ export const STRINGS: Record<Lang, Dict> = {
       }
     }
   };
+
+// Added with the category sections on Home and the Airbnb-style filter sheet. Merged into each language here so the big blocks above stay untouched.
+const MORE: Record<Lang, Dict> = {
+  he: {
+    groupsTitle: "לפי סוג",
+    groupTitle: { clubs: "חוגים", shows: "הופעות", events: "אירועים", workshops: "סדנאות והרצאות", camps: "קייטנות וטיולים", other: "אחר" },
+    groupCount: n => `${n} פעילויות`,
+    dayShort: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"], dayLong: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
+    priceFree: "חינם", priceUpTo: n => `עד ₪${n}`, priceAny: "כל מחיר", priceNote: "פעילויות בלי מחיר מפורסם לא יופיעו בסינון מחיר.",
+    sxWhat: "מה?", sxWhere: "איפה?", sxWhen: "מתי?", sxPrice: "כמה?", sxAny: "הכול", sxAnyDay: "כל יום", sxAnywhere: "בכל מקום",
+    sxKindShort: "סוג", sxPickDays: "באילו ימים בשבוע?", sxMaxPrice: "מחיר מקסימלי", sxSelected: n => `${n} נבחרו`,
+  },
+  ar: {
+    groupsTitle: "حسب النوع",
+    groupTitle: { clubs: "نوادٍ", shows: "عروض", events: "فعاليات", workshops: "ورش ومحاضرات", camps: "مخيمات ورحلات", other: "أخرى" },
+    groupCount: n => `${n} أنشطة`,
+    dayShort: ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"], dayLong: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+    priceFree: "مجاني", priceUpTo: n => `حتى ₪${n}`, priceAny: "أي سعر", priceNote: "الأنشطة بلا سعر معلن لا تظهر عند التصفية بالسعر.",
+    sxWhat: "ماذا؟", sxWhere: "أين؟", sxWhen: "متى؟", sxPrice: "كم؟", sxAny: "الكل", sxAnyDay: "أي يوم", sxAnywhere: "في كل مكان",
+    sxKindShort: "النوع", sxPickDays: "في أي أيام الأسبوع؟", sxMaxPrice: "الحد الأقصى للسعر", sxSelected: n => `${n} مختارة`,
+  },
+  en: {
+    groupsTitle: "By type",
+    groupTitle: { clubs: "Clubs", shows: "Shows", events: "Events", workshops: "Workshops & talks", camps: "Camps & trips", other: "Other" },
+    groupCount: n => `${n} activities`,
+    dayShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], dayLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    priceFree: "Free", priceUpTo: n => `Up to ₪${n}`, priceAny: "Any price", priceNote: "Activities with no listed price are left out of a price filter.",
+    sxWhat: "What?", sxWhere: "Where?", sxWhen: "When?", sxPrice: "How much?", sxAny: "Anything", sxAnyDay: "Any day", sxAnywhere: "Anywhere",
+    sxKindShort: "Type", sxPickDays: "Which days of the week?", sxMaxPrice: "Maximum price", sxSelected: n => `${n} selected`,
+  },
+  ru: {
+    groupsTitle: "По типу",
+    groupTitle: { clubs: "Кружки", shows: "Выступления", events: "Мероприятия", workshops: "Мастерские и лекции", camps: "Лагеря и поездки", other: "Другое" },
+    groupCount: n => `Занятий: ${n}`,
+    dayShort: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], dayLong: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+    priceFree: "Бесплатно", priceUpTo: n => `До ₪${n}`, priceAny: "Любая цена", priceNote: "Занятия без указанной цены не попадают в фильтр по цене.",
+    sxWhat: "Что?", sxWhere: "Где?", sxWhen: "Когда?", sxPrice: "Сколько?", sxAny: "Всё", sxAnyDay: "Любой день", sxAnywhere: "Везде",
+    sxKindShort: "Тип", sxPickDays: "В какие дни недели?", sxMaxPrice: "Максимальная цена", sxSelected: n => `Выбрано: ${n}`,
+  },
+};
+(Object.keys(MORE) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE[l]));
+
+// Full-screen search, the type rows on Home and the permissions group in Settings.
+const MORE2: Record<Lang, Dict> = {
+  he: {
+    sxWeekdays: "אמצע השבוע", sxWeekend: "סוף השבוע", sxNearMe: "קרוב אליי", sxNearMeSub: "מה יש בסביבה שלך", sxPlaceCount: n => `${n} פעילויות`,
+    searchStart: "להתחיל לחפש", sxNext: "הבא", sxSearch: "חיפוש", sxClearAll: "ניקוי הכול", sxSkip: "דילוג",
+    sxTextLabel: "מילת חיפוש", sxPlacesLabel: "שכונות ומקומות", searchResultsTitle: "תוצאות החיפוש", groupAll: "הכול",
+    permsGroup: "הרשאות", permLocation: "מיקום", permLocOn: "פעיל. מרחקים והמפה לפי המיקום שלך, והוא לא נשמר.",
+    permLocOff: "כבוי. בלי מיקום לא מוצגים מרחקים.", permLocDenied: "חסום במכשיר. אפשר לאשר בהגדרות המכשיר.",
+    permAllow: "הפעלה", permOpenSettings: "להגדרות", permActive: "פעיל",
+  },
+  ar: {
+    sxWeekdays: "وسط الأسبوع", sxWeekend: "نهاية الأسبوع", sxNearMe: "قريب مني", sxNearMeSub: "ما حولك", sxPlaceCount: n => `${n} أنشطة`,
+    searchStart: "ابدأ البحث", sxNext: "التالي", sxSearch: "بحث", sxClearAll: "مسح الكل", sxSkip: "تخطٍّ",
+    sxTextLabel: "كلمة بحث", sxPlacesLabel: "أحياء وأماكن", searchResultsTitle: "نتائج البحث", groupAll: "الكل",
+    permsGroup: "الأذونات", permLocation: "الموقع", permLocOn: "مفعّل. المسافات والخريطة حسب موقعك، ولا يُحفظ.",
+    permLocOff: "متوقف. بدون الموقع لا تظهر المسافات.", permLocDenied: "محظور في الجهاز. يمكن السماح به في إعدادات الجهاز.",
+    permAllow: "تفعيل", permOpenSettings: "إلى الإعدادات", permActive: "مفعّل",
+  },
+  en: {
+    sxWeekdays: "Weekdays", sxWeekend: "Weekend", sxNearMe: "Near me", sxNearMeSub: "What is around you", sxPlaceCount: n => `${n} activities`,
+    searchStart: "Start your search", sxNext: "Next", sxSearch: "Search", sxClearAll: "Clear all", sxSkip: "Skip",
+    sxTextLabel: "Keyword", sxPlacesLabel: "Neighbourhoods and places", searchResultsTitle: "Search results", groupAll: "All",
+    permsGroup: "Permissions", permLocation: "Location", permLocOn: "On. Distances and the map use your location; it is not stored.",
+    permLocOff: "Off. Without location no distances are shown.", permLocDenied: "Blocked on this device. You can allow it in the device settings.",
+    permAllow: "Turn on", permOpenSettings: "Open settings", permActive: "On",
+  },
+  ru: {
+    sxWeekdays: "Будни", sxWeekend: "Выходные", sxNearMe: "Рядом со мной", sxNearMeSub: "Что есть поблизости", sxPlaceCount: n => `Занятий: ${n}`,
+    searchStart: "Начать поиск", sxNext: "Далее", sxSearch: "Поиск", sxClearAll: "Сбросить всё", sxSkip: "Пропустить",
+    sxTextLabel: "Ключевое слово", sxPlacesLabel: "Районы и места", searchResultsTitle: "Результаты поиска", groupAll: "Все",
+    permsGroup: "Разрешения", permLocation: "Местоположение", permLocOn: "Включено. Расстояния и карта по вашему местоположению; оно не сохраняется.",
+    permLocOff: "Выключено. Без местоположения расстояния не показываются.", permLocDenied: "Заблокировано на устройстве. Разрешить можно в настройках устройства.",
+    permAllow: "Включить", permOpenSettings: "В настройки", permActive: "Включено",
+  },
+};
+(Object.keys(MORE2) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE2[l]));
+
+// Jobs and volunteering as types, the browse tiles on Home and the "filters" sheet on the results page.
+const MORE3: Record<Lang, Dict> = {
+  he: {
+    groupTitle: { clubs: "חוגים", shows: "הופעות", events: "אירועים", workshops: "סדנאות והרצאות", camps: "קייטנות וטיולים", jobs: "תעסוקה", volunteer: "התנדבות", other: "אחר" },
+    browseTitle: "מה מחפשים?", filtersTitle: "מסננים", recForYou: "מומלצים עבורך", typeAll: "כל סוג",
+    secType: "סוג", secPrice: "מחיר", secDays: "ימים", secInterest: "תחום",
+    priceMinLabel: "מינימום", priceMaxLabel: "מקסימום", priceAndUp: n => `₪${n} ומעלה`,
+    showN: n => `הצגת ${n} פעילויות`, pillAll: "כל הפעילויות", backBtn: "חזרה", filterCount: n => `${n} מסננים`,
+  },
+  ar: {
+    groupTitle: { clubs: "نوادٍ", shows: "عروض", events: "فعاليات", workshops: "ورش ومحاضرات", camps: "مخيمات ورحلات", jobs: "عمل", volunteer: "تطوّع", other: "أخرى" },
+    browseTitle: "عمّ تبحث؟", filtersTitle: "عوامل التصفية", recForYou: "مقترح لك", typeAll: "كل الأنواع",
+    secType: "النوع", secPrice: "السعر", secDays: "الأيام", secInterest: "المجال",
+    priceMinLabel: "الحد الأدنى", priceMaxLabel: "الحد الأقصى", priceAndUp: n => `₪${n} فما فوق`,
+    showN: n => `عرض ${n} أنشطة`, pillAll: "كل الأنشطة", backBtn: "رجوع", filterCount: n => `${n} عوامل`,
+  },
+  en: {
+    groupTitle: { clubs: "Clubs", shows: "Shows", events: "Events", workshops: "Workshops & talks", camps: "Camps & trips", jobs: "Jobs", volunteer: "Volunteering", other: "Other" },
+    browseTitle: "What are you looking for?", filtersTitle: "Filters", recForYou: "Recommended for you", typeAll: "Any type",
+    secType: "Type", secPrice: "Price", secDays: "Days", secInterest: "Interest",
+    priceMinLabel: "Minimum", priceMaxLabel: "Maximum", priceAndUp: n => `₪${n}+`,
+    showN: n => `Show ${n} activities`, pillAll: "All activities", backBtn: "Back", filterCount: n => `${n} filters`,
+  },
+  ru: {
+    groupTitle: { clubs: "Кружки", shows: "Выступления", events: "Мероприятия", workshops: "Мастерские и лекции", camps: "Лагеря и поездки", jobs: "Работа", volunteer: "Волонтёрство", other: "Другое" },
+    browseTitle: "Что ищете?", filtersTitle: "Фильтры", recForYou: "Рекомендуем", typeAll: "Любой тип",
+    secType: "Тип", secPrice: "Цена", secDays: "Дни", secInterest: "Интересы",
+    priceMinLabel: "Минимум", priceMaxLabel: "Максимум", priceAndUp: n => `₪${n} и выше`,
+    showN: n => `Показать занятия: ${n}`, pillAll: "Все занятия", backBtn: "Назад", filterCount: n => `Фильтров: ${n}`,
+  },
+};
+(Object.keys(MORE3) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE3[l]));
+
+/** Location switch in Settings and the map. */
+const MORE4: Record<Lang, Record<string, any>> = {
+  he: { permLocOffApp: "כבוי באפליקציה. המיקום לא נבדק ולא מוצגים מרחקים.", permLocDeniedTap: "חסום. הפעלת המתג תבקש שוב הרשאה, ואם המכשיר לא מאפשר תוצג הדרך לאשר.",
+        locBlockedWeb: "המיקום חסום בדפדפן. אפשר לאשר דרך סמל המנעול שליד הכתובת ולרענן את העמוד.", locOffMap: "המיקום כבוי באפליקציה." },
+  ar: { permLocOffApp: "متوقف في التطبيق. لا يُقرأ الموقع ولا تظهر المسافات.", permLocDeniedTap: "محظور. تشغيل المفتاح يطلب الإذن مجددًا، وإن لم يسمح الجهاز تظهر طريقة السماح.",
+        locBlockedWeb: "الموقع محظور في المتصفح. يمكن السماح به من رمز القفل بجانب العنوان ثم إعادة تحميل الصفحة.", locOffMap: "الموقع متوقف في التطبيق." },
+  en: { permLocOffApp: "Off in the app. Location is not read and no distances are shown.", permLocDeniedTap: "Blocked. Turning the switch on asks again, or shows how to allow it if the device won’t ask.",
+        locBlockedWeb: "Location is blocked in the browser. Allow it from the lock icon next to the address, then reload.", locOffMap: "Location is off in the app." },
+  ru: { permLocOffApp: "Выключено в приложении. Местоположение не читается, расстояния не показываются.", permLocDeniedTap: "Заблокировано. Переключатель запросит разрешение снова или покажет, как его дать.",
+        locBlockedWeb: "Местоположение заблокировано в браузере. Разрешите его через значок замка у адреса и обновите страницу.", locOffMap: "Местоположение выключено в приложении." },
+};
+(Object.keys(MORE4) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE4[l]));

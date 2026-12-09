@@ -8,7 +8,7 @@
 //
 // Legacy function names are kept (recommendedActivities, toggleFavorite, ...).
 import { useSyncExternalStore } from "react";
-import { I18nManager, Platform } from "react-native";
+import { I18nManager, Linking, Platform } from "react-native";
 import { colorScheme } from "nativewind";
 import * as Location from "expo-location";
 import { store, hydrateStorage } from "./storage";
@@ -65,6 +65,7 @@ export const S = {
   params: {} as any,            // per-screen params: archive {mode,q}, otherProfile {userId}, followList {kind,userId}, profile {mode}
   detailId: null as string | null,   // activity detail is an overlay over any screen
   filterSheetOpen: false,
+  filtersOpen: false,
   mapSheetId: null as string | null, // full-screen map of one activity
 
   // --- data ---
@@ -91,10 +92,11 @@ export const S = {
 
   // --- location (memory only, never stored) ---
   userLoc: null as null | { lat: number; lng: number; acc?: number },
-  locStatus: "idle" as "idle" | "asking" | "granted" | "denied" | "unavailable",
+  locStatus: "idle" as "idle" | "asking" | "granted" | "denied" | "unavailable" | "off",
 
   // --- shared filter for Home, archive and map ---
   pf: { cats: [] as string[], kinds: [] as string[], places: [] as string[], radius: null as number | null,
+        days: [] as number[], free: false, priceMax: null as number | null,
         anchor: null as null | { lat: number; lng: number; label: string }, originMode: "me" as "me" | "anchor" },
 
   // --- feedback ---
@@ -156,8 +158,27 @@ export function applyDocLang() {
   try { I18nManager.allowRTL(true); if (I18nManager.isRTL !== rtl) I18nManager.forceRTL(rtl); } catch {}
   if (Platform.OS === "web" && typeof document !== "undefined") { document.documentElement.lang = S.lang; document.documentElement.dir = rtl ? "rtl" : "ltr"; }
 }
+let webThemePref = "system";
+let webThemeWatch = false;
+/**
+ * Native: nativewind switches the CSS variables itself. Web: tailwind runs with darkMode "class", so the classes only go dark
+ * when <html> has "dark" — set it here from the same choice useColorScheme() reports, or the hex palette used for icons
+ * (dark on a dark device) and the class colours (always light) disagree: white icons on a white page.
+ */
+function syncWebDarkClass() {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  const sysDark = typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = webThemePref === "dark" || (webThemePref !== "light" && sysDark);
+  document.documentElement.classList.toggle("dark", dark);
+}
 export function applyTheme(pref: string) {
   colorScheme.set(pref === "light" || pref === "dark" ? pref : "system");
+  webThemePref = pref;
+  syncWebDarkClass();
+  if (!webThemeWatch && Platform.OS === "web" && typeof matchMedia !== "undefined") {
+    webThemeWatch = true;
+    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", syncWebDarkClass);
+  }
 }
 /** Text size is a scale applied by components through scale()/fs() (see lib/scale.ts); nothing global to set on native. */
 export function applyTextSize(_size: string) { /* read from S.textSize */ }
@@ -230,12 +251,48 @@ export function topicsForCategory(list: any[], cat: string) {
 
 // ---------------------------------------------------------------- shared filter (pf)
 export const pfOrigin = () => (S.pf.originMode === "anchor" && S.pf.anchor ? S.pf.anchor : S.userLoc);
-export const pfActive = () => S.pf.cats.length + S.pf.kinds.length + S.pf.places.length + (S.pf.radius != null ? 1 : 0);
+export const pfActive = () => S.pf.cats.length + S.pf.kinds.length + S.pf.places.length + (S.pf.radius != null ? 1 : 0)
+  + (S.pf.days.length ? 1 : 0) + (S.pf.free || S.pf.priceMax != null ? 1 : 0);
+
+/** The home sections: activity_type grouped into a few names a teen recognises. Anything unknown is "other". */
+export const TYPE_GROUPS: { key: string; types: string[] }[] = [
+  { key: "clubs", types: ["club", "course"] },
+  { key: "jobs", types: ["job"] },
+  { key: "volunteer", types: ["volunteer"] },
+  { key: "shows", types: ["show"] },
+  { key: "events", types: ["event", "competition"] },
+  { key: "workshops", types: ["workshop", "lecture"] },
+  { key: "camps", types: ["camp", "tour"] },
+  { key: "other", types: [] },
+];
+export function typeGroupOf(a: any): string {
+  const g = TYPE_GROUPS.find(x => x.types.includes(a.activity_type));
+  if (g) return g.key;
+  if (!a.activity_type) return a.item_kind === "event" ? "events" : a.schedule_type === "recurring" ? "clubs" : "other";
+  return "other";
+}
+/** The poster each type tile borrows: the generated art of a category that reads as that type. */
+export const GROUP_ART: Record<string, string> = { clubs: "sport", shows: "stage", events: "music", workshops: "learning", camps: "nature", jobs: "jobs", volunteer: "volunteer", other: "gaming" };
+export const activitiesOfGroup = (key: string) => S.activities.filter(a => typeGroupOf(a) === key);
+const priceOf = (a: any): number | null => (a.price == null || a.price === "" || isNaN(Number(a.price)) ? null : Number(a.price));
 export function passesPF(a: any) {
   const pf = S.pf;
   if (pf.cats.length && !pf.cats.includes(a.category)) return false;
   if (pf.kinds.length && !pf.kinds.includes(detailKind(a))) return false;
   if (pf.places.length && !pf.places.includes(placeOf(a))) return false;
+  if (pf.days.length) {
+    // Weekly activities meet on recurrence_days (0 = Sunday); a dated one counts when it falls on a chosen day.
+    const rec: number[] = Array.isArray(a.recurrence_days) ? a.recurrence_days.map(Number) : [];
+    const on = rec.length ? rec : a.start_date ? [new Date(a.start_date + "T00:00:00").getDay()] : [];
+    if (!on.some(d => pf.days.includes(d))) return false;
+  }
+  if (pf.free || pf.priceMax != null) {
+    // An activity with no listed price is left out of a price filter rather than guessed.
+    const p = priceOf(a);
+    if (p == null) return false;
+    if (pf.free && p > 0) return false;
+    if (pf.priceMax != null && p > pf.priceMax) return false;
+  }
   if (pf.radius != null) {
     const o = pfOrigin();
     // No origin yet: the distance filter waits for one instead of hiding everything.
@@ -256,7 +313,13 @@ export function pfToggle(key: "cats" | "kinds" | "places", val: string) {
   logUserEvent("filter"); notify();
 }
 export function pfSetRadius(r: number | null) { S.pf.radius = r; logUserEvent("filter"); notify(); }
-export function pfClear() { S.pf.cats = []; S.pf.kinds = []; S.pf.places = []; S.pf.radius = null; notify(); }
+export function pfToggleDay(d: number) {
+  const i = S.pf.days.indexOf(d);
+  if (i >= 0) S.pf.days.splice(i, 1); else S.pf.days.push(d);
+  logUserEvent("filter"); notify();
+}
+export function pfSetPrice(free: boolean, max: number | null) { S.pf.free = free; S.pf.priceMax = max; logUserEvent("filter"); notify(); }
+export function pfClear() { S.pf.cats = []; S.pf.kinds = []; S.pf.places = []; S.pf.radius = null; S.pf.days = []; S.pf.free = false; S.pf.priceMax = null; notify(); }
 
 // ---------------------------------------------------------------- location
 export function distanceKm(a: any) {
@@ -272,7 +335,30 @@ export function distSuffix(a: any) {
   const d = distanceText(a);
   return d ? ` · ${L().distAway(d)}` : "";
 }
+export const LOC_OFF_KEY = "mb_loc_off";
+/** The user turned location off inside the app: nothing asks or reads it until they turn it on again. */
+export const locOffInApp = () => store.getItem(LOC_OFF_KEY) === "1";
+/** Turning location off forgets the fix and any distance filter; turning it on asks the system again. */
+export async function setLocationEnabled(on: boolean) {
+  if (on) { await allowLocation(); return; }
+  store.setItem(LOC_OFF_KEY, "1");
+  S.userLoc = null; S.locStatus = "off";
+  if (S.pf.originMode === "me") S.pf.radius = null;
+  notify();
+}
+/**
+ * Ask for location from inside the app. When the system will not show its dialog any more (blocked earlier), say where to
+ * allow it: the device settings on a phone, the lock icon in a browser (a web page cannot open those settings).
+ */
+export async function allowLocation() {
+  await requestLocation();
+  if (S.locStatus !== "denied") return;
+  if (Platform.OS === "web") toast(L().locBlockedWeb);
+  else Linking.openSettings().catch(() => {});
+}
+/** An explicit tap (a switch, "near me", a map button) is the user asking for location, so it also undoes "off". */
 export async function requestLocation() {
+  store.removeItem(LOC_OFF_KEY);
   S.locStatus = "asking"; notify();
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
@@ -281,13 +367,23 @@ export async function requestLocation() {
     S.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy ?? undefined }; S.locStatus = "granted"; notify();
   } catch { S.locStatus = "unavailable"; notify(); }
 }
-/** Already allowed earlier: take a fix without asking again. Otherwise wait for the soft prompt. */
+/**
+ * Opening the app (and opening the map) asks the system for location straight away — the device or browser dialog,
+ * no in-app prompt first. Already allowed: take a fix silently. Blocked for good: record it, Settings shows how to allow it.
+ */
 export async function initLocation() {
+  if (locOffInApp()) { S.locStatus = "off"; notify(); return; }
   try {
     const p = await Location.getForegroundPermissionsAsync();
-    if (p.status === "granted") requestLocation();
-    else if (p.status === "denied" && p.canAskAgain === false) { S.locStatus = "denied"; notify(); }
-  } catch { /* the soft prompt is the way in */ }
+    if (p.status === "granted" || p.canAskAgain !== false) requestLocation();
+    else { S.locStatus = "denied"; notify(); }
+  } catch { requestLocation(); }
+}
+/** The map asks again whenever it opens without a location. */
+export function ensureLocation() {
+  if (locOffInApp() || S.locStatus === "granted" || S.locStatus === "asking") return;
+  // Ask the system straight away, whatever happened before: the dialog shows whenever the device or browser still allows one.
+  requestLocation();
 }
 export function dismissLocPrompt() { store.setItem(LOC_DISMISS_KEY, "1"); notify(); }
 export const showLocPrompt = () =>

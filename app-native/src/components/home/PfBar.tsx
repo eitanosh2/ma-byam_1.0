@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { S, useT, notify, pfActive, pfToggle, go } from "@/lib/app";
+import { S, useT, notify, pfActive, pfToggle, pfSetPrice, pfClear, go } from "@/lib/app";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { useCol } from "@/lib/home";
@@ -35,8 +35,11 @@ export function PfTags() {
   pf.kinds.forEach(k => tags.push([(t as any).kindTypes[k], () => pfToggle("kinds", k)]));
   pf.places.forEach(p => tags.push([p, () => pfToggle("places", p)]));
   if (pf.radius != null) tags.push([`${t.mapKm(pf.radius)} · ${pf.originMode === "anchor" && pf.anchor ? pf.anchor.label : t.mapFromMe}`, () => { pf.radius = null; notify(); }]);
+  if (pf.days.length) tags.push([[...pf.days].sort().map(d => t.dayShort[d]).join(" "), () => { pf.days = []; notify(); }]);
+  if (pf.free) tags.push([t.priceFree, () => pfSetPrice(false, pf.priceMax)]);
+  else if (pf.priceMax != null) tags.push([t.priceUpTo(pf.priceMax), () => pfSetPrice(false, null)]);
   if (!tags.length) return null;
-  const clear = () => { pf.cats = []; pf.kinds = []; pf.places = []; pf.radius = null; notify(); };
+  const clear = () => pfClear();
   return (
     <View className="flex-row flex-wrap gap-2">
       {tags.map(([label, rm], i) => (
