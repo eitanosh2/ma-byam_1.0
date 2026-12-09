@@ -518,7 +518,7 @@ function refine(r: Row, pageAges?: [number, number]): { row: Row } | { skip: str
       recurrence_days: recurring && days?.length ? days : null,
       recurrence_freq: recurring && days?.length ? "weekly" : "none",
       category: STAGE.test(t) ? "stage" : r.category,
-      activity_type: activityType(String(r.activity_type ?? ""), title, !recurring),
+      activity_type: activityType(String(r.activity_type ?? ""), title, !recurring, String(r.description ?? ""), { topics: r.topics as string[] | undefined, category: STAGE.test(t) ? "stage" : r.category as string, startDate: r.start_date, endDate: r.end_date as string | null | undefined, days: days?.length }),
       title,
       description,
       short_description: null,
@@ -571,7 +571,7 @@ function toDraft(it: Item, src: Source, today: string): { row: Row } | { skip: s
     row: {
       item_kind: oneOff ? "event" : "activity",
       schedule_type: oneOff ? "one_time" : "recurring",
-      activity_type: activityType(it.kind, title, oneOff, String((it as any).description ?? "")),
+      activity_type: activityType(it.kind, title, oneOff, String((it as any).description ?? (it as any).short_description ?? ""), { topics: it.topics, category: it.category, startDate: date ?? null, endDate: null, days: days.length }),
       category: CATEGORIES.includes(it.category ?? "") ? it.category! : "learning",
       topics: (it.topics ?? []).map(text).filter(Boolean).slice(0, 3),
       title,
@@ -817,7 +817,7 @@ function coingRows(src: Source, recs: CoingRecord[], today: string) {
 
       const row = {
         item_kind: "activity", schedule_type: "recurring",
-        activity_type: activityType(undefined, title, false),
+        activity_type: activityType(undefined, title, false, prose.join(" "), { category: CATEGORY_WORDS.find(([re]) => re.test(`${title} ${p.body}`))?.[1], startDate: null, endDate: r.endsAt ? r.endsAt.slice(0, 10) : null, days: when.days?.length }),
         category: CATEGORY_WORDS.find(([re]) => re.test(`${title} ${p.body}`))?.[1] ?? "learning",
         topics: [], title, short_description: null,
         description: cleanDescription(prose.join(" "), src.organization) ?? title,

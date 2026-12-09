@@ -489,14 +489,34 @@ export function buildVolunteerRow(it: BookletItem, ctx: {
 
 // --------------------------------------------------------------- activities
 
-// Which kind of activity, from the title's own words first, then from what the
-// listing extraction said, then from its rhythm.
-export function activityType(kind: string | undefined, title: string, oneOff: boolean, text = ""): string {
+// Which kind of activity. In order: the title's own words, what the listing
+// extraction said, how the description opens, the topics, and finally the
+// schedule itself: a one-off is an event (a show on a stage), a recurring
+// class with a start and an end is a course (a short intensive one is a camp),
+// an open-ended weekly one is a club.
+export type TypeHints = { topics?: string[]; category?: string; startDate?: string | null; endDate?: string | null; days?: number };
+
+const DAY_MS = 86400000;
+const spanDays = (a?: string | null, b?: string | null) =>
+  a && b ? Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS) : null;
+
+export function activityType(kind: string | undefined, title: string, oneOff: boolean, text = "", hints: TypeHints = {}): string {
   const t = titleType(title);
   if (t) return t;
   if (kind && ["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition"].includes(kind)) return kind;
-  // The title says nothing: read how the description opens, never all of it (a club may mention a "workshop" in passing).
-  return titleType(text.trim().slice(0, 90)) || (oneOff ? "event" : "club");
+  const d = titleType(text.trim().slice(0, 90));
+  if (d) return d;
+  const tp = titleType((hints.topics ?? []).join(" "));
+  if (tp) return tp;
+  // Series wording in the description: "8 meetings", "a cycle".
+  if (/\d+\s*מפגשים|מחזור|קורס/.test(text)) return "course";
+  if (oneOff) return hints.category === "stage" ? "show" : "event";
+  const span = spanDays(hints.startDate, hints.endDate);
+  if (span != null && span >= 0) {
+    if (span <= 21 && (hints.days ?? 0) >= 3) return "camp";
+    if (span <= 240) return "course";
+  }
+  return "club";
 }
 
 function titleType(title: string): string | null {
