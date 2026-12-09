@@ -71,10 +71,10 @@ export default function AuthScreen() {
           <Icon name={signup ? (isRtl() ? "chevronBack" : "chevron") : "x"} size={signup ? 16 : 18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
-      <View className="mb-[26px] mt-2.5 w-full max-w-[300px] self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3 }}>
+      <View className="mb-3 mt-1 self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3, width: signup ? 260 : 120 }}>
         <Svg xml={signup ? authArtSvg() : loginArtSvg()} />
       </View>
-      <Text display weight="800" size={29} className="mb-4 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
+      <Text display weight="800" size={signup ? 29 : 24} className="mb-3 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
       <View className="w-full gap-4">
         <View className="gap-[7px]">
           <Text weight="700" size={13} className="text-ink-soft">{t.usernameLabel}</Text>
