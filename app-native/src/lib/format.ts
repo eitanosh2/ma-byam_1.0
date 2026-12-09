@@ -34,15 +34,29 @@ export function cleanActivity(a: any) {
 }
 
 export const hasCoords = (a: any) => typeof a.lat === "number" && typeof a.lng === "number";
-export const placeOf = (a: any) => a.neighborhood || a.location_name || "";
+/** The activity types stored in the database, in the order the filters list them. */
+export const ACTIVITY_TYPES = ["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition", "other", "job", "volunteer"];
+const AREA_HINTS = ["בית הכרם", "קריית היובל", "קריית מנחם", "תלפיות", "גבעת שאול", "רמת אשכול", "רמות", "גילה", "עין כרם", "מרכז העיר", "פסגת זאב", "הר חומה", "רחביה", "talpiot"];
+/** An area (neighbourhood), never a street address: the stored neighbourhood, else one named inside the venue text. */
+export const placeOf = (a: any) => {
+  if (a.neighborhood) return a.neighborhood;
+  const loc = String(a.location_name || "");
+  return AREA_HINTS.find(h => loc.includes(h)) || "";
+};
 
 export function kindLabel(a: any, t: Dict) {
+  const typed = (t as any).kindTypes?.[a.activity_type];
+  if (typed) return typed;
   if (a.item_kind === "event") return t.kindEvent;
   if (a.item_kind === "activity" && a.schedule_type === "recurring") return t.kindClub;
   return t.kindActivity;
 }
 
-export function detailKind(a: any): "event" | "club" | "activity" {
+/** The stored activity type, used by the filters. */
+export function detailKind(a: any): string { return a.activity_type || layoutKind(a); }
+
+/** How a detail screen lays out its facts and call to action. */
+export function layoutKind(a: any): "event" | "club" | "activity" {
   if (a.item_kind === "event") return "event";
   if (a.schedule_type === "recurring") return "club";
   return "activity";
@@ -102,7 +116,7 @@ export function ctaForKind(a: any, t: Dict): { href: string | null; label: strin
       ? { href: a.source_url, label: t.ctaPostponed, icon: "chevron", disabled: false }
       : { href: null, label: t.ctaPostponed, icon: null, disabled: true };
   }
-  const kind = detailKind(a);
+  const kind = layoutKind(a);
   const label = kind === "event" ? t.ctaTickets : kind === "club" ? t.ctaJoinClub : t.ctaRegister;
   const ic = kind === "event" ? "ticket" : "check";
   if (a.registration_url) return { href: a.registration_url, label, icon: ic, disabled: false };
@@ -114,7 +128,7 @@ export function ctaForKind(a: any, t: Dict): { href: string | null; label: strin
 export function factRowsFor(a: any, lang: Lang): [string, string, string][] {
   const t = STRINGS[lang];
   const when = whenText(a, lang);
-  const kind = detailKind(a);
+  const kind = layoutKind(a);
   const rows: [string, string, string][] = [];
   if (kind === "club") {
     rows.push(["repeat", when.main, when.sub]);

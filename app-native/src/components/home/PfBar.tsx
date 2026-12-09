@@ -6,7 +6,7 @@ import { Text } from "@/components/ui/text";
 import { useCol } from "@/lib/home";
 import { SHADOW } from "@/lib/ui";
 
-export const KIND_KEYS: Record<string, string> = { club: "kindClub", event: "kindEvent", activity: "kindActivity" };
+export const KIND_KEYS: Record<string, string> = Object.fromEntries(["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition", "other", "job", "volunteer"].map(k => [k, k]));
 
 /** Round filter button beside the search pill, with the active-count badge (Home and Archive). */
 export function FilterButton() {
@@ -32,7 +32,7 @@ export function PfTags() {
   const pf = S.pf;
   const tags: [string, () => void][] = [];
   pf.cats.forEach(c => tags.push([t.categories[c] || c, () => pfToggle("cats", c)]));
-  pf.kinds.forEach(k => tags.push([t[KIND_KEYS[k]], () => pfToggle("kinds", k)]));
+  pf.kinds.forEach(k => tags.push([(t as any).kindTypes[k], () => pfToggle("kinds", k)]));
   pf.places.forEach(p => tags.push([p, () => pfToggle("places", p)]));
   if (pf.radius != null) tags.push([`${t.mapKm(pf.radius)} · ${pf.originMode === "anchor" && pf.anchor ? pf.anchor.label : t.mapFromMe}`, () => { pf.radius = null; notify(); }]);
   if (!tags.length) return null;

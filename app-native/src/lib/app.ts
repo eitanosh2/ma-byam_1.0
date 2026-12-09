@@ -23,7 +23,7 @@ export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
   | "settings" | "otherProfile" | "followList" | "map";
 
-export type Notice = { title: string; body?: string; achKey?: string };
+export type Notice = { title: string; body?: string; achKey?: string; ms?: number };
 
 const ACTIVITY_COLS = [
   "id", "item_kind", "schedule_type", "category", "topics", "title",

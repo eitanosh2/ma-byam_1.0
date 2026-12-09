@@ -14,13 +14,13 @@ export default function BottomNav() {
   const t = useT(); const scheme = useScheme(); const insets = useSafeAreaInsets();
   const pal: any = PALETTE[scheme];
   const guest = S.isGuest;
-  const cur: Screen = S.screen === "settings" && !guest ? "profile" : S.screen === "map" || S.screen === "archive" ? "home" : S.screen;
+  const cur: Screen = S.screen === "settings" ? "profile" : S.screen === "map" || S.screen === "archive" ? "home" : S.screen;
   const tabs = [
     { id: "home" as Screen, key: "navHome", label: t.homeTab, show: true },
-    { id: "favorites" as Screen, key: "navFavorites", label: t.favoritesBtn, show: !guest },
-    { id: "social" as Screen, key: "navSocial", label: t.socialTab, show: !guest },
-    { id: "profile" as Screen, key: "navProfile", label: t.profileBtn, show: !guest },
-    { id: "settings" as Screen, key: "navSettings", label: t.settingsBtn, show: guest },
+    { id: "favorites" as Screen, key: "navFavorites", label: t.favoritesBtn, show: true },
+    { id: "social" as Screen, key: "navSocial", label: t.socialTab, show: true },
+    { id: "profile" as Screen, key: "navProfile", label: t.profileBtn, show: true },
+    { id: "settings" as Screen, key: "navSettings", label: t.settingsBtn, show: false },
   ];
   return (
     <View className="flex-row justify-center border-t border-border bg-background px-3.5 pt-1.5" style={{ paddingBottom: 6 + insets.bottom }}>

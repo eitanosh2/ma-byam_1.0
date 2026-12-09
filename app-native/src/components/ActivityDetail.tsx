@@ -3,6 +3,7 @@ import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   S, useApp, L as getT, isRtl, closeDetail, go, toggleFavorite, activityStatusInfo, followedFavoritesFor, activityById
+  , goRoot
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
 import { useColors, openUrl, splitSavedBy } from "@/lib/detail";
@@ -92,7 +93,7 @@ export default function ActivityDetail() {
   const t = getT();
   const status = activityStatusInfo(a);
   const cta = ctaForKind(a, t);
-  const canSave = !S.isGuest && !!S.currentUserId && !!a.id;
+  const canSave = !!a.id;
   const isFav = !!a.id && S.favoriteIds.has(a.id);
   const rows = factRowsFor(a, S.lang);
   const plateH = Math.min(420, Math.max(260, height * 0.46));
@@ -173,7 +174,7 @@ export default function ActivityDetail() {
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 14, end: 14, flexDirection: "row", justifyContent: "space-between" }}>
         <RoundBtn onPress={closeDetail} label={t.backLabel}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={24} color="#111111" strokeWidth={1.8} /></RoundBtn>
         {canSave ? (
-          <RoundBtn onPress={() => toggleFavorite(a.id)} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
+          <RoundBtn onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
             <FillIcon name="heart" size={24} stroke={isFav ? pal.stamp : "#111111"} fill={isFav ? pal.stamp : undefined} strokeWidth={1.8} />
           </RoundBtn>) : null}
       </View>

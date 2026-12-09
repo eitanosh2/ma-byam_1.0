@@ -79,7 +79,7 @@ export default function FilterSheet() {
             {sec(t.filterInterest, <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
               <Chip key={c} on={pf.cats.includes(c)} label={t.categories[c]} color={CATEGORY_COLOR[c]} onClick={() => pfToggle("cats", c)} />)}</View>)}
             {sec(t.filterKind, <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
-              <Chip key={k} on={pf.kinds.includes(k)} label={t[KIND_KEYS[k]]} onClick={() => pfToggle("kinds", k)} />)}</View>)}
+              <Chip key={k} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>)}
             {sec(t.filterPlace, <View className="flex-row flex-wrap gap-2">{pfPlaceList().map(p =>
               <Chip key={p} on={pf.places.includes(p)} label={p} onClick={() => pfToggle("places", p)} />)}</View>)}
             {sec(t.filterNear, <DistSection />)}

@@ -211,3 +211,10 @@ An Expo (SDK 58) + Expo Router + NativeWind 4 app, one codebase for iOS, Android
 - **RTL:** Hebrew default. Language switch needs no reload (root `direction`); `I18nManager.forceRTL` is also set for the next launch. On react-native-web `start/end` and `ps-/pe-` ignore the root direction (resolve to left/right): use flex rows or per-language checks there.
 - **Native vs web differences:** maps = `react-native-maps` (OSM tiles, `mapType="none"` on Android, no key) on device, Leaflet in `ActivityMap.web.tsx` on web, both showing a venue card instead of a popup; avatar/banner picked with `expo-image-picker` and uploaded as ArrayBuffer; select fields are bottom sheets; confirms use `Alert` (device) / `confirm` (web); search goes to the archive on submit; Home's card rows are sideways scroll rows (horizontal ScrollView, snapping per card) instead of one-post carousels; favourites sort is chips; edit-profile save bar is not sticky (also repeated at the foot).
 - **Not verified:** nothing was run on a physical device or in Expo Go (only the Metro web target and a web export); native maps, image picker, geolocation, swipe gestures, Arabic/Russian passes, quiz screens and profile save/upload were not exercised. Rebuilding with `npx expo start` on a phone is the next check.
+
+## One app: React Native (2026-12-09)
+
+The only frontend is `app-native/` (Expo / React Native, web included). The Vite web port (`src/`, `vite.config.ts`, root `index.html`) was deleted; the old single-file site lives on branch `the-old-version`. `docs/` now holds the Expo **web export** of the app (base path `/ma-byam_1.0`), so GitHub Pages serves the same app as the phone build.
+
+Rebuild the site: `npm run build:web` (exports to `dist-native-web/`), then copy `_expo/`, `assets/`, `favicon.ico`, `metadata.json` and `index.html` into `docs/` (keep `docs/manifest.json` and `docs/icons/`; re-add the manifest/apple-touch-icon/theme-color `<link>`s to the copied `index.html`).
+Types come from the database's `activity_type`; guests see all four tabs and get a "log in" screen on Favorites, Social and Profile.
