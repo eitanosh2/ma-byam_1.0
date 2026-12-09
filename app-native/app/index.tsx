@@ -36,8 +36,8 @@ export default function Index() {
         <View className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
           <Pressable accessible={false} className="absolute inset-0" onPress={() => {}} />
           <View className="flex-1 items-center justify-center px-2.5" style={{ paddingTop: insets.top + 66, paddingBottom: 84 + insets.bottom }} pointerEvents="box-none">
-            <View className="max-h-full w-full max-w-[430px] overflow-hidden rounded-[28px] border border-border bg-background" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }}>
-              <ScrollView key={S.screen + (S.params?.mode || "")} scrollEnabled={S.screen !== "welcome"} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerClassName="px-4 py-3"><Screen /></ScrollView>
+            <View className="h-full w-full max-w-[430px] overflow-hidden rounded-[28px] border border-border bg-background" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }}>
+              <ScrollView key={S.screen + (S.params?.mode || "")} scrollEnabled={S.screen !== "welcome"} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }} contentContainerClassName="px-4 py-3"><Screen /></ScrollView>
             </View>
           </View>
         </View>
