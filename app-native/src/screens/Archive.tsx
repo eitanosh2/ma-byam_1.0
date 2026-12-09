@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { S, useT, back, logUserEvent, newestActivities, weekActivities, recommendedActivities, categoryOrder,
+import { S, useT, back, logUserEvent, newestActivities, weekActivities, pfActivities, recommendedActivities, categoryOrder,
   topicsForCategory, matchesQuery, isRtl } from "@/lib/app";
 import { CATEGORY_COLOR } from "@/lib/format";
 import { Text } from "@/components/ui/text";
@@ -17,8 +17,8 @@ export default function Archive() {
   const [category, setCategory] = useState<string | null>(null);
   const [topic, setTopic] = useState<string | null>(null);
 
-  const title = mode === "new" ? t.newSectionTitle : mode === "week" ? t.weekSectionTitle : t.recommendedSectionTitle;
-  const base = mode === "new" ? newestActivities() : mode === "week" ? weekActivities() : recommendedActivities();
+  const title = mode === "jobs" ? t.jobsSectionTitle : mode === "volunteer" ? t.volunteerSectionTitle : mode === "new" ? t.newSectionTitle : mode === "week" ? t.weekSectionTitle : t.recommendedSectionTitle;
+  const base = mode === "jobs" || mode === "volunteer" ? pfActivities().filter(a => a.activity_type === (mode === "jobs" ? "job" : "volunteer")) : mode === "new" ? newestActivities() : mode === "week" ? weekActivities() : recommendedActivities();
   const list = base.filter(a => matchesQuery(a, q.trim()) && (!category || a.category === category) && (!topic || (a.topics || []).includes(topic)));
   const topics = category ? topicsForCategory(S.activities, category) : [];
   const clear = () => { setQ(""); setCategory(null); setTopic(null); };

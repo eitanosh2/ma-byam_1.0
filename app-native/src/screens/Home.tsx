@@ -17,7 +17,7 @@ import { useCol } from "@/lib/home";
 let homeCategory: string | null = null; // survives leaving Home, like the legacy homeState
 
 /** A row title that is itself the way to the archive, with the arrow right after it. */
-function Section({ title, mode, children }: { title: string; mode: "all" | "week" | "new"; children: React.ReactNode }) {
+function Section({ title, mode, children }: { title: string; mode: "all" | "week" | "new" | "jobs" | "volunteer"; children: React.ReactNode }) {
   const t = useT(); const pal = useCol();
   return (
     <View className="w-full gap-3">
@@ -37,6 +37,8 @@ export default function Home() {
   const [q, setQ] = useState("");
   const [, bump] = useState(0);
   const noData = S.activitiesStatus !== "ready";
+  const ofType = (k: string) => pfActivities().filter(a => a.activity_type === k).sort((a, b) => activityTimestamp(a) - activityTimestamp(b)).slice(0, POSTS_MAX);
+  const jobs = noData ? [] : ofType("job"); const volunteer = noData ? [] : ofType("volunteer");
 
   // Native difference: the web goes to the archive on the first typed character; on a phone that would dismiss the keyboard, so it goes on submit.
   const onSubmit = () => {
@@ -68,6 +70,8 @@ export default function Home() {
           <Section title={t.recommendedSectionTitle} mode="all"><PostCarousel list={recommendedActivities().slice(0, POSTS_MAX)} /></Section>
           <Section title={t.weekSectionTitle} mode="week"><PostCarousel list={weekActivities().slice(0, POSTS_MAX)} /></Section>
           <Section title={t.newSectionTitle} mode="new"><PostCarousel list={newestActivities().slice(0, POSTS_MAX)} /></Section>
+          {jobs.length ? <Section title={t.jobsSectionTitle} mode="jobs"><PostCarousel list={jobs} /></Section> : null}
+          {volunteer.length ? <Section title={t.volunteerSectionTitle} mode="volunteer"><PostCarousel list={volunteer} /></Section> : null}
           <View className="w-full gap-4 border-t border-border pt-6">
             <Text display weight="700" size={19} className="text-ink">{t.homeAllTitle}</Text>
             <ChipRow label={t.filterInterest}>

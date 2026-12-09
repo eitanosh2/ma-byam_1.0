@@ -10,7 +10,7 @@ export const STRINGS: Record<Lang, Dict> = {
     he: {
       appTitle: "מה בי״ם", appTagline: "פעילות, חוגים ואירועים לבני נוער",
       tabLogin: "התחברות", tabSignup: "הרשמה", usernameLabel: "שם משתמש", passwordLabel: "סיסמה",
-      or: "או", guestBtn: "כניסה בלי חשבון", guestExitBtn: "התחברות או הרשמה",
+      or: "או", guestBtn: "גלה פעילויות ללא חשבון!", jobsSectionTitle: "תעסוקה", volunteerSectionTitle: "מעורבות חברתית", guestExitBtn: "התחברות או הרשמה",
       errUsernameShort: "שם המשתמש חייב להיות באורך 3 תווים לפחות.",
       errUsernameChars: "שם המשתמש יכול להכיל רק אותיות באנגלית, מספרים וקו תחתון (_).",
       errPasswordRule: "הסיסמה חייבת להיות באורך 6 תווים לפחות ולהכיל לפחות אות אחת ומספר אחד.",
@@ -181,7 +181,7 @@ export const STRINGS: Record<Lang, Dict> = {
     ar: {
       appTitle: "ما بي\"م", appTagline: "أنشطة ونوادي وفعاليات للشباب",
       tabLogin: "تسجيل الدخول", tabSignup: "إنشاء حساب", usernameLabel: "اسم المستخدم", passwordLabel: "كلمة المرور",
-      or: "أو", guestBtn: "الاستمرار كزائر", guestExitBtn: "الخروج من وضع الزائر",
+      or: "أو", guestBtn: "اكتشف الأنشطة بدون حساب!", jobsSectionTitle: "عمل", volunteerSectionTitle: "تطوع", guestExitBtn: "الخروج من وضع الزائر",
       errUsernameShort: "يجب أن يكون اسم المستخدم 3 أحرف على الأقل.",
       errUsernameChars: "يمكن أن يحتوي اسم المستخدم على أحرف إنجليزية وأرقام و _ فقط.",
       errPasswordRule: "يجب أن تكون كلمة المرور 6 أحرف على الأقل وأن تحتوي على حرف واحد ورقم واحد على الأقل.",
@@ -351,7 +351,7 @@ export const STRINGS: Record<Lang, Dict> = {
     en: {
       appTitle: "Mah Ba\"im", appTagline: "Activities, clubs & events for teens",
       tabLogin: "Log in", tabSignup: "Sign up", usernameLabel: "Username", passwordLabel: "Password",
-      or: "or", guestBtn: "Continue as guest", guestExitBtn: "Exit guest mode",
+      or: "or", guestBtn: "Explore activities without an account!", jobsSectionTitle: "Jobs", volunteerSectionTitle: "Volunteering", guestExitBtn: "Exit guest mode",
       errUsernameShort: "The username must be at least 3 characters long.",
       errUsernameChars: "The username can only contain English letters, digits and _.",
       errPasswordRule: "The password must be at least 6 characters long and contain at least one letter and one digit.",
@@ -520,7 +520,7 @@ export const STRINGS: Record<Lang, Dict> = {
     ru: {
       appTitle: "Ма Баим", appTagline: "Кружки, занятия и мероприятия для подростков",
       tabLogin: "Вход", tabSignup: "Регистрация", usernameLabel: "Имя пользователя", passwordLabel: "Пароль",
-      or: "или", guestBtn: "Продолжить как гость", guestExitBtn: "Выйти из гостевого режима",
+      or: "или", guestBtn: "Смотреть занятия без аккаунта!", jobsSectionTitle: "Работа", volunteerSectionTitle: "Волонтёрство", guestExitBtn: "Выйти из гостевого режима",
       errUsernameShort: "Имя пользователя должно быть не короче 3 символов.",
       errUsernameChars: "Имя пользователя может содержать только английские буквы, цифры и _.",
       errPasswordRule: "Пароль должен быть не короче 6 символов и содержать хотя бы одну букву и одну цифру.",

@@ -27,7 +27,7 @@ export default function Index() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       {/* keyed by screen so the scroll position resets when the screen changes */}
-      <ScrollView key={S.screen} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled">
+      <ScrollView key={S.screen} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showNav}>
         {gated ? <LoginRequired kind={S.screen} /> : <Screen />}
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && <MapFab />}

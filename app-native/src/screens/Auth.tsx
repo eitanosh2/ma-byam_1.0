@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl } from "@/lib/app";
+import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl, enterAsGuest } from "@/lib/app";
 import { authArtSvg, loginArtSvg } from "@/art/art";
 import { Svg, Icon, useScheme } from "@/components/shared/Svg";
 import { PALETTE } from "@/theme";
@@ -66,9 +66,9 @@ export default function AuthScreen() {
     <View className="w-full items-stretch pb-6 pt-1">
       <View className="min-h-12 items-center justify-center">
         <Mark size={40} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => goRoot("welcome")}
-          className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
-          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal.ink} strokeWidth={2.1} />
+        <Pressable accessibilityRole="button" accessibilityLabel={signup ? t.backLabel : t.mapClose} onPress={() => (signup ? goRoot("welcome") : enterAsGuest())}
+          className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [signup && isRtl() ? "right" : "left"]: 0, top: 5 }}>
+          <Icon name={signup ? (isRtl() ? "chevronBack" : "chevron") : "x"} size={signup ? 16 : 18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
       <View className="mb-[26px] mt-2.5 w-full max-w-[300px] self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3 }}>
