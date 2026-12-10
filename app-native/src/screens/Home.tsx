@@ -1,7 +1,9 @@
 import { Pressable, View } from "react-native";
 import { useT, go, notify, recommendedActivities, weekActivities, newestActivities, pfActivities,
   TYPE_GROUPS, typeGroupOf, POSTS_MAX, isRtl, S } from "@/lib/app";
-import { activityTimestamp } from "@/lib/format";
+import { activityTimestamp, bidiIsolate, displayNameOf } from "@/lib/format";
+import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
+import { Cascade } from "@/components/ui/motion";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { PfTags } from "@/components/home/PfBar";
@@ -17,16 +19,16 @@ const ROW_MAX = 10;
 function Section({ title, mode, children }: { title: string; mode: string; children: React.ReactNode }) {
   const t = useT(); const pal = useCol();
   return (
-    <View className="w-full gap-3">
+    <Cascade style={{ width: "100%", gap: 12 }}>
       <View className="flex-row items-center justify-between">
-        <Text display weight="700" size={19} className="min-w-0 flex-shrink text-ink" numberOfLines={1}>{title}</Text>
+        <SectionTitle numberOfLines={1} className="min-w-0 flex-shrink">{title}</SectionTitle>
         <Pressable accessibilityRole="button" accessibilityLabel={`${t.seeAll}: ${title}`} onPress={() => go("archive", { mode })} hitSlop={8}
-          className="size-9 items-center justify-center rounded-full bg-secondary active:opacity-70">
-          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.ink} strokeWidth={2.4} />
+          className="size-9 items-center justify-center rounded-full bg-accent active:opacity-70">
+          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.accent} strokeWidth={2.4} />
         </Pressable>
       </View>
       {children}
-    </View>
+    </Cascade>
   );
 }
 
@@ -67,6 +69,7 @@ export default function Home() {
   return (
     <View className="gap-7 pb-16">
       <View className="gap-3.5">
+        <ScreenTitle sub={t.homeHelloSub}>{t.homeHello(S.currentUserId && S.userProfile ? bidiIsolate(displayNameOf(S.userProfile)) : undefined)}</ScreenTitle>
         <SearchPill />
         {!noData && <BrowseChips />}
         <PfTags />

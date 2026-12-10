@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { SvgXml } from "react-native-svg";
-import { S, useT, back, openDetail, getRelationship, canViewProfile, loadFavoritesFor, ACHIEVEMENTS } from "@/lib/app";
+import { S, useT, back, openDetail, getRelationship, canViewProfile, loadFavoritesFor } from "@/lib/app";
 import { sb } from "@/lib/supabase";
 import { LANG_DIR } from "@/lib/strings";
 import { displayNameOf, bidiIsolate } from "@/lib/format";
@@ -11,19 +11,12 @@ import { FollowButton } from "@/components/social/FollowButton";
 import { usePal } from "@/components/social/useInk";
 import { FavRow } from "@/components/activity/FavRow";
 import { Text } from "@/components/ui/text";
+import { Dots } from "@/components/ui/motion";
+import { ColorTag } from "@/components/ui/tag";
+import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { Image } from "react-native";
+import { RankPill, AchShelf } from "@/components/achievements/AchUI";
 
-// Local small badge (rounded hexagon in the achievement ink, mark on top). Replace with AchBadge from the Profile port when it lands.
-function MiniBadge({ def }: { def: (typeof ACHIEVEMENTS)[number] }) {
-  const pal = usePal();
-  const ink = pal[def.ink.replace(/^--/, "")] || pal.accent;
-  return (
-    <View style={{ width: 44, height: 46 }} className="items-center justify-center" accessibilityElementsHidden>
-      <SvgXml xml={`<svg viewBox="0 0 48 52"><path d="M24 5 41.3 15v22L24 47 6.7 37V15z" fill="${ink}"/></svg>`} width={44} height={46} style={{ position: "absolute" }} />
-      <Icon name={def.icon} size={20} color={pal.bg} />
-    </View>
-  );
-}
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return <View className="gap-3"><Text display weight="800" size={16}>{title}</Text>{children}</View>;
@@ -77,11 +70,10 @@ export default function OtherProfileScreen() {
     </View>
   );
 
-  if (!data) return <View>{backBtn}<Text className="pt-16 text-center text-ink-soft">…</Text></View>;
+  if (!data) return <View>{backBtn}<View className="pt-16"><Dots /></View></View>;
   if (data.missing) return <View>{backBtn}<Text className="pt-16 text-center text-ink-soft">{t.noUsersFoundMsg}</Text></View>;
 
   const { user, relationship, visible, favs, interests, counts, earned } = data;
-  const defs = ACHIEVEMENTS.filter(a => earned.has(a.key));
   const stat = (n: number, label: string, last?: boolean) => (
     <View className={"items-center gap-0.5 px-4 " + (last ? "" : "border-e border-border")}>
       <Text display weight="700" size={18}>{n}</Text><Text size={12} className="text-ink-soft">{label}</Text>
@@ -100,10 +92,11 @@ export default function OtherProfileScreen() {
       <View className="-mt-14 items-center gap-2">
         <UserAvatar u={user} size={88} force={visible} className="border-4 border-background" />
         <View className="flex-row items-center gap-2">
-          <Text display weight="800" size={29} className="text-center">{bidiIsolate(displayNameOf(user))}</Text>
+          <ScreenTitle center>{bidiIsolate(displayNameOf(user))}</ScreenTitle>
           {user.is_private ? <View accessibilityLabel={t.privateOn}><Icon name="lock" color={pal["ink-faint"]} /></View> : null}
         </View>
         <Text className="text-ink-soft">{bidiIsolate("@" + (user.username || ""))}</Text>
+        {visible || earned.size ? <View className="mt-1"><RankPill earned={earned} /></View> : null}
         <View className="my-1 flex-row items-center">
           {stat(counts.followers, t.followersLabel)}
           {stat(counts.following, t.followingLabel)}
@@ -114,7 +107,7 @@ export default function OtherProfileScreen() {
 
       <Block title={t.interestsHeading}>
         {interests.length
-          ? <View className="flex-row flex-wrap gap-2">{interests.map((v: string) => <View key={v} className="rounded-full bg-secondary px-3 py-1"><Text size={14}>{v}</Text></View>)}</View>
+          ? <View className="flex-row flex-wrap gap-2">{interests.map((v: string, i: number) => <ColorTag key={v} label={v} i={i} size={14} />)}</View>
           : <Text className="text-ink-soft">{t.noInterestsOther}</Text>}
       </Block>
 
@@ -126,13 +119,7 @@ export default function OtherProfileScreen() {
             : <Text className="text-ink-soft">{t.noFavoritesForUserMsg}</Text>}
       </Block>
 
-      <Block title={t.achievementsTitle}>
-        {defs.length
-          ? <View className="flex-row flex-wrap gap-3">{defs.map(def => (
-              <View key={def.key} className="w-[22%] items-center gap-1"><MiniBadge def={def} />
-                <Text size={11} className="text-center">{t.achievements[def.key][0]}</Text></View>))}</View>
-          : <Text className="text-ink-soft">{t.noAchievementsOther}</Text>}
-      </Block>
+      <AchShelf earned={earned} title={t.achievementsTitle} empty={t.noAchievementsOther} other />
     </View>
   );
 }

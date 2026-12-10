@@ -1,6 +1,6 @@
 // Profile / questionnaire data helpers (ported from legacy showProfile, saveProfileEdits, uploadProfileMedia, saveQuizProgress).
 import { sb } from "./supabase";
-import { S, L, notify, toast, showNotice, checkAchievements, awardAchievements, passwordProblem } from "./app";
+import { S, L, notify, toast, showNotice, checkAchievements, passwordProblem } from "./app";
 
 export type ProfileState = {
   firstName: string; lastName: string; school: string; ageRange: string; grade: string | null; gradeLabel: string;
@@ -60,11 +60,6 @@ export type SaveResult = { ok: true } | { ok: false; field?: "displayName" | "pa
 
 export async function saveProfileEdits(ps: ProfileState, password: string, baseline: string): Promise<SaveResult> {
   const t = L();
-  const before = JSON.parse(baseline);
-  const after = JSON.parse(profileEditSnapshot(ps, password));
-  // Which questionnaire answers this save changes (for the "changed" achievement).
-  const prefsChanged = ["firstName", "lastName", "ageRange", "grade", "area", "topics", "types"]
-    .some(k => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
   try {
     const newDisplayName = (ps.displayName || "").trim() || null;
     if (newDisplayName !== ((S.userProfile?.display_name || "").trim() || null)) {
@@ -91,8 +86,6 @@ export async function saveProfileEdits(ps: ProfileState, password: string, basel
     await sb.from("user_preferences").upsert({ user_id: S.currentUserId, ...fields });
     S.currentInterestTopics = ps.interestTopics;
     S.myPrefs = { ...(S.myPrefs || {}), ...fields };
-    const firstFilled = S.myPrefs.completed_at ? Date.parse(S.myPrefs.completed_at) : NaN;
-    if (prefsChanged && Date.now() - firstFilled >= 30 * 864e5) awardAchievements(["changed"]);
     checkAchievements(); notify();
     return { ok: true };
   } catch (err) {

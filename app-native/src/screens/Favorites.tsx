@@ -5,6 +5,8 @@ import { S, useT, goRoot, logUserEvent, awardAchievements, baseFavorites, catego
 import { CATEGORY_COLOR } from "@/lib/format";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
+import { EmptyState, Scene } from "@/components/ui/empty-state";
+import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { SearchBar } from "@/components/home/SearchBar";
 import { Chip, ChipRow } from "@/components/home/Chip";
 import { FavRow } from "@/components/activity/FavRow";
@@ -65,17 +67,14 @@ export default function Favorites() {
 
   return (
     <View className="gap-[22px]">
-      <Text display weight="800" size={29} className="text-ink">{t.favoritesTitle}</Text>
+      <ScreenTitle>{t.favoritesTitle}</ScreenTitle>
 
       {!all.length ? (
-        <View className="w-full items-center gap-3.5 px-5 pb-[30px] pt-[46px]">
-          <View className="mb-0.5 size-[58px] items-center justify-center rounded-[18px] bg-accent"><Icon name="heart" size={24} color={pal.accent} /></View>
-          <Text display weight="800" size={22} className="text-center text-ink">{t.favEmptyTitle}</Text>
-          <Text size={15} className="max-w-[300px] text-center text-ink-soft">{t.favEmptyNoFavoritesMsg}</Text>
-          <Pressable accessibilityRole="button" onPress={() => goRoot("home")} className="mt-1.5 min-h-[54px] w-full max-w-[260px] items-center justify-center rounded-full bg-primary px-[22px] py-3.5">
+        <EmptyState scene="favorites" height={130} title={t.favEmptyTitle} body={t.favEmptyNoFavoritesMsg}>
+          <Pressable accessibilityRole="button" onPress={() => goRoot("home")} className="min-h-[54px] w-[260px] items-center justify-center rounded-full bg-primary px-[22px] py-3.5 active:opacity-90">
             <Text display weight="700" size={16} className="text-primary-foreground">{t.favEmptyNoFavoritesCta}</Text>
           </Pressable>
-        </View>
+        </EmptyState>
       ) : (
         <>
           <View className="w-full gap-3.5">
@@ -83,7 +82,7 @@ export default function Favorites() {
             <ChipRow label={t.filterInterest}>
               <Chip on={favState.category === null} label={`${t.chipAll} (${all.length})`} onClick={() => { favState.category = null; favState.topic = null; rerender(); }} />
               {categoryOrder().filter(c => categoriesPresent.has(c)).map(c => (
-                <Chip key={c} on={favState.category === c} label={`${t.categories[c] || c} (${inCat(c).length})`} color={CATEGORY_COLOR[c]}
+                <Chip key={c} on={favState.category === c} label={`${t.categories[c] || c} (${inCat(c).length})`} cat={c}
                   onClick={() => { favState.category = favState.category === c ? null : c; favState.topic = null; if (favState.category) logUserEvent("filter"); rerender(); }} />
               ))}
             </ChipRow>
@@ -101,19 +100,17 @@ export default function Favorites() {
               <Text size={13} weight="600" className="text-ink-soft">{t.favSortLabel}</Text>
               <ChipRow label={t.favSortLabel}>
                 {sorts.map(([v, label]) => (
-                  <Chip key={v} small on={favState.sort === v} label={label} onClick={() => { favState.sort = v; awardAchievements(["organized"]); rerender(); }} />
+                  <Chip key={v} small on={favState.sort === v} label={label} onClick={() => { favState.sort = v; rerender(); }} />
                 ))}
               </ChipRow>
             </View>
           </View>
           {!visible.length && !ghosts.length ? (
-            <View className="w-full items-center gap-3.5 px-5 pb-[30px] pt-[46px]">
-              <View className="mb-0.5 size-[58px] items-center justify-center rounded-[18px] bg-accent"><Icon name="search" size={24} color={pal.accent} /></View>
-              <Text size={15} className="max-w-[300px] text-center text-ink-soft">{t.emptyStateMsg}</Text>
-              <Pressable accessibilityRole="button" onPress={clear} className="mt-1.5 min-h-[54px] w-full max-w-[220px] items-center justify-center rounded-full border border-input bg-card px-[22px] py-3.5">
-                <Text display weight="700" size={16} className="text-ink">{t.clearFiltersBtn}</Text>
+            <EmptyState scene="noResults" body={t.emptyStateMsg}>
+              <Pressable accessibilityRole="button" onPress={clear} className="min-h-[50px] w-[220px] items-center justify-center rounded-full bg-accent px-[22px] py-3 active:opacity-80">
+                <Text display weight="700" size={16} className="text-primary">{t.clearFiltersBtn}</Text>
               </Pressable>
-            </View>
+            </EmptyState>
           ) : <View className="w-full gap-2.5">{shown}</View>}
         </>
       )}

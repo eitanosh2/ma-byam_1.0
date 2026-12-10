@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { sb, withTimeout, isNetworkFailure } from "@/lib/supabase";
-import { S, useApp, L as getT, toast } from "@/lib/app";
+import { S, useApp, L as getT, toast, awardAchievements, checkAchievements } from "@/lib/app";
 import { fmtDate } from "@/lib/format";
 import { confirmAsync, useColors } from "@/lib/detail";
 import { FillIcon, dirStyle } from "@/components/detail/parts";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
+import { EmptyState, Scene } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { textScale } from "@/lib/scale";
 
@@ -24,7 +25,7 @@ function Stars({ value, size = 17 }: { value: number; size?: number }) {
   const filled = Math.round(value);
   return (
     <View className="flex-row gap-0.5">
-      {[1, 2, 3, 4, 5].map(n => <FillIcon key={n} name="star" size={size} stroke={n <= filled ? pal.gold : pal.ink} fill={n <= filled ? pal.gold : undefined} strokeWidth={1.8} />)}
+      {[1, 2, 3, 4, 5].map(n => <FillIcon key={n} name="star" size={size} stroke={pal.gold} fill={n <= filled ? pal.gold : undefined} strokeWidth={1.8} />)}
     </View>
   );
 }
@@ -78,11 +79,14 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
     if (!uid || !draft.rating) return;
     setSaving(true);
     const body = draft.body.trim().slice(0, REVIEW_MAX);
+    const firstOnIt = !mine && count === 0;
     try {
       const { error } = await withTimeout(sb.from("activity_reviews").upsert({
         activity_id: activityId, user_id: uid, rating: draft.rating, body: body || null, is_anonymous: draft.anonymous
       }, { onConflict: "activity_id,user_id" })) as any;
       if (error) throw error;
+      S.socialFactsCache = null; checkAchievements();
+      if (firstOnIt) awardAchievements(["first_voice"]);
       await load({ forceDraft: true });   // show what was stored, not what was typed
       setOpen(true);
       toast(t.reviewSaved);
@@ -142,7 +146,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
                 );
               })}
             </View>
-          ) : <Text size={13} className="text-ink-soft">{t.noReviewsYet}</Text>}
+          ) : <EmptyState scene="reviews" height={70} body={t.noReviewsYet} />}
 
           {!canWrite ? <Text size={13} className="text-ink-soft">{t.reviewGuestNote}</Text> : (
             <View className="gap-[11px]">
@@ -151,7 +155,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
                 {[1, 2, 3, 4, 5].map(n => (
                   <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n <= draft.rating }} accessibilityLabel={t.starsAria(n)}
                     onPress={() => setDraft(d => ({ ...d, rating: n }))} hitSlop={4} className="active:scale-90">
-                    <FillIcon name="star" size={27} stroke={n <= draft.rating ? pal.gold : pal.ink} fill={n <= draft.rating ? pal.gold : undefined} strokeWidth={1.8} />
+                    <FillIcon name="star" size={27} stroke={pal.gold} fill={n <= draft.rating ? pal.gold : undefined} strokeWidth={1.8} />
                   </Pressable>))}
               </View>
               <TextInput multiline maxLength={REVIEW_MAX} placeholder={t.reviewPlaceholder} placeholderTextColor={pal["ink-faint"]} accessibilityLabel={t.reviewBodyLabel}
@@ -170,8 +174,8 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
               </View>
               <View className="flex-row gap-2.5">
                 <Pressable accessibilityRole="button" disabled={!draft.rating || saving} onPress={submit}
-                  className={cn("min-h-[46px] flex-1 items-center justify-center rounded-md bg-ink", (!draft.rating || saving) && "opacity-40")}>
-                  <Text display weight="700" size={14.5} className="text-background">{saving ? t.savingBtn : mine ? t.updateReview : t.submitReview}</Text>
+                  className={cn("min-h-[46px] flex-1 items-center justify-center rounded-md bg-primary", (!draft.rating || saving) && "opacity-40")}>
+                  <Text display weight="700" size={14.5} className="text-primary-foreground">{saving ? t.savingBtn : mine ? t.updateReview : t.submitReview}</Text>
                 </Pressable>
                 {mine && (
                   <Pressable accessibilityRole="button" onPress={remove} className="min-h-[46px] items-center justify-center rounded-2xl border border-border px-4">

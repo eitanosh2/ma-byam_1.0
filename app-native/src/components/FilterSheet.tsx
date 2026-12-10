@@ -180,7 +180,7 @@ export default function FilterSheet() {
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterInterest}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
-          <Chip key={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
+          <Chip key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
           <Chip key={k} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
@@ -233,7 +233,7 @@ export default function FilterSheet() {
     <Modal visible={S.filterSheetOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={close} statusBarTranslucent>
       {/* Modal content lives outside the root view, so the direction is set again here */}
       <View className="flex-1 bg-background" style={{ direction: LANG_DIR[S.lang], paddingTop: insets.top }}>
-        <View className="mx-auto w-full max-w-[430px] flex-1">
+        <View className="mx-auto w-full flex-1">
           <View className="flex-row items-center px-4 pb-2 pt-3">
             <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close}
               className="size-10 items-center justify-center rounded-full border border-border bg-card" style={SHADOW.card}>
@@ -255,8 +255,8 @@ export default function FilterSheet() {
                 <Text display weight="700" size={15} className="text-primary-foreground">{`${t.sxSearch} · ${count}`}</Text>
               </Pressable>
             ) : (
-              <Pressable accessibilityRole="button" onPress={next} className="rounded-xl bg-foreground px-8 py-3.5 active:opacity-90">
-                <Text display weight="700" size={15} className="text-background">{t.sxNext}</Text>
+              <Pressable accessibilityRole="button" onPress={next} className="rounded-xl bg-primary px-8 py-3.5 active:opacity-90">
+                <Text display weight="700" size={15} className="text-primary-foreground">{t.sxNext}</Text>
               </Pressable>
             )}
           </View>

@@ -3,6 +3,7 @@ import { S, useApp, useT, openDetail, distSuffix, activityStatusInfo } from "@/l
 import { whenText, priceCompact, seatsCompact } from "@/lib/format";
 import { Text } from "@/components/ui/text";
 import { SaveButton } from "./SaveButton";
+import { SendButton } from "./SendButton";
 import { FriendsMeta } from "./FriendsMeta";
 import { PlateImage } from "./PlateImage";
 import { useCol } from "@/lib/home";
@@ -18,6 +19,7 @@ export function ListingCard({ a }: { a: any }) {
       <View className="w-full">
         <PlateImage a={a} className="w-full rounded-2xl" style={{ aspectRatio: 20 / 13 }} />
         <SaveButton a={a} variant="plate" className="end-3 top-3" />
+        <SendButton a={a} variant="plate" top={50} end={12} />
       </View>
       <View className="gap-0.5 px-0.5">
         <View className="flex-row items-start justify-between gap-3">

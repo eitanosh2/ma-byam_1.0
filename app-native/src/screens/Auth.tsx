@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl } from "@/lib/app";
-import { authArtSvg, loginArtSvg } from "@/art/art";
+import { authArtSvg } from "@/art/art";
+import { LoginArt } from "@/components/auth/LoginArt";
 import { Svg, Icon, useScheme } from "@/components/shared/Svg";
 import { PALETTE } from "@/theme";
 import { PlateBtn, TextLink, Mark } from "@/components/auth/buttons";
@@ -66,14 +67,16 @@ export default function AuthScreen() {
     <View className="w-full items-stretch pb-6 pt-1">
       <View className="min-h-12 items-center justify-center">
         <Mark size={40} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => goRoot("welcome")}
+        <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={() => goRoot("welcome")}
           className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
-          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal.ink} strokeWidth={2.1} />
+          <Icon name="x" size={18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
-      <View className="mb-3 mt-1 self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3, width: 260 }}>
-        <Svg xml={signup ? authArtSvg() : loginArtSvg()} />
-      </View>
+      {signup ? (
+        <View className="mb-3 mt-1 self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3, width: 260 }}>
+          <Svg xml={authArtSvg()} />
+        </View>
+      ) : <LoginArt width={260} />}
       <Text display weight="800" size={29} className="mb-3 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
       <View className="w-full gap-4">
         <View className="gap-[7px]">

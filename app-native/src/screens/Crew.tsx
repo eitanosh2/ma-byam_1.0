@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { S, useApp, back, go, goRoot, isRtl, showNotice } from "@/lib/app";
+import { S, useApp, back, go, goRoot, isRtl, showNotice, activityById } from "@/lib/app";
 import {
-  crewById, postCrewChat, renameCrew, setCrewPic, isAdmin, isAdminId, removeMember, setAdmin, meId, newEvent, leaveCrew, status, counts, eventActivity, eventTitle, meetSet, meetLine, meetSig,
+  crewById, postCrewChat, renameCrew, setCrewPic, isAdmin, isAdminId, removeMember, cancelCrewInvite, setAdmin, meId, newEvent, leaveCrew, status, counts, eventActivity, eventTitle, meetSet, meetLine, meetSig,
   meetCenter, stepDone, actsText, answer, post, updateEvent, isoDay, dayText, STEPS, RSVP_LABEL,
   type Crew, type CrewEvent, type Member, type Step, type Rsvp,
 } from "@/lib/crews";
@@ -18,7 +18,10 @@ import { KindLabel } from "@/components/activity/KindLabel";
 import ActivityMap from "@/components/map/ActivityMap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { Text } from "@/components/ui/text";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ActivityMini } from "@/components/activity/ActivityMini";
 
 // One route for the crew: params { crewId } is its profile, { crewId, eventId, step } one activity's page.
 export default function CrewScreen() {
@@ -49,7 +52,7 @@ const H = ({ children, quiet }: { children: ReactNode; quiet?: boolean }) =>
 
 function Tags({ m, c }: { m: Member; c: Crew }) {
   const tags = [isAdminId(c, m.id) && "ניהול", m.id === meId() && "אני"].filter(Boolean) as string[];
-  return <>{tags.map(t => <View key={t} className="rounded-full bg-secondary px-2 py-px"><Text size={11.5} weight="700" className="text-ink-soft">{t}</Text></View>)}</>;
+  return <>{tags.map(t => <View key={t} className="rounded-full bg-accent px-2 py-px"><Text size={11.5} weight="700" className="text-primary">{t}</Text></View>)}</>;
 }
 
 function MemberRow({ m, c, end }: { m: Member; c: Crew; end?: ReactNode }) {
@@ -95,7 +98,7 @@ function CrewChat({ c }: { c: Crew }) {
         <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} />
       </Pressable>
       <Hint icon="lock">רק חברי החבורה רואים את הצ׳אט.</Hint>
-      <View className="min-h-[220px] gap-2.5 rounded-2xl bg-secondary p-3">
+      <View className="min-h-[220px] gap-2.5 rounded-2xl bg-accent p-3">
         {c.chat.map((m, i) => {
           if ("system" in m && m.system) return <Text key={i} size={12.5} className="text-center text-ink-soft">{m.text}</Text>;
           const mine = m.from === meId();
@@ -105,7 +108,8 @@ function CrewChat({ c }: { c: Crew }) {
               {mine ? null : <UserAvatar u={asUser(who)} size={26} />}
               <View className={"max-w-[82%] gap-1 rounded-2xl px-3 py-2 " + (mine ? "bg-primary" : "border border-border bg-card")}>
                 {mine ? null : <Text size={12} weight="700" className="text-ink-soft">{who.name}{isAdminId(c, who.id) ? " · ניהול" : ""}</Text>}
-                <Text className={mine ? "text-primary-foreground" : undefined}>{m.text}</Text>
+                {"activityId" in m && m.activityId && activityById(m.activityId) ? <View style={{ minWidth: 220 }}><ActivityMini a={activityById(m.activityId)} /></View> : null}
+                {m.text ? <Text className={mine ? "text-primary-foreground" : undefined}>{m.text}</Text> : null}
                 <Text size={11} className={mine ? "text-primary-foreground opacity-80" : "text-ink-faint"}>{time(m.at)}</Text>
               </View>
             </View>
@@ -232,6 +236,15 @@ function CrewProfile({ c }: { c: Crew }) {
             </View>
           );
         })}
+        {(c.invited || []).length ? <>
+          <Text weight="700" size={13} className="mt-2 text-ink-soft">מחכים לאישור</Text>
+          {(c.invited || []).map(m => (
+            <View key={m.id} style={{ opacity: .7 }}>
+              <MemberRow m={m} c={c} end={admin && editing
+                ? <Button size="sm" variant="outline" label="ביטול הזמנה" onPress={() => cancelCrewInvite(c, m.id)} />
+                : <Icon name="hourglass" size={16} color={pal["ink-faint"]} />} />
+            </View>))}
+        </> : null}
         {admin && editing && !adding ? <Button variant="outline" label="הוספת חברים" onPress={() => setAdding(true)} className="mt-2"><Icon name="userPlus" size={16} color={pal.ink} /></Button> : null}
       </View>
       {admin && editing && adding ? <AddMembersCard c={c} onDone={() => setAdding(false)} /> : null}
@@ -239,14 +252,13 @@ function CrewProfile({ c }: { c: Crew }) {
 
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
-          <H>פעילויות פועלות</H>
+          <H>פעילויות קרובות</H>
           {isAdmin(c) && active.length ? <Button size="sm" variant="outline" label="פעילות חדשה" onPress={open}><Icon name="plus" size={15} color={pal.ink} /></Button> : null}
         </View>
         {active.length ? active.map(ev => <EventCard key={ev.id} c={c} ev={ev} />)
-          : <View className="items-center gap-3 rounded-2xl border border-dashed border-input px-5 py-6">
-              <Text className="text-ink-soft">עוד אין פעילויות בחבורה.</Text>
+          : <EmptyState card scene="crewEmpty" height={90} title="השמיכה פרוסה, חסרה תוכנית" body="עוד אין פעילויות בחבורה.">
               {isAdmin(c) ? <Button label="יאללה, פעילות ראשונה" onPress={open}><Icon name="plus" size={16} color={pal["accent-ink"]} /></Button> : null}
-            </View>}
+            </EmptyState>}
       </View>
 
       {cancelled.length > 0 && (
@@ -375,10 +387,7 @@ function StepActivity({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step)
     <View className="gap-3">
       <H>מה עושים?</H>
       <Hint>בחירת פעילות. מה ששמרת מופיע ראשון.</Hint>
-      <View className="h-11 flex-row items-center gap-2 rounded-full border border-input bg-card px-4">
-        <Icon name="search" color={pal["ink-faint"]} />
-        <Input value={q} onChangeText={setQ} placeholder="חיפוש פעילות…" className="h-full min-h-0 flex-1 border-0 bg-transparent px-0" />
-      </View>
+      <SearchField value={q} onChangeText={setQ} placeholder="חיפוש פעילות…" />
       {list.length ? list.map(x => (
         <Pressable key={x.id} accessibilityRole="button" onPress={() => updateEvent(ev, { activityId: x.id })} className="active:opacity-80">
           <ActMini a={x} end={S.favoriteIds.has(x.id) ? <Icon name="heart" size={18} color={pal.accent} /> : null} />
@@ -432,7 +441,7 @@ function StepWho({ c, ev }: { c: Crew; ev: CrewEvent }) {
                   <Stack ms={who.slice(0, 3)} size={20} />
                   <Text weight="700" size={13} className="text-ink-soft">{who.length}</Text>
                 </View>
-                <View className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                <View className="h-1.5 overflow-hidden rounded-full bg-accent">
                   <View className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: k === "no" ? pal["ink-faint"] : pal.accent }} />
                 </View>
               </View>
@@ -534,7 +543,7 @@ function StepChat({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step) => 
   return (
     <View className="gap-3">
       <Hint icon="lock">רק חברי החבורה רואים את הצ׳אט.</Hint>
-      <View className="gap-2.5 rounded-2xl bg-secondary p-3">
+      <View className="gap-2.5 rounded-2xl bg-accent p-3">
         {ev.chat.map((m, i) => {
           if (m.type === "system") return <Text key={i} size={12.5} className="text-center text-ink-soft">{m.text}</Text>;
           const who = byId[m.from] || { id: m.from, name: "?", username: "", avatar_url: null };

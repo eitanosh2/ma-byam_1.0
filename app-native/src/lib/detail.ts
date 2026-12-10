@@ -21,12 +21,13 @@ export const activityLink = (a: any) => SHARE_BASE + "?a=" + encodeURIComponent(
 
 /** Opens the system share sheet (every app that accepts text: WhatsApp, Telegram, SMS, mail, copy…) with a message and the activity's link.
  *  Browsers without a share sheet (desktop) fall back to WhatsApp Web. */
-export async function shareActivity(a: any, message: string) {
-  const url = activityLink(a);
+export function shareActivity(a: any, message: string) { return shareUrl(a.title, message, activityLink(a)); }
+/** The same sheet for any link (an invite, too). */
+export async function shareUrl(title: string, message: string, url: string) {
   try {
     if (Platform.OS === "web") {
       const nav: any = typeof navigator !== "undefined" ? navigator : null;
-      if (nav?.share) { await nav.share({ title: a.title, text: message, url }); return; }
+      if (nav?.share) { await nav.share({ title, text: message, url }); return; }
       Linking.openURL("https://wa.me/?text=" + encodeURIComponent(message + "\n" + url)).catch(() => {});
       return;
     }

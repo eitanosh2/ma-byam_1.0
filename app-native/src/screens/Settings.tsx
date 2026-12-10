@@ -1,13 +1,14 @@
 import * as React from "react";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { S, useT, back, doSignOut, isRtl, setLocationEnabled } from "@/lib/app";
+import { S, useT, back, doSignOut, isRtl, setLocationEnabled, setAchSound } from "@/lib/app";
 import { LANG_NAME, type Lang } from "@/lib/strings";
 import { saveProfileField, changeLanguage, changeTheme, changeTextSize } from "@/lib/settings";
 import { Icon, useScheme } from "@/components/shared/Svg";
 import { PALETTE } from "@/theme";
 import { Seg } from "@/components/settings/Seg";
 import { Text } from "@/components/ui/text";
+import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { Button } from "@/components/ui/button";
 
 const Group = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -68,7 +69,7 @@ export default function SettingsScreen() {
           <Text weight="700" size={14} className="text-ink-soft">{t.profileTitle}</Text>
         </Pressable>
       )}
-      <Text display weight="800" size={29}>{t.settingsTitle}</Text>
+      <ScreenTitle>{t.settingsTitle}</ScreenTitle>
 
       {loggedIn && (
         <Group label={t.accountGroup}>
@@ -78,6 +79,10 @@ export default function SettingsScreen() {
                 { value: "true", label: t.privateOn, icon: <Icon name="lock" size={16} color={isPrivate ? pal.bg : pal["ink-soft"]} strokeWidth={2.1} /> },
                 { value: "false", label: t.privateOff, icon: <Icon name="users" size={16} color={!isPrivate ? pal.bg : pal["ink-soft"]} strokeWidth={2.1} /> },
               ]} />
+          </Row>
+          <Row stack title={t.crewAskLabel} hint={t.crewAskHint}>
+            <Seg value={S.userProfile?.crew_join_ask ? "ask" : "auto"} onChange={v => saveProfileField("crew_join_ask", v === "ask")}
+              options={[{ value: "auto", label: t.crewAskAuto }, { value: "ask", label: t.crewAskAsk }]} />
           </Row>
         </Group>
       )}
@@ -106,6 +111,15 @@ export default function SettingsScreen() {
             options={[{ value: "small", label: t.textSizeSmall }, { value: "medium", label: t.textSizeMedium }, { value: "large", label: t.textSizeLarge }]} />
         </Row>
       </Group>
+
+      {loggedIn && (
+        <Group label={t.soundGroup}>
+          <Row stack title={t.soundLabel} hint={t.soundHint}>
+            <Seg value={S.achSound ? "on" : "off"} onChange={v => setAchSound(v === "on")}
+              options={[{ value: "on", label: t.soundOn }, { value: "off", label: t.soundOff }]} />
+          </Row>
+        </Group>
+      )}
 
       <Button variant="outline" onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
         className="min-h-[52px] w-full border border-destructive" labelClassName="font-display text-destructive" />

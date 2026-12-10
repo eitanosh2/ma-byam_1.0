@@ -4,11 +4,12 @@ import { S, L, useApp, toggleFavorite, goRoot } from "@/lib/app";
 import { ICONS } from "@/art/art";
 import { useCol } from "@/lib/home";
 import { cn } from "@/lib/utils";
+import { Pop, Burst } from "@/components/ui/motion";
 
 /**
  * Heart toggle. Guests and rows without an id render nothing.
  * variant: row (list rows), post / plate (over a picture: a white outline over a dark see-through fill, solid blue when saved).
- * It is a nested Pressable: RN gives the inner one the touch, so the card does not open.
+ * It pops when it changes and throws a ring of dots when saved. It is a nested Pressable: RN gives the inner one the touch, so the card does not open.
  */
 export function SaveButton({ a, className, variant = "row" }: { a: any; className?: string; variant?: "row" | "post" | "plate" }) {
   useApp();
@@ -25,7 +26,8 @@ export function SaveButton({ a, className, variant = "row" }: { a: any; classNam
     <Pressable accessibilityRole="button" accessibilityState={{ selected: isFav }} accessibilityLabel={isFav ? t.unfavoriteLabel : t.favoriteLabel}
       onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} hitSlop={8}
       className={cn("size-[38px] items-center justify-center active:scale-90", onPic ? "absolute end-[8px] top-[8px] z-[4]" : "self-start", className)}>
-      <SvgXml xml={xml} width={size} height={size} />
+      <Burst trigger={isFav} color={pal.stamp} />
+      <Pop trigger={isFav}><SvgXml xml={xml} width={size} height={size} /></Pop>
     </Pressable>
   );
 }

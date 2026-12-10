@@ -14,7 +14,9 @@ import NoticeBanner from "@/components/NoticeBanner";
 import ActivityDetail from "@/components/ActivityDetail";
 import FilterSheet from "@/components/FilterSheet";
 import FiltersSheet from "@/components/FiltersSheet";
+import SendSheet from "@/components/SendSheet";
 import MapSheet from "@/components/MapSheet";
+import { ScreenEnter } from "@/components/ui/motion";
 
 // Navigation is the same screen + back-stack as the web port (lib/app.ts: go / back / goRoot).
 // Expo Router hosts it as the single route.
@@ -45,14 +47,14 @@ export default function Index() {
     return (
       <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
         <View className="flex-1" pointerEvents="none">
-          <ScrollView className="flex-1" scrollEnabled={false} showsVerticalScrollIndicator={false} contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3"><Home /></ScrollView>
+          <ScrollView className="flex-1" scrollEnabled={false} showsVerticalScrollIndicator={false} contentContainerClassName="mx-auto w-full gap-5 px-3.5 pb-10 pt-3"><Home /></ScrollView>
           <BottomNav />
         </View>
         <View className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
           <Pressable accessible={false} className="absolute inset-0" onPress={() => {}} />
           {/* Airbnb-style: a tall sheet that rises over most of the screen, rounded at the top only, a thin strip of the dimmed home above it. */}
           <View className="flex-1 items-center justify-end" style={{ paddingTop: insets.top + 28 }} pointerEvents="box-none">
-            <View className="h-full w-full max-w-[480px] overflow-hidden rounded-t-[30px] bg-card" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 12 }}>
+            <View className="h-full w-full overflow-hidden rounded-t-[30px] bg-card" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 12 }}>
               <ScrollView key={S.screen + (S.params?.mode || "")} scrollEnabled={S.screen !== "welcome"} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingBottom: 12 + insets.bottom }} contentContainerClassName="px-6 pt-4"><Screen /></ScrollView>
             </View>
           </View>
@@ -64,12 +66,12 @@ export default function Index() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       {/* keyed by screen so the scroll position resets when the screen changes */}
-      <ScrollView key={S.screen === "crew" ? `crew-${S.params?.eventId || ""}-${S.params?.step || ""}-${S.params?.view || ""}` : S.screen} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showNav}>
-        {gated ? <LoginRequired kind={S.screen} /> : <Screen />}
+      <ScrollView key={S.screen === "crew" ? `crew-${S.params?.eventId || ""}-${S.params?.step || ""}-${S.params?.view || ""}` : S.screen} className="flex-1" contentContainerClassName="mx-auto w-full gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showNav}>
+        <ScreenEnter>{gated ? <LoginRequired kind={S.screen} /> : <Screen />}</ScreenEnter>
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && <MapFab />}
       {showNav && <BottomNav />}
-      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><NoticeBanner />
+      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><NoticeBanner />
     </View>
   );
 }

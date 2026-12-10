@@ -7,8 +7,9 @@ import { UserAvatar } from "@/components/social/UserAvatar";
 import { FollowButton } from "@/components/social/FollowButton";
 import { usePal } from "@/components/social/useInk";
 import { Icon } from "@/components/shared/Svg";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { Text } from "@/components/ui/text";
+import { Dots } from "@/components/ui/motion";
 
 /**
  * Who to add: mutual friends to tick, a search box, and two or three suggestions.
@@ -66,16 +67,13 @@ export function FriendPicker({ friends, sel, toggle, exclude = [] }: {
 
   return (
     <View className="gap-3">
-      <View className="h-11 flex-row items-center gap-2 rounded-full border border-input bg-card px-4">
-        <Icon name="search" color={pal["ink-faint"]} />
-        <Input value={q} onChangeText={onType} placeholder="חיפוש לפי שם" autoCapitalize="none" className="h-full min-h-0 flex-1 border-0 bg-transparent px-0" />
-      </View>
+      <SearchField value={q} onChangeText={onType} placeholder="חיפוש לפי שם" />
 
-      {friends === null ? <Text className="text-ink-soft">טוענים חברים…</Text>
+      {friends === null ? <Dots />
         : shown.length ? <View className="gap-1.5">
             {shown.map(row)}
           </View>
-        : <Text size={13.5} className="text-ink-soft">{term ? "אין חבר בשם הזה." : "אין לך חברים עדיין. כדי להוסיף מישהו צריך לעקוב אחריו, והוא צריך לעקוב בחזרה."}</Text>}
+        : <Text size={13.5} className="text-ink-soft">{term ? "אין פה מישהו בשם הזה. אולי איות אחר?" : "עוד אין פה חברים. חברים הם מי שעוקבים אחד אחרי השני, אז שווה להתחיל לעקוב."}</Text>}
 
       {others.length ? (
         <View className="gap-1.5">

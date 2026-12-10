@@ -8,6 +8,8 @@ module.exports = {
     extend: {
       colors: {
         background: v("bg"), foreground: v("ink"),
+        // The page ground at 60%: for controls that sit on a picture (the profile banner's cog).
+        glass: v("bg-glass"),
         card: v("surface"), "card-foreground": v("ink"),
         popover: v("surface-raised"), "popover-foreground": v("ink"),
         primary: v("accent"), "primary-foreground": v("accent-ink"),

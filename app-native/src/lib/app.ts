@@ -14,6 +14,9 @@ import * as Location from "expo-location";
 import { store, hydrateStorage } from "./storage";
 import { sb, withTimeout, isNetworkFailure, NET_TIMEOUT_MS } from "./supabase";
 import { STRINGS, LANG_DIR, type Lang, type Dict } from "./strings";
+import { ACHIEVEMENTS, ACH_BY_KEY, ACH_KEY_INDEX, levelKey, pointsOf, pointsOfKey, rankOf, type AchDef } from "./achDefs";
+import { achCondText } from "./achStrings";
+import { playAchievementSound } from "./sound";
 import {
   cleanActivity, hasCoords, placeOf, detailKind, activityTimestamp, haversineKm, localISODate,
   PASSWORD_RE, PASSWORD_CHARS_RE, USERNAME_RE, usernameToEmail
@@ -24,6 +27,16 @@ export type Screen =
   | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat";
 
 export type Notice = { title: string; body?: string; achKey?: string; ms?: number };
+/** A big moment shown as a sheet with confetti: an achievement, the first save, a new crew. */
+export type Celebration = {
+  kind: "achievement" | "first_save" | "crew" | "achView" | "rank" | "welcomeBack"; title: string; body?: string;
+  /** "welcomeBack": new activities since the last visit (the sheet offers to open them) */
+  fresh?: number;
+  /** a stored key (one level) for "achievement"; the achievement's own key for "achView" */
+  achKey?: string;
+  /** "achView": the level shown (0 = locked), and whether it is someone else's badge (no progress then) */
+  tier?: number; other?: boolean; points?: number;
+};
 
 const ACTIVITY_COLS = [
   "id", "item_kind", "schedule_type", "category", "topics", "title",
@@ -39,7 +52,7 @@ const ACTIVITY_COLS = [
 const ACTIVITIES_CACHE_KEY = "mb_activities_v1";
 const PROFILE_BASE_COLS = "username, avatar_url, theme_pref, text_size, language, is_private";
 // Add new optional users columns here: a missing column degrades to "not set".
-const PROFILE_NEW_COLS = ["banner_url", "display_name"];
+const PROFILE_NEW_COLS = ["banner_url", "display_name", "crew_join_ask"];
 export const LOC_DISMISS_KEY = "mb_loc_dismissed";
 export const MAP_RADII = [1, 3, 5, 10, 25];
 export const POSTS_MAX = 5;
@@ -62,11 +75,15 @@ export const S = {
   booted: false,
   screen: "welcome" as Screen,
   stack: [] as { screen: Screen; params: any }[],
+  // How the current screen was reached and when, for the screen transition and the card cascade (components/ui/motion.tsx).
+  navKind: "tab" as "tab" | "push" | "back",
+  navAt: Date.now(),
   params: {} as any,            // per-screen params: archive {mode,q}, otherProfile {userId}, followList {kind,userId}, profile {mode}
   detailId: null as string | null,   // activity detail is an overlay over any screen
   filterSheetOpen: false,
   filtersOpen: false,
   mapSheetId: null as string | null, // full-screen map of one activity
+  sendActivityId: null as string | null, // the "send to a chat or crew" sheet
 
   // --- data ---
   activities: [] as any[],
@@ -86,7 +103,12 @@ export const S = {
   achievementsLoaded: false,
   myEventKinds: new Set<string>(),
   myOpenDays: new Set<string>(),
-  socialFactsCache: null as null | { followingAny: boolean; mutual: number },
+  socialFactsCache: null as null | { following: number; mutual: number; reviews: number; reviewedIds: Set<string>; invites: number },
+  /** What each levelled achievement has counted so far, for the progress line (filled by runAchievementCheck). */
+  achCounts: {} as Record<string, number>,
+  /** user_actions rows by kind: "map" → days, "share" / "went" → activity ids. */
+  myActions: new Map<string, Set<string>>(),
+  achSound: true,
   dismissedRecommendedUsers: new Set<string>(),
   quizUserId: null as string | null,
 
@@ -101,6 +123,7 @@ export const S = {
 
   // --- feedback ---
   notices: [] as Notice[],
+  celebrations: [] as Celebration[],
   toastMsg: "" as string,
 };
 export type AppState = typeof S;
@@ -129,22 +152,24 @@ export function hydrateFromStorage() {
   S.theme = (store.getItem("mb_theme") || "system") as any;
   S.textSize = (store.getItem("mb_text_size") || "medium") as any;
   S.isGuest = store.getItem("mb_guest") === "1";
+  S.achSound = store.getItem("mb_ach_sound") !== "0";
   S.activities = readActivitiesCache();
   S.activitiesStatus = S.activities.length ? "ready" : "loading";
 }
 export function go(screen: Screen, params: any = {}, opts: { replace?: boolean } = {}) {
   if (!opts.replace && S.booted) S.stack.push({ screen: S.screen, params: S.params });
-  S.screen = screen; S.params = params;
+  S.screen = screen; S.params = params; S.navKind = "push"; S.navAt = Date.now();
   notify();
 }
 export function back(fallback: Screen = "home") {
   const prev = S.stack.pop();
   S.screen = prev ? prev.screen : fallback;
-  S.params = prev ? prev.params : {};
+  S.params = prev ? prev.params : {}; S.navKind = "back"; S.navAt = Date.now();
   notify();
 }
 /** Bottom-nav / root jump: clears the back stack. */
 export function goRoot(screen: Screen, params: any = {}) {
+  if (S.screen !== screen) { S.navKind = "tab"; S.navAt = Date.now(); }
   S.stack = []; S.screen = screen; S.params = params; S.detailId = null;
   notify();
 }
@@ -212,6 +237,11 @@ export function setThemePref(pref: "system" | "light" | "dark") {
 export function setTextSizePref(size: "small" | "medium" | "large") {
   S.textSize = size; store.setItem("mb_text_size", size); applyTextSize(size); notify();
 }
+/** The achievement chime, on by default; kept on the device. */
+export function setAchSound(on: boolean) {
+  S.achSound = on; store.setItem("mb_ach_sound", on ? "1" : "0"); notify();
+  if (on) playAchievementSound();
+}
 /** Guest preferences live in localStorage only. */
 export function loadGuestSettings() {
   S.theme = (store.getItem("mb_theme") || "system") as any;
@@ -231,6 +261,9 @@ export function toast(msg: string) {
 /** The black top notice; shown one at a time from a queue, tap to dismiss. */
 export function showNotice(n: Notice) { S.notices.push(n); notify(); }
 export function dismissNotice() { S.notices.shift(); notify(); }
+/** Queue a celebration sheet; one shows at a time. */
+export function celebrate(c: Celebration) { S.celebrations.push(c); notify(); }
+export function dismissCelebration() { S.celebrations.shift(); notify(); }
 
 // ---------------------------------------------------------------- activities
 export async function loadActivities() {
@@ -450,7 +483,10 @@ export async function toggleFavorite(activityId: string) {
       ? await sb.from("favorites").delete().eq("user_id", S.currentUserId).eq("activity_id", activityId)
       : await sb.from("favorites").insert({ user_id: S.currentUserId, activity_id: activityId });
     if (error) throw error;
-    if (!wasFav) checkAchievements();
+    if (!wasFav) {
+      if (S.favoriteIds.size === 1) { const t = L(); celebrate({ kind: "first_save", title: t.firstSaveTitle, body: t.firstSaveBody }); }
+      checkAchievements();
+    }
   } catch (err) {
     if (wasFav) { S.favoriteIds.add(activityId); S.favoritedAt.set(activityId, new Date().toISOString()); }
     else { S.favoriteIds.delete(activityId); S.favoritedAt.delete(activityId); }
@@ -530,47 +566,30 @@ export function newestActivities() {
 }
 
 // ---------------------------------------------------------------- achievements
-export const ACHIEVEMENTS = [
-  { key: "first_save", icon: "heart", ink: "--accent" },
-  { key: "face_to_name", icon: "camera", ink: "--forest" },
-  { key: "full_picture", icon: "clipboard", ink: "--forest" },
-  { key: "changed", icon: "repeat", ink: "--forest" },
-  { key: "curious", icon: "compass", ink: "--accent" },
-  { key: "outside_comfort", icon: "exit", ink: "--accent" },
-  { key: "deep_dive", icon: "layers", ink: "--accent" },
-  { key: "city_walk", icon: "pin", ink: "--accent" },
-  { key: "quick", icon: "bolt", ink: "--gold" },
-  { key: "last_minute", icon: "hourglass", ink: "--gold" },
-  { key: "three_in_week", icon: "calendar", ink: "--gold" },
-  { key: "organized", icon: "sort", ink: "--cat-volunteer" },
-  { key: "bargain", icon: "tag", ink: "--cat-music" },
-  { key: "know_place", icon: "search", ink: "--cat-volunteer" },
-  { key: "daily", icon: "sun", ink: "--cat-volunteer" },
-  { key: "not_alone", icon: "userPlus", ink: "--cat-stage" },
-  { key: "open_door", icon: "door", ink: "--cat-stage" },
-  { key: "crew", icon: "users", ink: "--cat-stage" },
-  { key: "widen_circle", icon: "orbit", ink: "--cat-stage" },
-  { key: "same_mind", icon: "hearts", ink: "--cat-stage" },
-  { key: "beyond_bubble", icon: "globe", ink: "--cat-stage" }
-];
-export const ACH_BY_KEY: Record<string, (typeof ACHIEVEMENTS)[number]> = Object.fromEntries(ACHIEVEMENTS.map(a => [a.key, a]));
+// Definitions, levels, points and titles live in achDefs.ts; this part counts, awards and records.
+export { ACHIEVEMENTS, ACH_BY_KEY, ACH_KEY_INDEX };
 
 export function resetAchievementState() {
   S.earnedAchievements = new Map(); S.achievementsLoaded = false; S.myPrefs = null;
   S.myEventKinds = new Set(); S.myOpenDays = new Set(); S.socialFactsCache = null;
+  S.achCounts = {}; S.myActions = new Map();
 }
 export async function loadAchievementState() {
   resetAchievementState();
   if (!S.currentUserId || S.isGuest) return;
-  const [ach, ev, prefs] = await Promise.all([
+  const [ach, ev, prefs, acts] = await Promise.all([
     sb.from("user_achievements").select("key, earned_at").eq("user_id", S.currentUserId),
     sb.from("user_events").select("kind, day").eq("user_id", S.currentUserId),
-    sb.from("user_preferences").select("*").eq("user_id", S.currentUserId).maybeSingle()
+    sb.from("user_preferences").select("*").eq("user_id", S.currentUserId).maybeSingle(),
+    sb.from("user_actions").select("kind, ref").eq("user_id", S.currentUserId)
   ]);
   // A schema without the table (the page can be newer than the database) simply has no achievements.
   if (ach.error) { console.warn("achievements unavailable:", ach.error.message); return; }
   (ach.data || []).forEach((row: any) => S.earnedAchievements.set(row.key, row.earned_at));
   (ev.data || []).forEach((row: any) => { S.myEventKinds.add(row.kind); if (row.kind === "open") S.myOpenDays.add(row.day); });
+  // user_actions is newer than the rest: until its migration is applied, its achievements just don't count yet.
+  if (acts.error) console.warn("user_actions unavailable:", acts.error.message);
+  (acts.data || []).forEach((row: any) => actionSet(row.kind).add(row.ref));
   S.myPrefs = prefs.data || null;
   S.achievementsLoaded = true;
   notify();
@@ -581,7 +600,12 @@ export async function logUserEvent(kind: "open" | "search" | "filter") {
   const day = localISODate(new Date());
   const known = kind === "open" ? S.myOpenDays.has(day) : S.myEventKinds.has(kind);
   S.myEventKinds.add(kind);
-  if (kind === "open") S.myOpenDays.add(day);
+  if (kind === "open") {
+    S.myOpenDays.add(day);
+    const h = new Date().getHours();
+    if (h < 4) awardAchievements(["night_owl"]);
+    else if (h >= 5 && h < 7) awardAchievements(["early_bird"]);
+  }
   if (!known) {
     const { error } = await sb.from("user_events")
       .upsert({ user_id: S.currentUserId, kind, day }, { onConflict: "user_id,kind,day", ignoreDuplicates: true });
@@ -589,17 +613,70 @@ export async function logUserEvent(kind: "open" | "search" | "filter") {
   }
   checkAchievements();
 }
+const actionSet = (kind: string) => { let v = S.myActions.get(kind); if (!v) { v = new Set(); S.myActions.set(kind, v); } return v; };
+export const myActionRefs = (kind: string) => S.myActions.get(kind) || new Set<string>();
+/** Records a counted action once per (kind, ref): a day the map was opened, an activity shared or gone to. */
+export async function logAction(kind: "map" | "share" | "went", ref: string) {
+  if (!S.achievementsLoaded || !S.currentUserId || myActionRefs(kind).has(ref)) return;
+  actionSet(kind).add(ref); notify();
+  const { error } = await sb.from("user_actions")
+    .upsert({ user_id: S.currentUserId, kind, ref }, { onConflict: "user_id,kind,ref", ignoreDuplicates: true });
+  if (error) console.warn("action not recorded:", error.message);
+  checkAchievements();
+}
+/** "I went" on trust: only for a saved activity that has already started. Tapping again takes it back. */
+export const hasWent = (id: string) => myActionRefs("went").has(id);
+export function canMarkWent(a: any) {
+  if (!a?.id || !S.currentUserId || S.isGuest || !S.favoriteIds.has(a.id) || !a.start_date) return false;
+  return a.start_date <= localISODate(new Date());
+}
+export async function toggleWent(id: string) {
+  if (!S.currentUserId) return;
+  if (!hasWent(id)) { await logAction("went", id); toast(L().wentSaved); return; }
+  myActionRefs("went").delete(id); notify();
+  const { error } = await sb.from("user_actions").delete().eq("user_id", S.currentUserId).eq("kind", "went").eq("ref", id);
+  if (error) console.warn(error.message);
+}
+
+/** "Name · Silver" for a stored key. */
+export function achLabel(key: string, t: Dict = L()) {
+  const hit = ACH_KEY_INDEX[key];
+  if (!hit) return key;
+  const name = t.achievements[hit.def.key][0];
+  return hit.tier ? `${name} · ${t.tierNames[hit.tier]}` : name;
+}
+/** The condition for a stored key (a level's own number), or for an achievement at a level. */
+export function achCond(def: AchDef, tier: number, t: Dict = L()) {
+  const cond = t.achievements[def.key][1];
+  return achCondText(cond, def.levels ? def.levels[Math.max(0, Math.min(2, tier - 1))] : 0);
+}
+export const myPoints = () => pointsOf(S.earnedAchievements.keys());
+/** Opens an achievement in the sheet, popping in the same way as when it was earned. */
+export function openAchievement(defKey: string, tier: number, other = false) {
+  celebrate({ kind: "achView", title: "", achKey: defKey, tier, other });
+}
+
 export function awardAchievements(keys: string[]) {
   if (!S.achievementsLoaded || !S.currentUserId) return;
-  const fresh = keys.filter(k => ACH_BY_KEY[k] && !S.earnedAchievements.has(k));
+  const fresh = [...new Set(keys)].filter(k => ACH_KEY_INDEX[k] && !ACH_KEY_INDEX[k].def.retired && !S.earnedAchievements.has(k));
   if (!fresh.length) return;
+  const rankBefore = rankOf(myPoints()).index;
   const now = new Date().toISOString();
   fresh.forEach(k => S.earnedAchievements.set(k, now));
   sb.from("user_achievements")
     .upsert(fresh.map(key => ({ user_id: S.currentUserId, key })), { onConflict: "user_id,key", ignoreDuplicates: true })
     .then(({ error }: any) => { if (error) console.warn("achievement not recorded:", error.message); });
   const t = L();
-  fresh.forEach(k => { const [name, desc] = t.achievements[k]; showNotice({ title: t.achievementEarned(name), body: desc, achKey: k }); });
+  // The most valuable one gets the sheet; a couple more come as notices, a flood (first sign-in after the update) as one.
+  fresh.sort((a, b) => pointsOfKey(b) - pointsOfKey(a));
+  const [top, ...rest] = fresh;
+  const hit = ACH_KEY_INDEX[top];
+  celebrate({ kind: "achievement", title: t.achievementEarned(achLabel(top, t)), body: t.achievements[hit.def.key][2], achKey: top, points: pointsOfKey(top) });
+  if (rest.length <= 2) rest.forEach(k => { const h = ACH_KEY_INDEX[k]; showNotice({ title: t.achievementEarned(achLabel(k, t)), body: achCond(h.def, h.tier, t), achKey: k }); });
+  else showNotice({ title: t.achMoreEarned(rest.length), achKey: rest[0] });
+  const rankAfter = rankOf(myPoints()).index;
+  if (rankAfter > rankBefore) celebrate({ kind: "rank", title: t.rankUpTitle(t.ranks[rankAfter][0]), body: t.ranks[rankAfter][1] });
+  if (S.achSound) playAchievementSound();
   notify();
 }
 
@@ -645,48 +722,126 @@ function savedOnLastDay(a: any) {
 }
 async function socialAchievementFacts() {
   if (S.socialFactsCache) return S.socialFactsCache;
-  const [out, inc] = await Promise.all([
-    sb.from("follows").select("followee_id, status").eq("follower_id", S.currentUserId!),
-    sb.from("follows").select("follower_id").eq("followee_id", S.currentUserId!).eq("status", "accepted")
+  const me = S.currentUserId!;
+  const [out, inc, rev, inv] = await Promise.all([
+    sb.from("follows").select("followee_id, status").eq("follower_id", me),
+    sb.from("follows").select("follower_id").eq("followee_id", me).eq("status", "accepted"),
+    sb.from("activity_reviews").select("activity_id").eq("user_id", me),
+    sb.rpc("invite_count")
   ]);
   const outgoing = out.data || [];
   const acceptedOut = new Set(outgoing.filter((r: any) => r.status === "accepted").map((r: any) => r.followee_id));
   S.socialFactsCache = {
-    followingAny: outgoing.length > 0,
-    mutual: (inc.data || []).filter((r: any) => acceptedOut.has(r.follower_id)).length
+    following: outgoing.length,
+    mutual: (inc.data || []).filter((r: any) => acceptedOut.has(r.follower_id)).length,
+    reviews: (rev.data || []).length,
+    reviewedIds: new Set((rev.data || []).map((r: any) => r.activity_id)),
+    // invite_count() arrives with the level-up migration; before it, nobody has invited anyone.
+    invites: inv.error ? 0 : Number(inv.data) || 0
   };
   return S.socialFactsCache;
+}
+/** Longest run of consecutive days in a set of ISO dates. */
+function longestDayRun(days: Set<string>) {
+  const ds = [...days].map(d => Math.round(Date.parse(d + "T12:00:00Z") / 864e5)).sort((a, b) => a - b);
+  let best = 0, run = 0, prev = NaN;
+  ds.forEach(d => { run = d === prev + 1 ? run + 1 : d === prev ? run : 1; prev = d; best = Math.max(best, run); });
+  return best;
+}
+/** Longest run of consecutive weeks (Sunday to Saturday) with at least one of the days. */
+function longestWeekRun(days: Set<string>) {
+  const weeks = new Set([...days].map(d => Math.floor((Math.round(Date.parse(d + "T12:00:00Z") / 864e5) + 4) / 7)));
+  return longestDayRun(new Set([...weeks].map(w => new Date(w * 864e5).toISOString().slice(0, 10))));
+}
+/** Saved on a Thursday or Friday, for something on that Friday or Saturday. */
+function savedForWeekend(a: any) {
+  const at = S.favoritedAt.get(a.id);
+  if (!at) return false;
+  const d = new Date(at); const dow = d.getDay();
+  if (dow !== 4 && dow !== 5) return false;
+  const fri = new Date(d); fri.setHours(0, 0, 0, 0); fri.setDate(d.getDate() + (5 - dow));
+  return occursWithin(a, fri, 2);
+}
+/** Counts from what is kept on the phone: crews and chats (they are not on the server yet). */
+function localSocialFacts(went: Set<string>) {
+  try {
+    const { myCrews, meId } = require("./crews") as typeof import("./crews");
+    const { myChats } = require("./chats") as typeof import("./chats");
+    const me = meId();
+    const crews = myCrews();
+    let messages = 0, planned = 0, wentTogether = false;
+    myChats().forEach(c => { messages += c.messages.filter(m => m.from === me).length; });
+    crews.forEach(c => {
+      messages += c.chat.filter((m: any) => m.from === me).length;
+      c.events.forEach(e => {
+        planned++;
+        messages += e.chat.filter((m: any) => m.type === "text" && m.from === me).length;
+        if (e.activityId && went.has(e.activityId) && Object.values(e.rsvp).filter(v => v === "yes").length >= 3) wentTogether = true;
+      });
+    });
+    return { messages, planned, founder: crews.some(c => c.adminId === me), wentTogether };
+  } catch (err) { console.warn(err); return { messages: 0, planned: 0, founder: false, wentTogether: false }; }
 }
 let achCheckTimer: any = 0;
 export function checkAchievements() { clearTimeout(achCheckTimer); achCheckTimer = setTimeout(runAchievementCheck, 350); }
 export async function runAchievementCheck() {
   if (!S.achievementsLoaded || !S.currentUserId) return;
   const favs = S.activities.filter(a => a.id && S.favoriteIds.has(a.id));
-  const earned: string[] = [];
-  if (S.favoriteIds.size >= 1) earned.push("first_save");
-  if (S.userProfile?.avatar_url && S.userProfile?.banner_url) earned.push("face_to_name");
-  if (prefsComplete(S.myPrefs)) earned.push("full_picture");
+  const went = myActionRefs("went");
+  const c: Record<string, number> = {};
+  const once: string[] = [];
+
+  c.collector = S.favoriteIds.size;
+  c.bargain = favs.filter(a => a.price !== null && a.price !== undefined && a.price !== "" && Number(a.price) === 0).length;
+  if (threeInSameWeek(favs)) once.push("three_in_week");
+
   const perCategory = new Map<string, number>();
   favs.forEach(a => perCategory.set(a.category, (perCategory.get(a.category) || 0) + 1));
-  if (perCategory.size >= 3) earned.push("curious");
-  if ([...perCategory.values()].some(n => n >= 3)) earned.push("deep_dive");
+  c.curious = perCategory.size;
+  c.city_walk = new Set(favs.map(a => (a.neighborhood || a.location_name || "").trim()).filter(Boolean)).size;
+  c.map_explorer = myActionRefs("map").size;
+  if ([...perCategory.values()].some(n => n >= 3)) once.push("deep_dive");
   const mine = interestCategories(S.currentInterestTopics);
-  if (mine.size && favs.some(a => !mine.has(a.category))) earned.push("outside_comfort");
-  const places = new Set(favs.map(a => (a.neighborhood || a.location_name || "").trim()).filter(Boolean));
-  if (places.size >= 3) earned.push("city_walk");
-  if (favs.some(a => sameLocalDay(S.favoritedAt.get(a.id), a.created_at))) earned.push("quick");
-  if (favs.some(savedOnLastDay)) earned.push("last_minute");
-  if (threeInSameWeek(favs)) earned.push("three_in_week");
-  if (favs.filter(a => Number(a.price) === 0).length >= 3) earned.push("bargain");
-  if (S.myEventKinds.has("search") && S.myEventKinds.has("filter")) earned.push("know_place");
-  if (S.myOpenDays.size >= 5) earned.push("daily");
-  if (favs.some(a => followedFavoritesFor(a.id).length)) earned.push("same_mind");
+  if (mine.size && favs.some(a => !mine.has(a.category))) once.push("outside_comfort");
+  if (S.myEventKinds.has("search") && S.myEventKinds.has("filter")) once.push("know_place");
+
+  c.streak = longestDayRun(S.myOpenDays);
+  c.weekly = longestWeekRun(S.myOpenDays);
+  if (favs.some(savedForWeekend)) once.push("weekend_plan");
+
+  const local = localSocialFacts(went);
+  c.chatter = local.messages;
+  c.crew_plan = local.planned;
+  if (local.founder) once.push("crew_founder");
+  if (local.wentTogether) once.push("went_crew");
+  c.sharer = myActionRefs("share").size;
+  if (favs.some(a => followedFavoritesFor(a.id).length)) once.push("same_mind");
+
+  c.went = went.size;
+  const wentCats = new Set(S.activities.filter(a => went.has(a.id)).map(a => a.category));
+  if (wentCats.size >= 3) once.push("went_variety");
+
+  if (S.userProfile?.avatar_url && S.userProfile?.banner_url) once.push("face_to_name");
+  if (prefsComplete(S.myPrefs)) once.push("full_picture");
+  if (favs.some(savedOnLastDay)) once.push("last_minute");
+  if (favs.some(a => sameLocalDay(S.favoritedAt.get(a.id), a.created_at))) once.push("quick");
+
   try {
     const social = await socialAchievementFacts();
-    if (social.followingAny) earned.push("not_alone");
-    if (social.mutual >= 5) earned.push("crew");
+    c.not_alone = social.following;
+    c.crew = social.mutual;
+    c.reviewer = social.reviews;
+    c.inviter = social.invites;
+    if ([...social.reviewedIds].some(id => went.has(id))) once.push("went_review");
   } catch (err) { console.warn(err); }
-  awardAchievements(earned);
+
+  S.achCounts = c;
+  const keys = [...once];
+  ACHIEVEMENTS.forEach(d => {
+    if (d.levels && !d.retired) d.levels.forEach((n, i) => { if ((c[d.key] || 0) >= n) keys.push(levelKey(d, i + 1)); });
+  });
+  awardAchievements(keys);
+  notify();
 }
 /** Following someone who shares none of your interests; only the count comes back from the server. */
 export async function checkBeyondBubble(otherUserId: string) {
@@ -808,17 +963,44 @@ function clearAccountState() {
 }
 
 /** After login/signup: load the account, then the questionnaire (once) or Home. */
-export async function proceedAfterAuth(userId: string, greetingName: string | null) {
+export async function proceedAfterAuth(userId: string, greetingName: string | null, via: "login" | "signup" | "restore" = "restore") {
   S.isGuest = false; S.greetingName = greetingName;
   await loadAndApplyProfile(userId);
   await loadFavorites();
   await loadFollowedFavoritesMap();
   await loadAchievementState();
+  // Read the last visit before today's open is recorded: the account's open days, or this device's.
+  const last = lastVisitDay([...S.myOpenDays]);
   logUserEvent("open");
   const { data: prefs } = await sb.from("user_preferences").select("user_id, interest_topics").eq("user_id", userId).maybeSingle();
   S.currentInterestTopics = (prefs as any)?.interest_topics || [];
-  if (prefs) goRoot("home");
+  if (prefs) { goRoot("home"); maybeWelcomeBack(last, via === "login"); }
   else { S.quizUserId = userId; goRoot("quiz"); }
+}
+
+// ---------------------------------------------------------------- welcome back (2026-12-11)
+const AWAY_DAYS = 3;
+/** The latest day before today the app was opened: from the account's open days, else this device's own note. */
+function lastVisitDay(days: string[]) {
+  const today = localISODate(new Date());
+  const before = days.filter(d => d < today).sort();
+  const device = store.getItem("mb_last_open");
+  store.setItem("mb_last_open", today);
+  const fromDevice = device && device < today ? device : null;
+  const fromAccount = before.length ? before[before.length - 1] : null;
+  return [fromAccount, fromDevice].filter(Boolean).sort().pop() || null;
+}
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+/** "Hey, we missed you": after logging in, or when the app comes back after 3 or more days away. */
+function maybeWelcomeBack(last: string | null, loggedIn: boolean) {
+  const away = last ? daysBetween(last, localISODate(new Date())) : 0;
+  if (!loggedIn && away < AWAY_DAYS) return;
+  const t = L();
+  const fresh = last ? S.activities.filter(a => a.created_at && localISODate(new Date(a.created_at)) > last).length : 0;
+  const lines = [away >= AWAY_DAYS ? t.missedAway(away) : t.missedLogin, fresh ? t.missedNew(fresh) : t.missedNone];
+  // First in line, ahead of any achievement this same open brings.
+  S.celebrations.unshift({ kind: "welcomeBack", title: t.missedTitle, body: lines.join(" "), fresh });
+  notify();
 }
 /** Sign up. Resolves to {field?, error?}. Caller shows messages. */
 export async function signUp(username: string, password: string): Promise<{ ok: boolean; field?: "username" | "password"; msg?: string }> {
@@ -831,7 +1013,8 @@ export async function signUp(username: string, password: string): Promise<{ ok: 
     if (error) throw error;
     if (!data.session) return { ok: false, msg: L().errSignupNeedsVerification };
     store.removeItem("mb_guest");
-    await proceedAfterAuth(data.user.id, username);
+    await claimInviter(username);
+    await proceedAfterAuth(data.user.id, username, "signup");
     return { ok: true };
   } catch (err) {
     console.error(err);
@@ -847,7 +1030,7 @@ export async function logIn(username: string, password: string): Promise<{ ok: b
     const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: existing.email, password })) as any;
     if (error) throw error;
     store.removeItem("mb_guest");
-    await proceedAfterAuth(data.user.id, data.user?.user_metadata?.username || username);
+    await proceedAfterAuth(data.user.id, data.user?.user_metadata?.username || username, "login");
     return { ok: true };
   } catch (err) {
     console.error(err);
@@ -876,7 +1059,7 @@ export async function boot() {
   loadActivities();
   initLocation();
   try {
-    if (S.isGuest) { S.booted = true; loadGuestSettings(); goRoot("home"); return; }
+    if (S.isGuest) { S.booted = true; loadGuestSettings(); goRoot("home"); maybeWelcomeBack(lastVisitDay([]), false); return; }
     const { data: { session } } = await withTimeout(sb.auth.getSession());
     if (session) {
       const name = session.user?.user_metadata?.username || session.user?.email || null;
@@ -889,8 +1072,29 @@ export async function boot() {
     if (isNetworkFailure(err)) toast(L().errServerDown);
   } finally {
     S.booted = true; notify();
+    rememberInvite();
     openSharedLink();
   }
+}
+
+/** An invite link (?invite=<username>) is remembered until this device signs up, then credited once. */
+export const inviteLink = (username: string) => SHARE_BASE_URL + "?invite=" + encodeURIComponent(username);
+const SHARE_BASE_URL = "https://noarappproject.github.io/ma-byam_1.0/";
+async function rememberInvite() {
+  try {
+    let u: string | null = null;
+    if (Platform.OS === "web") u = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("invite") : null;
+    else { const url = await Linking.getInitialURL(); const m = url && /[?&]invite=([^&#]+)/.exec(url); u = m ? decodeURIComponent(m[1]) : null; }
+    if (u && USERNAME_RE.test(u)) store.setItem("mb_invite", u);
+  } catch { /* no invite */ }
+}
+async function claimInviter(myUsername: string) {
+  const u = store.getItem("mb_invite");
+  if (!u) return;
+  store.removeItem("mb_invite");
+  if (u.toLowerCase() === myUsername.toLowerCase()) return;
+  const { error } = await sb.rpc("claim_inviter", { p_username: u });
+  if (error) console.warn("invite not credited:", error.message);
 }
 
 /** A shared link (?a=<activity id>) opens that activity once the app is up. A visitor with no account is let in as a guest first. */

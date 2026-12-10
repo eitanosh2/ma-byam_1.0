@@ -113,7 +113,7 @@ export default function FiltersSheet() {
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={close} statusBarTranslucent>
       <View className="flex-1 bg-background" style={{ direction: LANG_DIR[S.lang], paddingTop: insets.top }}>
-        <View className="mx-auto w-full max-w-[430px] flex-1">
+        <View className="mx-auto w-full flex-1">
           <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
             <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} className="size-10 items-center justify-center rounded-full">
               <Icon name="x" size={20} color={pal.ink} strokeWidth={2.3} />
@@ -142,15 +142,15 @@ export default function FiltersSheet() {
             <Section title={t.secDays}><DayCircles /></Section>
             <Section title={t.secInterest}>
               <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
-                <Chip key={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
+                <Chip key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
             </Section>
           </ScrollView>
           <View className="flex-row items-center justify-between gap-4 border-t border-border bg-background px-5 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
             <Pressable accessibilityRole="button" onPress={pfClear} className="px-1 py-2">
               <Text display weight="700" size={15} className="text-ink underline">{t.sxClearAll}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={close} className="rounded-xl bg-foreground px-6 py-3.5 active:opacity-90">
-              <Text display weight="700" size={15} className="text-background">{t.showN(n)}</Text>
+            <Pressable accessibilityRole="button" onPress={close} className="rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
+              <Text display weight="700" size={15} className="text-primary-foreground">{t.showN(n)}</Text>
             </Pressable>
           </View>
         </View>

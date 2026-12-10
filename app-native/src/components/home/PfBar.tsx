@@ -62,9 +62,9 @@ export function MapFab() {
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", start: 0, end: 0, bottom: 78 + insets.bottom, alignItems: "center" }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t.homeMapBtn} onPress={() => go("map")}
-        className="flex-row items-center gap-2 rounded-full px-5 py-3.5 active:scale-95" style={[SHADOW.float, { backgroundColor: pal.ink }]}>
-        <Text weight="700" size={14} style={{ color: pal.bg }}>{t.mapTab}</Text>
-        <Icon name="map" size={18} color={pal.bg} />
+        className="flex-row items-center gap-2 rounded-full px-5 py-3.5 active:scale-95" style={[SHADOW.float, { backgroundColor: pal.accent }]}>
+        <Text weight="700" size={14} style={{ color: pal["accent-ink"] }}>{t.mapTab}</Text>
+        <Icon name="map" size={18} color={pal["accent-ink"]} />
       </Pressable>
     </View>
   );

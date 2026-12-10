@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import {
   S, useApp, L as getT, isRtl, back, openDetail, passesPF, pfActive, pfOrigin, pfPlaceList,
-  pfToggle, pfSetRadius, pfClear, notify, requestLocation, distanceText, MAP_RADII, logUserEvent, ensureLocation, allowLocation
+  pfToggle, pfSetRadius, pfClear, notify, requestLocation, distanceText, MAP_RADII, logUserEvent, ensureLocation, allowLocation, logAction
 } from "@/lib/app";
+import { localISODate } from "@/lib/format";
 import { CATEGORY_COLOR, hasCoords, haversineKm } from "@/lib/format";
 import { useColors, openUrl, googleDirectionsUrl } from "@/lib/detail";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
+import { EmptyState, Scene } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
@@ -60,7 +62,7 @@ type Result = { lat: number; lng: number; label: string };
 
 export default function MapScreen() {
   useApp();
-  useEffect(() => { ensureLocation(); }, []);
+  useEffect(() => { ensureLocation(); logAction("map", localISODate(new Date())); }, []);
   const t = getT();
   const pal = useColors();
   const rtl = isRtl();
@@ -173,7 +175,7 @@ export default function MapScreen() {
         {panel === "dist" ? <PfDistSection /> : (
           <View className="flex-row flex-wrap gap-2">
             {panel === "cat" && Object.keys(t.categories).map(c => (
-              <Chip key={c} on={pf.cats.includes(c)} color={CATEGORY_COLOR[c]} label={t.categories[c]} onPress={() => pfToggle("cats", c)} />))}
+              <Chip key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onPress={() => pfToggle("cats", c)} />))}
             {panel === "kind" && Object.keys(KIND_KEYS).map(k => (
               <Chip key={k} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onPress={() => pfToggle("kinds", k)} />))}
             {panel === "place" && pfPlaceList().map(p => (
@@ -243,7 +245,7 @@ export default function MapScreen() {
         </View>
 
         {list.length === 0 && !panel ? (
-          <View style={{ position: "absolute", top: 110, start: 14, end: 14 }} className="rounded-2xl bg-card px-3.5 py-2.5"><Text size={13} className="text-ink-soft">{t.mapEmpty}</Text></View>) : null}
+          <View style={{ position: "absolute", top: 110, start: 14, end: 14 }} className="items-center gap-1 rounded-2xl bg-card px-3.5 py-3"><Scene name="map" height={64} /><Text size={13} className="text-center text-ink-soft">{t.mapEmpty}</Text></View>) : null}
 
         <Pressable accessibilityRole="button" accessibilityLabel={t.locMe}
           onPress={() => { if (S.userLoc) setFly({ lat: S.userLoc.lat, lng: S.userLoc.lng, zoom: 14, nonce: Date.now() }); allowLocation(); }}

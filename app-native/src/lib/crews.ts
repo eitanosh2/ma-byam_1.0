@@ -8,7 +8,7 @@
 // Storage: this device only (store key mb_crews_v1). Nothing reaches the database yet; with a backend this
 // becomes crews / crew_members / crew_events / crew_rsvps / crew_messages tables behind RLS.
 // Map bubbles stand around the meeting point, never anyone's real location.
-import { S, notify, showNotice, activityById } from "./app";
+import { S, notify, showNotice, activityById, checkAchievements, go } from "./app";
 import { sb } from "./supabase";
 import { store } from "./storage";
 import { displayNameOf } from "./format";
@@ -24,11 +24,12 @@ export type ChatMsg =
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 export type NewMsg = DistOmit<ChatMsg, "at">;
 /** The crew's general chat, separate from each activity's chat. */
-export type CrewChatMsg = { from: string; text: string; at: number } | { from?: undefined; text: string; at: number; system: true };
+export type CrewChatMsg = { from: string; text: string; at: number; activityId?: string } | { from?: undefined; text: string; at: number; system: true };
 export type Meet = { date: string; time: string; place: string; lat: number | null; lng: number | null };
 export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsvp: Record<string, Rsvp>; chat: ChatMsg[]; createdAt: number };
 /** adminId is the creator (cannot be removed or demoted); admins is everyone who may manage the crew; invite is the link code. */
-export type Crew = { id: string; name: string; adminId: string; admins: string[]; invite: string; pic?: string | null; chat: CrewChatMsg[]; members: Member[]; events: CrewEvent[]; createdAt: number };
+/** invited: people added who chose to be asked first (users.crew_join_ask); they join only when they accept. */
+export type Crew = { id: string; name: string; adminId: string; admins: string[]; invite: string; pic?: string | null; chat: CrewChatMsg[]; members: Member[]; invited?: Member[]; events: CrewEvent[]; createdAt: number };
 export type Step = "activity" | "who" | "meet" | "chat";
 export type Status = "open" | "cancelled" | "waiting";
 
@@ -47,7 +48,7 @@ export function myCrews(): Crew[] {
   // Crews are per account on a shared device.
   return crews!.filter(c => c.members.some(m => m.id === meId()));
 }
-function save() { store.setItem(KEY, JSON.stringify(crews || [])); notify(); }
+function save() { store.setItem(KEY, JSON.stringify(crews || [])); notify(); checkAchievements(); }
 export const crewById = (id: string) => myCrews().find(c => c.id === id) || null;
 export const meId = () => S.currentUserId || "me";
 export const isAdminId = (c: Crew, id: string) => c.admins.includes(id);
@@ -64,7 +65,9 @@ export async function loadFriends(): Promise<any[]> {
   const ids = ((out || []) as any[]).map(r => r.followee_id).filter(id => followsMe.has(id));
   let users: any[] = [];
   if (ids.length) {
-    const { data } = await sb.from("users").select("id, username, display_name, avatar_url, is_private").in("id", ids);
+    let { data, error }: { data: any[] | null; error: any } = await sb.from("users").select("id, username, display_name, avatar_url, is_private, crew_join_ask").in("id", ids);
+    // the column may not be migrated yet: then nobody asks first
+    if (error) ({ data } = await sb.from("users").select("id, username, display_name, avatar_url, is_private").in("id", ids));
     users = (data || []) as any[];
   }
   return users;
@@ -78,7 +81,9 @@ export function memberFrom(u: any): Member {
 export function createCrew(name: string, friends: any[]): Crew {
   myCrews();
   const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
-  const c: Crew = { id: "g" + Date.now().toString(36), name: name.trim(), adminId: me.id, admins: [me.id], invite: makeCode(), chat: [{ text: "החבורה נוצרה", at: Date.now(), system: true }], members: [me, ...friends.map(memberFrom)], events: [], createdAt: Date.now() };
+  const direct = friends.filter(u => !u.crew_join_ask), ask = friends.filter(u => u.crew_join_ask);
+  const c: Crew = { id: "g" + Date.now().toString(36), name: name.trim(), adminId: me.id, admins: [me.id], invite: makeCode(), chat: [{ text: "החבורה נוצרה", at: Date.now(), system: true }], members: [me, ...direct.map(memberFrom)], invited: ask.map(memberFrom), events: [], createdAt: Date.now() };
+  ask.forEach(u => c.chat.push({ text: `נשלחה הזמנה ל${memberFrom(u).name}`, at: Date.now(), system: true }));
   crews!.unshift(c); save();
   return c;
 }
@@ -205,6 +210,10 @@ export function addMembers(c: Crew, users: any[]) {
   users.forEach(u => {
     const m = memberFrom(u);
     if (c.members.some(x => x.id === m.id)) return;
+    if (u.crew_join_ask) {
+      if (!(c.invited || []).some(x => x.id === m.id)) { c.invited = [...(c.invited || []), m]; sysAll(c, `נשלחה הזמנה ל${m.name}`); }
+      return;
+    }
     c.members.push(m);
     c.events.forEach(ev => { ev.rsvp[m.id] = null; });
     sysAll(c, `חבר חדש בחבורה: ${m.name}`);
@@ -238,6 +247,27 @@ ${inviteLink(c)}`;
 /** A new code: the old link stops working. */
 export function resetInvite(c: Crew) { if (isAdmin(c)) { c.invite = makeCode(); save(); } }
 
+// ---- asked first: invites waiting for my answer ----
+/** Crews that added me while I asked to be asked first. */
+export function myCrewInvites(): Crew[] { myCrews(); return (crews || []).filter(c => (c.invited || []).some(m => m.id === meId())); }
+export function answerCrewInvite(c: Crew, accept: boolean) {
+  const me = (c.invited || []).find(m => m.id === meId());
+  if (!me) return;
+  c.invited = (c.invited || []).filter(m => m.id !== me.id);
+  if (accept) {
+    c.members.push(me);
+    c.events.forEach(ev => { ev.rsvp[me.id] = null; });
+    sysAll(c, `חבר חדש בחבורה: ${me.name}`);
+  }
+  save();
+  if (accept) go("crew", { crewId: c.id }); else showNotice({ title: `ההזמנה ל"${c.name}" נדחתה` });
+}
+/** An admin takes back an invite nobody answered. */
+export function cancelCrewInvite(c: Crew, id: string) {
+  if (!isAdmin(c)) return;
+  c.invited = (c.invited || []).filter(m => m.id !== id); save();
+}
+
 // ---- joining by link ----
 let pending: string | null = null;
 export const pendingInvite = () => pending;
@@ -248,12 +278,18 @@ export function joinByCode(code: string): "joined" | "already" | "unknown" {
   const c = crewByInvite(code);
   if (!c) return "unknown";
   if (c.members.some(m => m.id === meId())) return "already";
+  c.invited = (c.invited || []).filter(m => m.id !== meId());
   const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
   c.members.push(me);
   c.events.forEach(ev => { ev.rsvp[me.id] = null; });
   sysAll(c, `חבר חדש בחבורה: ${me.name}`);
   save();
   return "joined";
+}
+
+/** Sends an activity into the crew's general chat, with an optional note. */
+export function sendActivityToCrew(c: Crew, activityId: string, note = "") {
+  c.chat.push({ from: meId(), text: note.trim(), at: Date.now(), activityId }); save();
 }
 
 /** A message in the crew's general chat. */

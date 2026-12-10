@@ -1,6 +1,7 @@
 // i18n dictionaries, ported verbatim from the legacy app (he / ar / en / ru).
 // L() has no fallback by design: a key missing from one language renders "undefined".
 /* eslint-disable */
+import { ACH_STRINGS } from "./achStrings";
 export type Lang = "he" | "ar" | "en" | "ru";
 export const LANG_DIR: Record<Lang, "rtl" | "ltr"> = { he: "rtl", ar: "rtl", en: "ltr", ru: "ltr" };
 export const LANG_NAME: Record<Lang, string> = { he: "עברית", ar: "العربية", en: "English", ru: "Русский" };
@@ -816,9 +817,132 @@ const MORE4: Record<Lang, Record<string, any>> = {
 
 /** Sharing an activity. */
 const MORE5: Record<Lang, Record<string, any>> = {
-  he: { shareLabel: "שיתוף", shareMessage: (title: string) => `פעילות שמצאתי במה בי״ם: ${title}` },
-  ar: { shareLabel: "مشاركة", shareMessage: (title: string) => `نشاط وجدته في «מה בי״ם»: ${title}` },
-  en: { shareLabel: "Share", shareMessage: (title: string) => `An activity I found on Mah Ba’im: ${title}` },
-  ru: { shareLabel: "Поделиться", shareMessage: (title: string) => `Занятие, которое я нашёл(а) в «Ма Баим»: ${title}` },
+  he: { shareLabel: "שיתוף", shareMessage: (title: string) => `תראו מה מצאתי במה בי״ם: ${title}. בא לכם להצטרף?` },
+  ar: { shareLabel: "مشاركة", shareMessage: (title: string) => `شوفوا شو لقيت في «מה בי״ם»: ${title}. بدكم تنضموا؟` },
+  en: { shareLabel: "Share", shareMessage: (title: string) => `Look what I found on Mah Ba’im: ${title}. Want to come along?` },
+  ru: { shareLabel: "Поделиться", shareMessage: (title: string) => `Смотри, что есть в «Ма Баим»: ${title}. Пойдём вместе?` },
 };
 (Object.keys(MORE5) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE5[l]));
+
+// The happier look (2026-12-10): each tab opens with one big friendly line (ScreenTitle), and the playful tone
+// rewrites flat lines. Merged last, so a key here replaces the same key in the blocks above.
+const VIBE: Record<Lang, Dict> = {
+  he: {
+    emptyStateMsg: "אופס, ריק פה. אולי פחות מסננים?", mapEmpty: "אופס, ריק פה. אולי פחות מסננים?",
+    favEmptyTitle: "עוד שקט פה", favEmptyNoFavoritesMsg: "רואים משהו מגניב? לב אחד וזה פה.", favEmptyNoFavoritesCta: "יאללה לחפש",
+    activitiesLoading: "רגע, אוספים את כל מה שקורה…",
+    activitiesUnavailableTitle: "השרת לקח הפסקה קצרה", activitiesUnavailableBody: "חוזרים בעוד רגע. אפשר לנסות שוב.",
+    activitiesEmptyTitle: "עוד לא עלו פעילויות", activitiesEmptyBody: "הן בדרך. כדאי לקפוץ שוב עוד מעט.",
+    retryBtn: "עוד פעם",
+    lrTitle: "רק רגע, מי פה?", lrBtn: "הרשמה או התחברות",
+    lrSocial: "עם חשבון אפשר למצוא חברים, לעקוב ולראות מה הם שמרו.", lrFavorites: "עם חשבון כל לב נשמר אצלך ומחכה במועדפים.",
+    lrProfile: "הפרופיל שלך גר בחשבון.\nעוד דקה וזה שלך.",
+    noSuggestionsMsg: "עקבת אחרי כולם? וואו.", noRatingsYet: "עוד אין כוכבים", noReviewsYet: "עוד אין תגובות. אולי להיות הראשונים?",
+    saveFailedMsg: "אופס, זה לא נשמר. ננסה שוב?",
+    outroTitle: "סגור! בנינו לך פיד משלך", outroSubtitle: "כל מה שמתאים לך, במקום אחד.", enterAppBtn: "יאללה, נכנסים",
+    achievementEarned: (name: string) => `בום! פתחת את "${name}"`,
+    noInterestsYet: "עוד לא סיפרת מה עושה לך את זה.", noAchievementsYet: "המדף מחכה לגביע הראשון.", noneYet: "עוד ריק פה",
+    clearFiltersBtn: "לנקות סינון", nameTitle: "איך קוראים לך?", topicsTitle: "מה עושה לך את זה?",
+    mapLoadFail: "המפה התעכבה בדרך. כדאי לבדוק את החיבור.", reviewGuestNote: "רוצה להגיב? צריך חשבון, זה לוקח דקה.",
+    celebrateOk: "יש!", firstSaveTitle: "הלב הראשון שלך!", firstSaveBody: "כל מה שתשמרו מחכה במועדפים.", crewMadeTitle: (n: string) => `החבורה ${n} יצאה לדרך!`, crewMadeBody: "עכשיו רק לתכנן משהו ביחד.",
+    homeHello: (name?: string) => name ? `היי ${name}, מה עושים?` : "יאללה, מה עושים?",
+    homeHelloSub: "כל מה שקורה לנוער בירושלים",
+    socialTitle: "החבר׳ה", socialSub: "חבורות, צ׳אטים ואנשים חדשים",
+  },
+  ar: {
+    emptyStateMsg: "أوبس، فاضي هنا. ممكن فلاتر أقل؟", mapEmpty: "أوبس، فاضي هنا. ممكن فلاتر أقل؟",
+    favEmptyTitle: "لسّا هادي هون", favEmptyNoFavoritesMsg: "شفت إشي حلو؟ قلب واحد وبصير هون.", favEmptyNoFavoritesCta: "يلا ندوّر",
+    activitiesLoading: "لحظة، عم نجمع كل اللي صاير…",
+    activitiesUnavailableTitle: "الخادم أخذ استراحة قصيرة", activitiesUnavailableBody: "راجعين بعد شوي. ممكن تجرّب مرة ثانية.",
+    activitiesEmptyTitle: "لسّا ما نزلت أنشطة", activitiesEmptyBody: "بالطريق. ارجع بعد شوي.",
+    retryBtn: "كمان مرة",
+    lrTitle: "لحظة، مين هون؟", lrBtn: "إنشاء حساب أو تسجيل الدخول",
+    lrSocial: "مع حساب بتلاقي أصحابك، بتتابعهم وبتشوف شو حفظوا.", lrFavorites: "مع حساب كل قلب بينحفظ إلك وبيستناك بالمفضلة.",
+    lrProfile: "ملفك الشخصي ساكن بالحساب.\nدقيقة وبصير إلك.",
+    noSuggestionsMsg: "تابعت الكل؟ واو.", noRatingsYet: "لسّا ما في نجوم", noReviewsYet: "لسّا ما في تعليقات. بتكون الأول؟",
+    saveFailedMsg: "أوبس، ما انحفظ. نجرّب كمان مرة؟",
+    outroTitle: "تمام! عملنالك صفحة خاصة فيك", outroSubtitle: "كل اللي بناسبك، بمكان واحد.", enterAppBtn: "يلا، ندخل",
+    achievementEarned: (name: string) => `بوم! فتحت «${name}»`,
+    noInterestsYet: "لسّا ما حكيت شو بحمّسك.", noAchievementsYet: "الرف مستني أول كأس.", noneYet: "لسّا فاضي",
+    clearFiltersBtn: "مسح الفلاتر", nameTitle: "شو اسمك؟", topicsTitle: "شو بحمّسك؟",
+    mapLoadFail: "الخريطة تأخرت بالطريق. افحص الاتصال.", newHereLabel: "جديد هون", reviewGuestNote: "بدك تعلّق؟ بدك حساب، بياخد دقيقة.",
+    celebrateOk: "يس!", firstSaveTitle: "أول قلب لك!", firstSaveBody: "كل ما تحفظه ينتظرك في المفضلة.", crewMadeTitle: (n: string) => `شلّة ${n} انطلقت!`, crewMadeBody: "الآن بقي أن تخططوا لشيء معًا.",
+    homeHello: (name?: string) => name ? `أهلًا ${name}، شو نعمل؟` : "يلا، شو نعمل؟",
+    homeHelloSub: "كل ما يحدث للشباب في القدس",
+    socialTitle: "الشلّة", socialSub: "مجموعات، محادثات ووجوه جديدة",
+  },
+  en: {
+    emptyStateMsg: "Oops, nothing here. Maybe fewer filters?", mapEmpty: "Oops, nothing here. Maybe fewer filters?",
+    favEmptyTitle: "Quiet in here", favEmptyNoFavoritesMsg: "Spot something cool? One heart and it lands here.", favEmptyNoFavoritesCta: "Let's go look",
+    activitiesLoading: "Hang on, rounding up everything that's happening…",
+    activitiesUnavailableTitle: "The server's on a quick break", activitiesUnavailableBody: "Back in a sec. Give it another go.",
+    activitiesEmptyTitle: "No activities up yet", activitiesEmptyBody: "They're on their way. Pop back soon.",
+    retryBtn: "One more time",
+    lrTitle: "Wait, who's this?", lrBtn: "Sign up or log in",
+    lrSocial: "With an account you can find friends, follow them and see what they saved.", lrFavorites: "With an account every heart is kept for you in Saved.",
+    lrProfile: "Your profile lives in your account.\nOne minute and it's yours.",
+    noSuggestionsMsg: "You follow everyone? Wow.", noRatingsYet: "No stars yet", noReviewsYet: "No comments yet. Want to be first?",
+    saveFailedMsg: "Oops, that didn't save. Try again?",
+    outroTitle: "Done! We built you your own feed", outroSubtitle: "Everything that fits you, in one place.", enterAppBtn: "Let's go",
+    achievementEarned: (name: string) => `Boom! You unlocked "${name}"`,
+    noInterestsYet: "You haven't told us what you're into yet.", noAchievementsYet: "The shelf is waiting for its first trophy.", noneYet: "Still empty",
+    clearFiltersBtn: "Clear filters", nameTitle: "What should we call you?", topicsTitle: "What are you into?",
+    mapLoadFail: "The map got held up. Check your connection.", newHereLabel: "New here", reviewGuestNote: "Want to comment? You'll need an account, it takes a minute.",
+    celebrateOk: "Yay!", firstSaveTitle: "Your first heart!", firstSaveBody: "Everything you save waits for you in Saved.", crewMadeTitle: (n: string) => `${n} is on the move!`, crewMadeBody: "Now just plan something together.",
+    homeHello: (name?: string) => name ? `Hey ${name}, what's the plan?` : "So, what's the plan?",
+    homeHelloSub: "Everything happening for teens in Jerusalem",
+    socialTitle: "Your people", socialSub: "Crews, chats and new faces",
+  },
+  ru: {
+    emptyStateMsg: "Упс, тут пусто. Может, поменьше фильтров?", mapEmpty: "Упс, тут пусто. Может, поменьше фильтров?",
+    favEmptyTitle: "Пока тихо", favEmptyNoFavoritesMsg: "Нашлось что-то классное? Одно сердечко — и оно здесь.", favEmptyNoFavoritesCta: "Пойдём искать",
+    activitiesLoading: "Секунду, собираем всё, что происходит…",
+    activitiesUnavailableTitle: "Сервер ушёл на перерыв", activitiesUnavailableBody: "Скоро вернётся. Можно попробовать ещё раз.",
+    activitiesEmptyTitle: "Занятий пока нет", activitiesEmptyBody: "Они уже в пути. Загляни чуть позже.",
+    retryBtn: "Ещё разок",
+    lrTitle: "Минутку, а кто здесь?", lrBtn: "Регистрация или вход",
+    lrSocial: "С аккаунтом можно находить друзей, подписываться и смотреть, что они сохранили.", lrFavorites: "С аккаунтом каждое сердечко сохраняется и ждёт в «Избранном».",
+    lrProfile: "Профиль живёт в аккаунте.\nМинута — и он твой.",
+    noSuggestionsMsg: "Подписка на всех? Ого.", noRatingsYet: "Звёзд пока нет", noReviewsYet: "Комментариев пока нет. Стать первым?",
+    saveFailedMsg: "Упс, не сохранилось. Ещё раз?",
+    outroTitle: "Готово! Лента собрана под тебя", outroSubtitle: "Всё, что подходит, в одном месте.", enterAppBtn: "Поехали",
+    achievementEarned: (name: string) => `Бум! Открыто «${name}»`,
+    noInterestsYet: "Пока не рассказано, что нравится.", noAchievementsYet: "Полка ждёт первый кубок.", noneYet: "Пока пусто",
+    clearFiltersBtn: "Сбросить фильтры", nameTitle: "Как тебя зовут?", topicsTitle: "Что тебе нравится?",
+    mapLoadFail: "Карта задержалась. Проверь подключение.", reviewGuestNote: "Хочешь прокомментировать? Нужен аккаунт, это минута.",
+    celebrateOk: "Ура!", firstSaveTitle: "Первое сердечко!", firstSaveBody: "Всё сохранённое ждёт в «Избранном».", crewMadeTitle: (n: string) => `Компания ${n} в деле!`, crewMadeBody: "Осталось только что-нибудь запланировать вместе.",
+    homeHello: (name?: string) => name ? `Привет, ${name}! Чем займёмся?` : "Ну что, чем займёмся?",
+    homeHelloSub: "Всё, что происходит для подростков в Иерусалиме",
+    socialTitle: "Твои люди", socialSub: "Компании, чаты и новые лица",
+  },
+};
+(Object.keys(VIBE) as Lang[]).forEach(l => Object.assign(STRINGS[l], VIBE[l]));
+// Achievements level-up (2026-12-11): names, conditions, brag lines, categories and the title ladder.
+(Object.keys(ACH_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], ACH_STRINGS[l]));
+
+// Sorting a results page (2026-12-11).
+const SORT_STRINGS: Record<Lang, any> = {
+  he: { sortBtn: "מיון", sortNeedsLoc: "כדי למיין לפי מרחק צריך להפעיל מיקום.", sortNames: { relevant: "המומלץ", soon: "הכי קרוב בזמן", priceLow: "מחיר: מהזול ליקר", priceHigh: "מחיר: מהיקר לזול", near: "הכי קרוב אליי", newest: "חדש באפליקציה", friends: "הכי שמור אצל חברים" } },
+  ar: { sortBtn: "ترتيب", sortNeedsLoc: "للترتيب حسب المسافة يجب تفعيل الموقع.", sortNames: { relevant: "المقترح", soon: "الأقرب موعدًا", priceLow: "السعر: من الأرخص", priceHigh: "السعر: من الأغلى", near: "الأقرب إليّ", newest: "الجديد في التطبيق", friends: "الأكثر حفظًا عند الأصدقاء" } },
+  en: { sortBtn: "Sort", sortNeedsLoc: "Turn on location to sort by distance.", sortNames: { relevant: "Recommended", soon: "Soonest", priceLow: "Price: low to high", priceHigh: "Price: high to low", near: "Nearest to me", newest: "Newest in the app", friends: "Most saved by friends" } },
+  ru: { sortBtn: "Сортировка", sortNeedsLoc: "Чтобы сортировать по расстоянию, включите геолокацию.", sortNames: { relevant: "Рекомендуемые", soon: "Ближайшие по дате", priceLow: "Цена: по возрастанию", priceHigh: "Цена: по убыванию", near: "Ближе ко мне", newest: "Новые в приложении", friends: "Чаще сохраняют друзья" } }
+};
+(Object.keys(SORT_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], SORT_STRINGS[l]));
+
+// Crews ask first (2026-12-11).
+const CREW_ASK_STRINGS: Record<Lang, any> = {
+  he: { crewAskLabel: "הצטרפות לחבורות", crewAskHint: "כשחבר מוסיף אותך לחבורה: להצטרף מיד, או לקבל הזמנה ולאשר קודם.", crewAskAuto: "אוטומטית", crewAskAsk: "לשאול אותי" },
+  ar: { crewAskLabel: "الانضمام إلى المجموعات", crewAskHint: "عندما يضيفك صديق إلى مجموعة: انضمام فوري، أو دعوة توافق عليها أولًا.", crewAskAuto: "تلقائيًا", crewAskAsk: "اسألني أولًا" },
+  en: { crewAskLabel: "Joining crews", crewAskHint: "When a friend adds you to a crew: join right away, or get an invite to approve first.", crewAskAuto: "Automatically", crewAskAsk: "Ask me" },
+  ru: { crewAskLabel: "Вступление в компании", crewAskHint: "Когда друг добавляет вас в компанию: вступать сразу или сначала получать приглашение.", crewAskAuto: "Автоматически", crewAskAsk: "Спрашивать" }
+};
+(Object.keys(CREW_ASK_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], CREW_ASK_STRINGS[l]));
+
+// Sending an activity into a chat or crew (2026-12-11).
+const SEND_STRINGS: Record<Lang, any> = {
+  he: { sendLabel: "שליחה לחברים", sendTitle: "שליחה ל…", sendSearch: "חיפוש חבורה או חבר", sendCrews: "חבורות", sendChats: "צ׳אטים", sendFriends: "חברים", sendGroupChat: "צ׳אט קבוצתי", sendMembers: (n: number) => `${n} חברים`, sendNote: "להוסיף מילה? (לא חובה)", sendBtn: (n: number) => n === 1 ? "שליחה" : `שליחה ל־${n}`, sentNotice: (n: number) => n === 1 ? "נשלח!" : `נשלח ל־${n} צ׳אטים`, sendEmpty: "עוד אין חבורות, צ׳אטים או חברים הדדיים לשלוח אליהם." },
+  ar: { sendLabel: "إرسال للأصدقاء", sendTitle: "إرسال إلى…", sendSearch: "ابحث عن مجموعة أو صديق", sendCrews: "مجموعات", sendChats: "محادثات", sendFriends: "أصدقاء", sendGroupChat: "محادثة جماعية", sendMembers: (n: number) => `الأعضاء: ${n}`, sendNote: "إضافة كلمة؟ (اختياري)", sendBtn: (n: number) => n === 1 ? "إرسال" : `إرسال (${n})`, sentNotice: (n: number) => n === 1 ? "تم الإرسال!" : `تم الإرسال (${n})`, sendEmpty: "لا توجد مجموعات أو محادثات أو أصدقاء متبادلون بعد." },
+  en: { sendLabel: "Send to friends", sendTitle: "Send to…", sendSearch: "Search a crew or friend", sendCrews: "Crews", sendChats: "Chats", sendFriends: "Friends", sendGroupChat: "Group chat", sendMembers: (n: number) => `${n} members`, sendNote: "Add a note? (optional)", sendBtn: (n: number) => n === 1 ? "Send" : `Send to ${n}`, sentNotice: (n: number) => n === 1 ? "Sent!" : `Sent to ${n} chats`, sendEmpty: "No crews, chats or mutual friends to send to yet." },
+  ru: { sendLabel: "Отправить друзьям", sendTitle: "Отправить…", sendSearch: "Поиск компании или друга", sendCrews: "Компании", sendChats: "Чаты", sendFriends: "Друзья", sendGroupChat: "Групповой чат", sendMembers: (n: number) => `Участников: ${n}`, sendNote: "Добавить пару слов? (необязательно)", sendBtn: (n: number) => n === 1 ? "Отправить" : `Отправить (${n})`, sentNotice: (n: number) => n === 1 ? "Отправлено!" : `Отправлено: ${n}`, sendEmpty: "Пока нет компаний, чатов или взаимных друзей." }
+};
+(Object.keys(SEND_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], SEND_STRINGS[l]));

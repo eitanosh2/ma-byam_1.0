@@ -2,12 +2,13 @@
 // activity, anyone in the chat can write, and only the people in it see it.
 // Storage: this device only (store key mb_chats_v1), per account. With a backend this becomes chats,
 // chat_members and chat_messages tables, with RLS letting a user read only the chats they belong to.
-import { notify } from "./app";
+import { notify, checkAchievements } from "./app";
 import { store } from "./storage";
 import { memberFrom, meId, type Member } from "./crews";
 import { S } from "./app";
 
-export type PMsg = { from: string; text: string; at: number };
+/** activityId: an activity sent into the chat (the send button on every activity); text is then an optional note. */
+export type PMsg = { from: string; text: string; at: number; activityId?: string };
 export type PChat = { id: string; members: Member[]; messages: PMsg[]; createdAt: number };
 
 const KEY = "mb_chats_v1";
@@ -16,7 +17,7 @@ function load(): PChat[] {
   if (!all) { try { const v = JSON.parse(store.getItem(KEY) || "[]"); all = Array.isArray(v) ? v : []; } catch { all = []; } }
   return all!;
 }
-function save() { store.setItem(KEY, JSON.stringify(all || [])); notify(); }
+function save() { store.setItem(KEY, JSON.stringify(all || [])); notify(); checkAchievements(); }
 
 export const lastAt = (c: PChat) => (c.messages.length ? c.messages[c.messages.length - 1].at : c.createdAt);
 /** Only the chats I am in, newest first. */
@@ -42,6 +43,11 @@ export function sendMessage(c: PChat, text: string) {
   const t = text.trim();
   if (!t) return;
   c.messages.push({ from: meId(), text: t, at: Date.now() }); save();
+}
+
+/** Sends an activity into the chat, with an optional note. */
+export function sendActivityToChat(c: PChat, activityId: string, note = "") {
+  c.messages.push({ from: meId(), text: note.trim(), at: Date.now(), activityId }); save();
 }
 
 export function searchChats(q: string): PChat[] {

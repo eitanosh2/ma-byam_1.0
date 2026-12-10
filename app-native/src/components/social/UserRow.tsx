@@ -7,14 +7,17 @@ import { UserAvatar } from "./UserAvatar";
 import { usePal } from "./useInk";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
+import { LIFTED, useLift } from "@/components/ui/lifted";
+import { cn } from "@/lib/utils";
+import { Cascade } from "@/components/ui/motion";
 
 /** Shared user row: avatar (hidden for private accounts), name + lock, @handle, trailing action. */
 export function UserRow({ u, action, subline }: { u: any; action?: ReactNode; subline?: string }) {
-  const t = useT(); const pal = usePal();
+  const t = useT(); const pal = usePal(); const lift = useLift();
   const hasDisplay = !!(u.display_name && u.display_name.trim());
   const sub = [hasDisplay ? bidiIsolate("@" + u.username) : "", subline].filter(Boolean).join(" · ");
   return (
-    <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3">
+    <Cascade style={lift}><View className={cn(LIFTED, "flex-row items-center gap-3 p-3")}>
       {/* only the avatar + name open the profile: a button must not contain the action buttons (invalid nesting on web) */}
       <Pressable accessibilityRole="button" onPress={() => openProfile(u.id)} className="min-w-0 flex-1 flex-row items-center gap-3">
       <UserAvatar u={u} size={44} />
@@ -27,6 +30,6 @@ export function UserRow({ u, action, subline }: { u: any; action?: ReactNode; su
       </View>
       </Pressable>
       {action ? <View className="flex-row items-center gap-1.5">{action}</View> : null}
-    </View>
+    </View></Cascade>
   );
 }

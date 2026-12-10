@@ -1,4 +1,4 @@
-import { BackHandler, Platform, View } from "react-native";
+import { Animated, BackHandler, Platform, View } from "react-native";
 import { useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useApp, L as getT, isRtl, notify, requestLocation, distanceText, activityById } from "@/lib/app";
@@ -9,6 +9,7 @@ import { RoundBtn } from "@/components/detail/parts";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import ActivityMap from "@/components/map/ActivityMap";
+import { useSheetPresence } from "@/components/ui/motion";
 
 export const openMapSheet = (id: string | null) => {
   const a = activityById(id);
@@ -21,7 +22,8 @@ export const closeMapSheet = () => { S.mapSheetId = null; notify(); };
 export default function MapSheet() {
   useApp();
   const id = S.mapSheetId;
-  const a = activityById(id);
+  const { id: shownId, style: sheetStyle } = useSheetPresence(id);
+  const a = activityById(shownId);
   const t = getT();
   const pal = useColors();
   const insets = useSafeAreaInsets();
@@ -45,7 +47,7 @@ export default function MapSheet() {
   const nav = googleDirectionsUrl(a.lat, a.lng);
   const place = [a.location_name, a.neighborhood].filter(Boolean).join(" · ");
   return (
-    <View accessibilityViewIsModal style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 30 }} className="bg-background">
+    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 30 }, sheetStyle]} className="bg-background">
       <View style={{ flex: 1 }}>
         <ActivityMap pins={[{ key: a.id, lat: a.lat, lng: a.lng, color: catInk(pal, a.category) }]} userLoc={loc} line interactive
           fitPoints={pts} maxZoom={16} padding={60} fitKey={a.id + (loc ? "u" : "")}
@@ -65,6 +67,6 @@ export default function MapSheet() {
           <Button size="sm" label={t.mapNavigate} onPress={() => openUrl(nav)} />
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }

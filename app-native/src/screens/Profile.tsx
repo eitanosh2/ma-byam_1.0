@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { S, useT, useApp, go, goRoot, toast, ACHIEVEMENTS, isRtl, loadSocialCounts } from "@/lib/app";
+import { S, useT, useApp, go, goRoot, toast, isRtl, loadSocialCounts } from "@/lib/app";
 import { AGE_VALUES } from "@/lib/strings";
 import { displayNameOf } from "@/lib/format";
 import { isleArtSvg, DETAILS_ISLE, sprigSvg, groveArtSvg, achievementsArtSvg } from "@/art/art";
 import { Svg } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
+import { EmptyState, Scene } from "@/components/ui/empty-state";
+import { CountUp, Dots } from "@/components/ui/motion";
+import { ColorTag } from "@/components/ui/tag";
+import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Ic } from "@/components/profile/Ic";
 import { ProfileBanner, ProfileAvatar } from "@/components/profile/Media";
-import { AchBadge } from "@/components/achievements/AchBadge";
+import { RankPill, AchShelf, AchievementsBoard } from "@/components/achievements/AchUI";
 import { TextField, SelectField, Chips, CustomChips, AddTopic } from "@/components/fields/Fields";
 import { loadProfileState, profileEditSnapshot, saveProfileEdits, uploadProfileMedia, type ProfileState } from "@/lib/profile";
 import { cn } from "@/lib/utils";
@@ -52,7 +56,7 @@ export default function ProfileScreen() {
     setMode("edit");
   };
 
-  if (!ps) return <View className="p-6 items-center"><Text className="text-ink-soft">…</Text></View>;
+  if (!ps) return <View className="p-6 items-center"><Dots /></View>;
   if (mode === "view") return <ProfileView ps={ps} counts={counts} onMode={setMode} />;
   if (mode === "details") return <ProfileDetails ps={ps} onMode={setMode} onEdit={enterEdit} />;
   if (mode === "achievements") return <AchievementsPage onBack={() => setMode("view")} />;
@@ -63,7 +67,7 @@ export default function ProfileScreen() {
 }
 
 function Stat({ n, label, onPress }: { n: number; label: string; onPress?: () => void }) {
-  const inner = <><Text display weight="800" size={20}>{n}</Text><Text size={12} className="text-ink-soft">{label}</Text></>;
+  const inner = <><CountUp value={n} display weight="800" size={20} /><Text size={12} className="text-ink-soft">{label}</Text></>;
   return onPress
     ? <Pressable accessibilityRole="button" onPress={onPress} className="items-center px-4 py-1">{inner}</Pressable>
     : <View className="items-center px-4 py-1">{inner}</View>;
@@ -86,30 +90,30 @@ export function ProfileStats({ counts, own, userId }: { counts: { followers: num
 function ProfileView({ ps, counts, onMode }: { ps: ProfileState; counts: any; onMode: (m: Mode) => void }) {
   const t = useT();
   const up = S.userProfile;
-  const earned = ACHIEVEMENTS.filter(a => S.earnedAchievements.has(a.key));
   return (
     <>
       <View>
         <ProfileBanner seed={up?.username || ""} url={up?.banner_url} />
         <Pressable accessibilityRole="button" accessibilityLabel={t.settingsBtn} onPress={() => go("settings")}
-          style={{ position: "absolute", top: 10, end: 10 }} className="size-10 items-center justify-center rounded-full bg-background/90">
+          style={{ position: "absolute", top: 10, end: 10 }} className="size-10 items-center justify-center rounded-full bg-glass">
           <Ic name="gear" />
         </Pressable>
       </View>
       <View className="items-center gap-1.5" style={{ marginTop: -62 }}>
         <ProfileAvatar u={up} size={96} />
-        <Text display weight="800" size={29} className="mt-2.5 text-center">{displayNameOf(up)}</Text>
+        <ScreenTitle center className="mt-2.5">{displayNameOf(up)}</ScreenTitle>
         <Text size={14} className="text-ink-soft" style={{ writingDirection: "ltr" }}>@{up?.username || ""}</Text>
+        <View className="mb-1 mt-1"><RankPill earned={S.earnedAchievements} own onPress={() => onMode("achievements")} /></View>
         <ProfileStats own counts={{ followers: counts.followers, following: counts.following, saved: S.favoriteIds.size }} />
-        <Pressable accessibilityRole="button" onPress={() => onMode("details")} className="mt-1 rounded-full bg-secondary px-5 py-2">
-          <Text size={14} weight="700">{t.detailsBtn}</Text>
+        <Pressable accessibilityRole="button" onPress={() => onMode("details")} className="mt-1 rounded-full bg-accent px-5 py-2 active:opacity-80">
+          <Text size={14} weight="700" className="text-primary">{t.detailsBtn}</Text>
         </Pressable>
       </View>
       <TagsBlock title={t.interestsHeading} values={ps.interestTopics} empty={t.noInterestsYet} />
       <Pressable accessibilityRole="button" onPress={() => goRoot("favorites")} className="min-h-[54px] flex-row items-center gap-3 rounded-full border border-input px-5">
         <Ic name="heart" /><Text weight="700" className="flex-1">{t.favoritesBtn}</Text><Text weight="700" className="text-ink-soft">{S.favoriteIds.size}</Text>
       </Pressable>
-      <AchievementsMini defs={earned} title={t.myAchievementsTitle} empty={t.noAchievementsYet} />
+      <AchShelf earned={S.earnedAchievements} title={t.myAchievementsTitle} empty={t.noAchievementsYet} />
       <Button variant="plate" onPress={() => onMode("achievements")}><Ic name="trophy" tone="onAccent" /><Text weight="700" className="text-primary-foreground">{t.achievementsBtn}</Text></Button>
     </>
   );
@@ -120,22 +124,8 @@ export function TagsBlock({ title, values, empty }: { title: string; values: str
     <View className="gap-2.5">
       <Text display weight="700" size={17}>{title}</Text>
       {values.length
-        ? <View className="flex-row flex-wrap gap-2">{values.map(v => <View key={v} className="rounded-full bg-secondary px-3.5 py-1.5"><Text size={13} weight="600">{v}</Text></View>)}</View>
-        : <Text size={14} className="text-ink-faint">{empty}</Text>}
-    </View>
-  );
-}
-
-/** On a profile an achievement is its mark and its name; the condition is on the achievements page. */
-export function AchievementsMini({ defs, title, empty }: { defs: { key: string; icon: string; ink: string }[]; title: string; empty: string }) {
-  const t = useT();
-  return (
-    <View className="gap-2.5">
-      <Text display weight="700" size={17}>{title}</Text>
-      {defs.length
-        ? <View className="flex-row flex-wrap gap-3">{defs.map(def => (
-            <View key={def.key} className="w-[22%] items-center gap-1"><AchBadge def={def} earned size="sm" /><Text size={11} weight="600" className="text-center">{t.achievements[def.key][0]}</Text></View>))}</View>
-        : <Text size={14} className="text-ink-faint">{empty}</Text>}
+        ? <View className="flex-row flex-wrap gap-2">{values.map((v, i) => <ColorTag key={v} label={v} i={i} />)}</View>
+        : <View className="flex-row items-center gap-3"><Scene name="profileEmpty" height={48} /><Text size={14} className="flex-1 text-ink-soft">{empty}</Text></View>}
     </View>
   );
 }
@@ -173,16 +163,16 @@ function ProfileDetails({ ps, onMode, onEdit }: { ps: ProfileState; onMode: (m: 
     <View className="w-[48%] gap-0.5"><Text size={12} className="text-ink-soft">{label}</Text><Text weight="700">{value || "—"}</Text></View>
   );
   const Tags = ({ values }: { values: string[] }) => values.length
-    ? <View className="flex-row flex-wrap gap-2">{values.map(v => <View key={v} className="rounded-full bg-secondary px-3.5 py-1.5"><Text size={13} weight="600">{v}</Text></View>)}</View>
+    ? <View className="flex-row flex-wrap gap-2">{values.map((v, i) => <ColorTag key={v} label={v} i={i} />)}</View>
     : <Text size={14} className="text-ink-faint">{t.noneYet}</Text>;
   return (
     <>
       <BackRow onBack={() => onMode("view")}>
-        <Pressable accessibilityRole="button" onPress={onEdit} className="min-h-10 flex-row items-center gap-1.5 rounded-full bg-secondary px-4"><Ic name="pencil" size={16} /><Text size={14} weight="700">{t.editBtnShort}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={onEdit} className="min-h-10 flex-row items-center gap-1.5 rounded-full bg-accent px-4 active:opacity-80"><Ic name="pencil" size={16} /><Text size={14} weight="700" className="text-primary">{t.editBtnShort}</Text></Pressable>
       </BackRow>
       <Svg xml={isleArtSvg(DETAILS_ISLE)} height={150} preserve="xMidYMid meet" />
       <View className="items-center gap-0.5">
-        <Text display weight="800" size={29} className="text-center">{displayNameOf(up)}</Text>
+        <ScreenTitle center>{displayNameOf(up)}</ScreenTitle>
         <Text size={14} className="text-ink-soft" style={{ writingDirection: "ltr" }}>@{up?.username || ""}</Text>
       </View>
       <View className="gap-3">
@@ -208,35 +198,12 @@ function ProfileDetails({ ps, onMode, onEdit }: { ps: ProfileState; onMode: (m: 
 
 function AchievementsPage({ onBack }: { onBack: () => void }) {
   const t = useT();
-  const have = ACHIEVEMENTS.filter(a => S.earnedAchievements.has(a.key)).length;
-  const rows: (typeof ACHIEVEMENTS)[] = [];
-  for (let i = 0; i < ACHIEVEMENTS.length; i += 5) rows.push(ACHIEVEMENTS.slice(i, i + 5));
   return (
     <>
       <BackRow onBack={onBack} />
       <Svg xml={achievementsArtSvg()} height={110} preserve="xMidYMid slice" />
-      <View className="items-center gap-1">
-        <Text display weight="800" size={29}>{t.achievementsTitle}</Text>
-        <Text size={14} className="text-ink-soft">{t.achievementsProgress(have, ACHIEVEMENTS.length)}</Text>
-      </View>
-      <View className="gap-4">
-        {rows.map((row, i) => (
-          <View key={i} className="flex-row justify-between">
-            {row.map(def => {
-              const earned = S.earnedAchievements.has(def.key);
-              const [name, desc] = t.achievements[def.key];
-              return (
-                <View key={def.key} className="items-center gap-1" style={{ width: "19%" }}>
-                  <AchBadge def={def} earned={earned} />
-                  <Text size={11} weight="700" className={cn("text-center", !earned && "text-ink-faint")}>{name}</Text>
-                  <Text size={10} className="text-center text-ink-faint">{desc}</Text>
-                </View>
-              );
-            })}
-            {row.length < 5 ? Array.from({ length: 5 - row.length }, (_, k) => <View key={"p" + k} style={{ width: "19%" }} />) : null}
-          </View>
-        ))}
-      </View>
+      <ScreenTitle center>{t.achievementsTitle}</ScreenTitle>
+      <AchievementsBoard />
     </>
   );
 }

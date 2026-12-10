@@ -3,12 +3,15 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { S, useT, goRoot } from "@/lib/app";
 import { AGE_VALUES } from "@/lib/strings";
 import { isleArtSvg, QUIZ_ISLES } from "@/art/art";
+import { sceneSvg } from "@/art/scenes";
 import { Svg } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { TextField, SelectField, Chips, CustomChips, AddTopic } from "@/components/fields/Fields";
 import { saveQuizProgress, type QuizState } from "@/lib/profile";
 import { cn } from "@/lib/utils";
+import { useCol } from "@/lib/home";
+import { Confetti } from "@/components/ui/motion";
 
 const TOTAL_QUIZ_STEPS = 3; // name, details (with school), topics; the intro and outro are not counted
 
@@ -23,7 +26,7 @@ function Mark() {
 // Every step has the same three parts: the question at the top, an island of trees in the room left over,
 // and the buttons at the bottom with the skip link under them. On a tall step the island simply takes no room.
 export default function QuizScreen() {
-  const t = useT();
+  const t = useT(); const pal = useCol();
   const { height } = useWindowDimensions();
   const [q, setQ] = useState<QuizState>(() => ({
     userId: S.quizUserId || S.currentUserId || "", step: 0, firstName: "", lastName: "", school: "", ageRange: null,
@@ -116,8 +119,9 @@ export default function QuizScreen() {
   } else if (s === 5) {
     main = (
       <View className="gap-3.5 pt-6">
+        <Confetti colors={[pal.accent, pal.gold, pal.forest, pal["cat-stage"], pal["cat-jobs"]]} height={700} />
         <Mark />
-        <Text display weight="800" size={29}>{t.outroTitle}</Text>
+        <Text display weight="800" size={34}>{t.outroTitle}</Text>
         <Text className="text-ink-soft">{t.outroSubtitle}</Text>
       </View>
     );
@@ -129,7 +133,7 @@ export default function QuizScreen() {
       <View>{main}</View>
       {/* the island takes whatever room is left; it is hidden on tall steps */}
       <View style={{ flex: 1, minHeight: hero || s === 3 ? 0 : 110 }} className="justify-end">
-        {(hero || s !== 3) ? <Svg xml={isleArtSvg(QUIZ_ISLES[s])} height={hero ? 190 : 120} preserve="xMidYMax meet" /> : null}
+        {(hero || s !== 3) ? <Svg xml={s === 5 ? sceneSvg("quizDone") : isleArtSvg(QUIZ_ISLES[s])} height={hero ? 190 : 120} preserve="xMidYMax meet" /> : null}
       </View>
       <View className="gap-2">{foot}</View>
     </View>

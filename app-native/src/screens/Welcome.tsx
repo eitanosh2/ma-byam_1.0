@@ -1,7 +1,7 @@
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { useT, go, enterAsGuest } from "@/lib/app";
-import { welcomeArtSvg } from "@/art/art";
-import { Svg, Icon, useScheme } from "@/components/shared/Svg";
+import { Icon, useScheme } from "@/components/shared/Svg";
+import { LoginArt } from "@/components/auth/LoginArt";
 import { PALETTE } from "@/theme";
 import { Text } from "@/components/ui/text";
 import { PlateBtn, OutlineBtn, Mark } from "@/components/auth/buttons";
@@ -10,6 +10,9 @@ import { PlateBtn, OutlineBtn, Mark } from "@/components/auth/buttons";
  *  an "or" rule, then the two alternatives as full-width rows — the guest path carries its own icon so it reads as a button, not a caption. */
 export default function WelcomeScreen() {
   const t: any = useT(); const pal: any = PALETTE[useScheme()];
+  // The rotating plates, as large as the sheet allows: up to 340 wide, narrower on a short phone so the buttons still fit without scrolling.
+  const { width: W, height: H } = useWindowDimensions();
+  const artW = Math.round(Math.max(200, Math.min(340, W - 48, (H - 480) * 4 / 3)));
   return (
     <View className="flex-1 items-center">
       <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={enterAsGuest} hitSlop={10}
@@ -19,9 +22,7 @@ export default function WelcomeScreen() {
       <View className="flex-1 items-center justify-center">
         <Mark size={52} />
         <Text display weight="700" size={17} className="mt-2 text-center">{t.welcomeTitle}</Text>
-        <View className="mt-5 overflow-hidden rounded-[26px]" style={{ aspectRatio: 5 / 4, width: 168 }}>
-          <Svg xml={welcomeArtSvg()} />
-        </View>
+        <View className="mt-4"><LoginArt width={artW} /></View>
       </View>
       <View className="w-full max-w-[380px] gap-3 pb-6">
         <PlateBtn label={t.welcomeStart} onPress={() => go("auth", { mode: "signup" })} />

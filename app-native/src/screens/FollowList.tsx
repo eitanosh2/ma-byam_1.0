@@ -7,6 +7,7 @@ import { UserRow } from "@/components/social/UserRow";
 import { FollowButton } from "@/components/social/FollowButton";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { Shimmer } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 
 export default function FollowListScreen() {
@@ -51,12 +52,12 @@ export default function FollowListScreen() {
       <View className="flex-row gap-2">
         {(["followers", "following"] as const).map(k => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} onPress={() => { setUsers(null); setKind(k); }}
-            className={cn("flex-1 items-center rounded-full border px-3 py-2", kind === k ? "border-ink bg-ink" : "border-border bg-card")}>
-            <Text display weight="700" size={14} className={kind === k ? "text-background" : "text-ink"}>{k === "followers" ? t.followersLabel : t.followingLabel}</Text>
+            className={cn("flex-1 items-center rounded-full border px-3 py-2", kind === k ? "border-primary bg-primary" : "border-accent bg-accent")}>
+            <Text display weight="700" size={14} className={kind === k ? "text-primary-foreground" : "text-primary"}>{k === "followers" ? t.followersLabel : t.followingLabel}</Text>
           </Pressable>
         ))}
       </View>
-      {users === null ? <Text className="text-ink-soft">…</Text>
+      {users === null ? <View className="gap-2">{[0, 1, 2].map(i => <Shimmer key={i} height={64} radius={16} />)}</View>
         : !users.length ? <Text className="text-ink-soft">{kind === "followers" ? t.noFollowersMsg : t.noFollowingMsg}</Text>
         : <View className="gap-2">
             {users.map(u => (

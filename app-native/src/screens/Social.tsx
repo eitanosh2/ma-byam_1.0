@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { S, useT, searchUsers, approveRequest, denyOrRemove } from "@/lib/app";
+import { S, useT, searchUsers, approveRequest, denyOrRemove, inviteLink } from "@/lib/app";
+import { shareUrl } from "@/lib/detail";
+import { Icon as InviteIcon } from "@/components/shared/Svg";
 import { sb } from "@/lib/supabase";
 import { recommendedUsers } from "@/lib/social";
 import { UserRow } from "@/components/social/UserRow";
@@ -8,12 +10,15 @@ import { FollowButton } from "@/components/social/FollowButton";
 import { usePal } from "@/components/social/useInk";
 import { Icon } from "@/components/shared/Svg";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { Text } from "@/components/ui/text";
+import { EmptyState, Scene } from "@/components/ui/empty-state";
+import { Shimmer } from "@/components/ui/motion";
+import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { searchCrews, pendingInvite } from "@/lib/crews";
 import { JoinCard } from "@/components/crews/CrewAdmin";
 import { searchChats } from "@/lib/chats";
-import { NewCrewToggle, NewCrewCard, CrewsList, ChatsSection } from "@/components/crews/CrewParts";
+import { NewCrewToggle, NewCrewCard, CrewsList, ChatsSection, CrewInvites } from "@/components/crews/CrewParts";
 
 export default function SocialScreen() {
   const t = useT(); const pal = usePal();
@@ -50,17 +55,20 @@ export default function SocialScreen() {
 
   return (
     <View className="gap-5">
-      {/* one search for everything: people, crews and chats; no page title */}
+      <ScreenTitle sub={t.socialSub}>{t.socialTitle}</ScreenTitle>
+      {/* one search for everything: people, crews and chats */}
       <View className="flex-row items-center gap-2.5">
-        {/* icon is a flex-row sibling (not absolutely positioned with start:) so it follows the root direction on web and native */}
-        <View className="h-11 flex-1 flex-row items-center gap-2 rounded-full border border-input bg-card px-4">
-          <Icon name="search" color={pal["ink-faint"]} />
-          <Input value={q} onChangeText={onType} placeholder="חיפוש אנשים, חבורות וצ׳אטים…" returnKeyType="search" autoCapitalize="none"
-            className="h-full min-h-0 flex-1 border-0 bg-transparent px-0" />
-        </View>
+        <SearchField value={q} onChangeText={onType} placeholder="חיפוש אנשים, חבורות וצ׳אטים…" returnKeyType="search" className="flex-1" />
+        {S.userProfile?.username ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t.inviteBtn}
+            onPress={() => shareUrl(t.inviteBtn, t.inviteMsg, inviteLink(S.userProfile.username))}
+            className="size-12 items-center justify-center rounded-full bg-primary active:opacity-80">
+            <InviteIcon name="userPlus" size={20} color="#FFFFFF" strokeWidth={2.1} />
+          </Pressable>) : null}
       </View>
       {newCrew ? <NewCrewCard onDone={() => setNewCrew(false)} /> : null}
       {pendingInvite() ? <JoinCard code={pendingInvite()!} /> : null}
+      {!q.trim() ? <CrewInvites /> : null}
 
       {q.trim() ? (() => {
         const hit = searchCrews(q);
@@ -71,22 +79,22 @@ export default function SocialScreen() {
             <CrewsList list={hit} title="חבורות" />
             <ChatsSection rows={chats} title="צ׳אטים" />
             {results.length ? <View className="gap-3">
-              <Text display weight="800" size={22}>אנשים</Text>
+              <SectionTitle>אנשים</SectionTitle>
               <View className="gap-2">{results.map(u => (
                 <UserRow key={u.id} u={u} action={<FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={u.relationship} onChange={() => runSearch(q.trim())} />} />))}</View>
             </View> : null}
-            {none ? <Text className="text-ink-soft">לא נמצא כלום.</Text> : null}
+            {none ? <EmptyState scene="noResults" height={90} body="אופס, אין פה כלום. אולי מילה אחרת?" /> : null}
           </View>
         );
       })() : <>
-        <CrewsList empty={"עוד אין חבורות. לחצו על \"יאללה חבורה חדשה\" כדי להתחיל."} end={<NewCrewToggle open={newCrew} onPress={() => setNewCrew(!newCrew)} />} />
-        <ChatsSection canCreate empty="הצ׳אטים שלך עם חברים יופיעו כאן. רק מי שבצ׳אט רואה אותו." />
+        <CrewsList empty={"עוד אין חבורה? זה הזמן להקים אחת עם החבר׳ה."} end={<NewCrewToggle open={newCrew} onPress={() => setNewCrew(!newCrew)} />} />
+        <ChatsSection canCreate empty="שקט פה. אולי לשלוח למישהו היי? רק מי שבצ׳אט רואה אותו." />
       </>}
 
       {requests.length > 0 && (
         <View className="gap-3">
           <View className="flex-row items-center gap-2">
-            <Text display weight="800" size={22}>{t.followRequestsTitle}</Text>
+            <SectionTitle>{t.followRequestsTitle}</SectionTitle>
             <View className="min-w-6 items-center rounded-full bg-primary px-1.5"><Text weight="700" size={12} className="text-primary-foreground">{requests.length}</Text></View>
           </View>
           <View className="gap-2">{requests.map(u => (
@@ -98,13 +106,10 @@ export default function SocialScreen() {
       )}
 
       <View className="gap-3">
-        <Text display weight="800" size={22}>{t.recommendedUsersTitle}</Text>
-        {recs === null ? <Text className="text-ink-soft">…</Text>
+        <SectionTitle>{t.recommendedUsersTitle}</SectionTitle>
+        {recs === null ? <View className="gap-2">{[0, 1, 2].map(i => <Shimmer key={i} height={64} radius={16} />)}</View>
           : !recs.length ? (
-            <View className="items-center gap-3 rounded-2xl border border-border bg-card px-5 py-7">
-              <Icon name="users" size={24} color={pal["ink-faint"]} />
-              <Text className="text-center text-ink-soft">{t.noSuggestionsMsg}</Text>
-            </View>)
+            <EmptyState card scene="crews" height={90} body={t.noSuggestionsMsg} />)
           : <View className="gap-2">{recs.map(u => (
               <UserRow key={u.id} u={u} subline={u.score > 0 ? t.sharedInterests(u.score) : t.newHereLabel} action={<>
                 <FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={null} fromSuggestions

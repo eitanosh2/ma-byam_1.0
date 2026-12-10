@@ -2,6 +2,7 @@
 // These return SVG/HTML *strings*; render them with <Svg html={...}/> (components/Svg.tsx).
 /* eslint-disable */
 import { escHtml } from "@/lib/format";
+import { loop } from "./loop";
 
 export const ART_PAPER = "#FFFFFF";
 export const ICONS = {
@@ -266,56 +267,26 @@ export function authArtSvg() {
     <path d="M42.5 31Q49 21 55.5 31z" fill="var(--ink)"/>
     <rect x="47" y="53" width="4" height="10" rx="2" fill="var(--art-ground)"/>
     <circle cx="49" cy="40" r="1.8" fill="var(--art-ground)"/>
-    <g transform="rotate(18 49 30)">
-      ${[0, 90, 180, 270].map(a => `<g transform="rotate(${a} 49 30)">${blade}</g>`).join("")}
-    </g>
-    <circle cx="49" cy="30" r="1.6" fill="var(--gold)"/>
+    ${loop("spin", `<g transform="rotate(18 49 30)">${[0, 90, 180, 270].map(a => `<g transform="rotate(${a} 49 30)">${blade}</g>`).join("")}</g><circle cx="49" cy="30" r="1.6" fill="var(--gold)"/>`, { c: [49, 30], ms: 9000 })}
     <rect x="80" y="52" width="2.4" height="12" fill="var(--ink)"/>
     <ellipse cx="81" cy="49" rx="9" ry="5.5" fill="var(--forest)"/>
     <ellipse cx="76" cy="51" rx="5" ry="3.5" fill="var(--cat-wellbeing)"/>
-    <g stroke="var(--ink)" stroke-width=".9" fill="none" stroke-linecap="round">
-      <path d="M18 18q2-2 4 0 2-2 4 0"/><path d="M28 12q1.5-1.5 3 0 1.5-1.5 3 0"/>
-    </g>
+    ${loop("drift", `<g stroke="var(--ink)" stroke-width=".9" fill="none" stroke-linecap="round"><path d="M18 18q2-2 4 0 2-2 4 0"/><path d="M28 12q1.5-1.5 3 0 1.5-1.5 3 0"/></g>`, { c: [26, 15], amt: 3 })}
   </svg>`;
 }
 
-// The login plate: Jerusalem's light rail passing stone houses with arched
-// windows, two cypresses and a low gold sun. Drawn here from plain shapes.
-export function loginArtSvg() {
-  const house = (x, w, h) => `<rect x="${x}" y="${56 - h}" width="${w}" height="${h}" fill="var(--stone)"/>
-    <path d="M${x + w / 2 - 3} ${56 - h + 14}v-4a3 3 0 0 1 6 0v4z" fill="var(--ink)" opacity=".55"/>`;
-  return `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" role="presentation">
-    <rect width="100" height="80" fill="var(--art-ground)"/>
-    <circle cx="24" cy="22" r="12" fill="var(--gold)" opacity=".55"/>
-    ${house(4, 18, 26)}${house(24, 14, 34)}${house(62, 16, 30)}${house(80, 18, 24)}
-    <path d="M49 56c-4-10-3-26 2-34 5 8 6 24 2 34z" fill="var(--forest)"/>
-    <path d="M57 56c-3-8-2-20 2-27 4 7 5 19 2 27z" fill="var(--cat-wellbeing)"/>
-    <path d="M0 40h100" stroke="var(--ink)" stroke-width=".6"/>
-    <path d="M12 40v16M88 40v16" stroke="var(--ink)" stroke-width="1"/>
-    <rect x="0" y="56" width="100" height="24" fill="var(--forest)" opacity=".22"/>
-    <g>
-      <path d="M14 47h58a6 6 0 0 1 6 6v8H14z" fill="var(--accent)"/>
-      <path d="M44 47l6-7M50 40h6" stroke="var(--ink)" stroke-width=".8" fill="none"/>
-      ${[18, 28, 38, 48, 58].map(x => `<rect x="${x}" y="50" width="7" height="5" rx="1" fill="var(--surface)"/>`).join("")}
-      <rect x="68" y="50" width="6" height="5" rx="1" fill="var(--surface)"/>
-      <circle cx="24" cy="62" r="2.2" fill="var(--ink)"/><circle cx="64" cy="62" r="2.2" fill="var(--ink)"/>
-    </g>
-    <path d="M0 64.5h100" stroke="var(--ink)" stroke-width="1.2"/>
-  </svg>`;
-}
+// The login plates (a rotation, each with a small loop) live in loginArt.ts.
 
 export function achievementsArtSvg() {
   return `<svg viewBox="0 0 100 30" preserveAspectRatio="xMidYMid slice" role="presentation">
     <rect width="100" height="30" fill="var(--art-ground)"/>
-    <circle cx="78" cy="11" r="6.5" fill="var(--gold)" opacity=".55"/>
+    ${loop("pulse", `<circle cx="78" cy="11" r="6.5" fill="var(--gold)" opacity=".55"/>`, { c: [78, 11], amt: .12 })}
     <path d="M0 21Q20 13 42 18T100 16V30H0z" fill="var(--cat-wellbeing)" opacity=".55"/>
-    <path d="M13.6 25c-1.4-4.2-1-9.8 1.3-12.8 2.3 3 2.7 8.6 1.3 12.8z" fill="var(--forest)"/>
-    <path d="M19.2 25.4c-1-3.4-.8-7.6 1.1-10 1.9 2.4 2.1 6.6 1.1 10z" fill="var(--cat-wellbeing)"/>
-    <path d="M87.6 24.2c-1.2-3.6-.9-8.4 1.1-11 2 2.6 2.3 7.4 1.1 11z" fill="var(--forest)"/>
+    ${loop("sway", `<path d="M13.6 25c-1.4-4.2-1-9.8 1.3-12.8 2.3 3 2.7 8.6 1.3 12.8z" fill="var(--forest)"/>`, { c: [14.9, 25], amt: 3 })}
+    ${loop("sway", `<path d="M19.2 25.4c-1-3.4-.8-7.6 1.1-10 1.9 2.4 2.1 6.6 1.1 10z" fill="var(--cat-wellbeing)"/>`, { c: [20.3, 25.4], amt: 3, delay: 500 })}
+    ${loop("sway", `<path d="M87.6 24.2c-1.2-3.6-.9-8.4 1.1-11 2 2.6 2.3 7.4 1.1 11z" fill="var(--forest)"/>`, { c: [88.7, 24.2], amt: 3, delay: 900 })}
     <path d="M0 26Q30 21 58 25T100 23V30H0z" fill="var(--forest)"/>
-    <g stroke="var(--ink)" stroke-width=".5" fill="none" stroke-linecap="round">
-      <path d="M44 8q1.2-1.2 2.4 0 1.2-1.2 2.4 0"/><path d="M51 5q1-1 2 0 1-1 2 0"/>
-    </g>
+    ${loop("drift", `<g stroke="var(--ink)" stroke-width=".5" fill="none" stroke-linecap="round"><path d="M44 8q1.2-1.2 2.4 0 1.2-1.2 2.4 0"/><path d="M51 5q1-1 2 0 1-1 2 0"/></g>`, { c: [49, 7], amt: 3 })}
   </svg>`;
 }
 
@@ -356,18 +327,24 @@ export function isleArtSvg({ trees = [], flowers = [], sun = null, birds = [], p
       `<path d="M${n(x - .6)} ${n(b - 10.2)}h-6.6l-2 1.6 2 1.6h6.6z" fill="var(--stone)" stroke="var(--bark)" stroke-width=".5" stroke-linejoin="round"/>` +
       `<path d="M${n(x + 2.2)} ${n(b - 12.3)}h4.4M${n(x - 2.4)} ${n(b - 8.6)}h-3.8" stroke="var(--bark)" stroke-width=".45" stroke-linecap="round" opacity=".7"/>`;
   };
-  const spark = ([x, y, rad]) => `<path d="M${x} ${n(y - rad)}Q${x} ${y} ${n(x + rad)} ${y}Q${x} ${y} ${x} ${n(y + rad)}Q${x} ${y} ${n(x - rad)} ${y}Q${x} ${y} ${x} ${n(y - rad)}z" fill="var(--gold)"/>`;
+  const spark = ([x, y, rad], i) => loop("twinkle", `<path d="M${x} ${n(y - rad)}Q${x} ${y} ${n(x + rad)} ${y}Q${x} ${y} ${x} ${n(y + rad)}Q${x} ${y} ${n(x - rad)} ${y}Q${x} ${y} ${x} ${n(y - rad)}z" fill="var(--gold)"/>`, { c: [x, y], delay: i * 450 });
+  // Every tree sways from its foot, each a little out of step with the next; olives slower than cypresses.
+  const tree = ([kind, x, v], i) => {
+    const art = kind === "olive" ? olive(x, v) : kind === "cypress" ? cypress(x, v) : bush(x, v);
+    const opt = kind === "olive" ? { amt: 2.4, ms: 4200 } : kind === "cypress" ? { amt: 2.2, ms: 3400 } : { amt: 2.8, ms: 3000 };
+    return loop("sway", art, { c: [x, ground(x) + .4], delay: (i * 370) % 1500, ...opt });
+  };
   return `<svg viewBox="0 0 120 64" role="presentation">
-    ${sun ? `<circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="var(--gold)" opacity=".55"/>` : ""}
+    ${sun ? loop("pulse", `<circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="var(--gold)" opacity=".55"/>`, { c: [sun[0], sun[1]], amt: .12 }) : ""}
     ${sparks.map(spark).join("")}
     <path d="M${L} ${EDGE}C30 ${CREST} 90 ${CREST} ${R} ${EDGE}C98 55 75 61.5 60 61.5C45 61.5 22 55 ${L} ${EDGE}z" fill="var(--bark)"/>
     <g fill="var(--stone-deep)"><ellipse cx="40" cy="53" rx="3" ry="1.5"/><ellipse cx="70" cy="56" rx="2.4" ry="1.2"/><ellipse cx="56" cy="51.5" rx="1.6" ry=".9"/><ellipse cx="86" cy="51" rx="1.8" ry="1"/></g>
     <path d="M${L} ${EDGE}C30 ${CREST} 90 ${CREST} ${R} ${EDGE}C88 49.5 32 49.5 ${L} ${EDGE}z" fill="var(--forest)"/>
     <path d="M${L + 2} ${EDGE - .6}C30 ${CREST + .3} 90 ${CREST + .3} ${R - 2} ${EDGE - .6}C88 47 32 47 ${L + 2} ${EDGE - .6}z" fill="var(--cat-wellbeing)"/>
     ${post != null ? signpost(post) : ""}
-    ${trees.map(([kind, x, v]) => kind === "olive" ? olive(x, v) : kind === "cypress" ? cypress(x, v) : bush(x, v)).join("")}
+    ${trees.map(tree).join("")}
     ${flowers.map(flower).join("")}
-    ${birds.length ? `<g stroke="var(--ink)" stroke-width=".55" fill="none" stroke-linecap="round">${birds.map(([x, y]) => `<path d="M${x} ${y}q1.1-1.1 2.2 0 1.1-1.1 2.2 0"/>`).join("")}</g>` : ""}
+    ${birds.length ? loop("drift", `<g stroke="var(--ink)" stroke-width=".55" fill="none" stroke-linecap="round">${birds.map(([x, y]) => `<path d="M${x} ${y}q1.1-1.1 2.2 0 1.1-1.1 2.2 0"/>`).join("")}</g>`, { c: [birds[0][0], birds[0][1]], amt: 3 }) : ""}
   </svg>`;
 }
 
@@ -388,12 +365,12 @@ export const QUIZ_ISLES = [
 // section heading.
 export function sprigSvg() {
   const leaf = (x, y, a, len, ink) => `<path d="M0 0q${len / 2} ${-len * .27} ${len} 0q${-len / 2} ${len * .27} ${-len} 0z" transform="translate(${x} ${y}) rotate(${a})" fill="var(${ink})"/>`;
-  return `<svg class="sprig" viewBox="0 0 20 20" aria-hidden="true">
+  return `<svg class="sprig" viewBox="0 0 20 20" aria-hidden="true">${loop("sway", `
     <path d="M3.5 17C7 13.5 11 9 16.5 3.5" stroke="var(--bark)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
     ${leaf(6.8, 13.6, -97, 5.4, "--forest")}${leaf(6.8, 13.6, 7, 5.4, "--cat-wellbeing")}
     ${leaf(9.9, 10.3, -96, 5.6, "--cat-wellbeing")}${leaf(9.9, 10.3, 6, 5.6, "--forest")}
     ${leaf(13.4, 6.7, -94, 4.8, "--forest")}${leaf(13.4, 6.7, 4, 4.8, "--cat-wellbeing")}
-    ${leaf(16.3, 3.7, -45, 3.6, "--cat-wellbeing")}
+    ${leaf(16.3, 3.7, -45, 3.6, "--cat-wellbeing")}`, { c: [3.5, 17], amt: 5, ms: 3400 })}
   </svg>`;
 }
 
@@ -413,8 +390,8 @@ export function groveArtSvg() {
   return `<svg viewBox="0 0 120 24" role="presentation">
     <path d="M14 21Q60 19.6 106 21Q60 24 14 21z" fill="var(--forest)"/>
     <path d="M14 21Q60 12.5 106 21Q60 19.6 14 21z" fill="var(--cat-wellbeing)"/>
-    ${cypress(36, 11)}${cypress(40.5, 8)}${olive(58, .8)}${cypress(78, 12.5)}
+    ${loop("sway", cypress(36, 11), { c: [36, ground(36)], amt: 2.4, ms: 3400 })}${loop("sway", cypress(40.5, 8), { c: [40.5, ground(40.5)], amt: 2.4, ms: 3400, delay: 600 })}${loop("sway", olive(58, .8), { c: [58, ground(58)], amt: 2.2, ms: 4200, delay: 300 })}${loop("sway", cypress(78, 12.5), { c: [78, ground(78)], amt: 2.2, ms: 3400, delay: 1000 })}
     <path d="M${n(86 - 2.4)} ${n(ground(86))}a2.4 1.9 0 0 1 4.8 0z" fill="var(--forest)"/>
-    <g stroke="var(--ink)" stroke-width=".5" fill="none" stroke-linecap="round"><path d="M66 5.5q1-1 2 0 1-1 2 0"/><path d="M72 3q.8-.8 1.6 0 .8-.8 1.6 0"/></g>
+    ${loop("drift", `<g stroke="var(--ink)" stroke-width=".5" fill="none" stroke-linecap="round"><path d="M66 5.5q1-1 2 0 1-1 2 0"/><path d="M72 3q.8-.8 1.6 0 .8-.8 1.6 0"/></g>`, { c: [70, 4.5], amt: 3 })}
   </svg>`;
 }

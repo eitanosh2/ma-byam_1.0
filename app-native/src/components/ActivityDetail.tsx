@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { openSendSheet } from "@/components/activity/SendButton";
+import { Animated, BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   S, useApp, L as getT, isRtl, closeDetail, go, toggleFavorite, activityStatusInfo, followedFavoritesFor, activityById
-  , goRoot
+  , goRoot, logAction, canMarkWent, hasWent, toggleWent
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
 import { useColors, openUrl, splitSavedBy, shareActivity } from "@/lib/detail";
@@ -15,6 +16,7 @@ import { ReviewsBlock } from "@/components/reviews/ReviewsBlock";
 import { closeMapSheet } from "@/components/MapSheet";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { useSheetPresence } from "@/components/ui/motion";
 
 // A name under an activity opens that person's profile. Its back button returns to the screen underneath
 // and (params.reopenDetail, honoured by the OtherProfile screen) reopens the activity on top again.
@@ -66,7 +68,9 @@ function DetailFriends({ activityId }: { activityId: string }) {
 export default function ActivityDetail() {
   useApp();
   const id = S.detailId;
-  const a = activityById(id);
+  // The sheet stays on screen while it slides away, so it renders the last id until the exit ends.
+  const { id: shownId, style: sheetStyle } = useSheetPresence(id);
+  const a = activityById(shownId);
   const scroll = useRef<any>(null);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -85,7 +89,7 @@ export default function ActivityDetail() {
     return () => { sub.remove(); if (onKey) document.removeEventListener("keydown", onKey); };
   }, [id]);
   // The row vanished (cache replaced by a smaller live list): leave rather than show an empty screen.
-  useEffect(() => { if (id && !a) closeDetail(); }, [id, a]);
+  useEffect(() => { if (id && !activityById(id)) closeDetail(); }, [id, a]);
   // A new activity opens at the top of its sheet.
   useEffect(() => { if (id) { scroll.current?.scrollTo({ y: 0, animated: false }); setMoreOpen(false); } }, [id]);
 
@@ -100,13 +104,13 @@ export default function ActivityDetail() {
   const statusText: Record<string, string> = { full: "text-destructive", cancelled: "text-destructive", postponed: "text-gold" };
 
   return (
-    <View accessibilityViewIsModal style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 20 }} className="bg-background">
+    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 20 }, sheetStyle]} className="bg-background">
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 130 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <View style={{ height: plateH, overflow: "hidden" }}>
           <ActivityImage a={a} />
 
         </View>
-        <View className="-mt-6 w-full max-w-[430px] self-center rounded-t-3xl bg-background px-5 pt-7">
+        <View className="-mt-6 w-full self-center rounded-t-3xl bg-background px-5 pt-7">
           {/* Title in the middle, what it is under it, then three facts side by side in one outlined box. */}
           <View className="items-center">
             <Text display weight="700" size={27} className="text-center">{a.title}</Text>
@@ -154,12 +158,13 @@ export default function ActivityDetail() {
               {a.description && a.description !== a.title ? <Text size={15} numberOfLines={moreOpen ? undefined : 5} style={[{ lineHeight: 24 }, dirStyle()]}>{a.description}</Text> : null}
               {a.short_description ? <Text className="text-ink-soft" style={dirStyle()}>{a.short_description}</Text> : null}
               {a.description && a.description.length > 220 ? (
-                <Pressable accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-secondary py-3 active:opacity-80">
-                  <Text weight="700" size={14}>{moreOpen ? t.showLess : t.showMore}</Text>
+                <Pressable accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-accent py-3 active:opacity-80">
+                  <Text weight="700" size={14} className="text-primary">{moreOpen ? t.showLess : t.showMore}</Text>
                 </Pressable>) : null}
             </View>) : null}
 
           <View className="gap-6 py-6">
+            {canMarkWent(a) ? <WentPill id={a.id} /> : null}
             <DetailMap a={a} />
             {a.id ? <DetailFriends activityId={a.id} /> : null}
             {a.id ? <ReviewsBlock activityId={a.id} /> : null}
@@ -174,7 +179,10 @@ export default function ActivityDetail() {
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 14, end: 14, flexDirection: "row", justifyContent: "space-between" }}>
         <RoundBtn onPress={closeDetail} label={t.backLabel}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={24} color="#111111" strokeWidth={1.8} /></RoundBtn>
         <View pointerEvents="box-none" style={{ flexDirection: "row", gap: 10 }}>
-          <RoundBtn onPress={() => shareActivity(a, t.shareMessage(a.title))} label={t.shareLabel}>
+          {a.id ? <RoundBtn onPress={() => openSendSheet(a.id)} label={t.sendLabel}>
+            <FillIcon name="send" size={22} stroke="#111111" strokeWidth={2} />
+          </RoundBtn> : null}
+          <RoundBtn onPress={() => { shareActivity(a, t.shareMessage(a.title)); if (a.id) logAction("share", a.id); }} label={t.shareLabel}>
             <FillIcon name="share" size={22} stroke="#111111" fill="#111111" strokeWidth={2} />
           </RoundBtn>
           {canSave ? (
@@ -185,7 +193,7 @@ export default function ActivityDetail() {
       </View>
 
       {(priceCompact(a, t) || !cta.hidden) && <View className="absolute inset-x-0 bottom-0 flex-row border-t border-border bg-background px-[18px] pt-3" style={{ paddingBottom: 12 + insets.bottom }}>
-        <View className="w-full max-w-[430px] flex-row items-center gap-3.5 self-center">
+        <View className="w-full flex-row items-center gap-3.5 self-center">
           <View className="min-w-0 flex-1 gap-px">
             {priceCompact(a, t) ? <><Text weight="700" size={17} numberOfLines={1}>{priceCompact(a, t)}</Text>
             <Text weight="600" size={12} numberOfLines={1} className="text-ink-soft">{t.priceLabel}</Text></> : null}
@@ -199,6 +207,20 @@ export default function ActivityDetail() {
               </Pressable>}
         </View>
       </View>}
-    </View>
+    </Animated.View>
+  );
+}
+
+/** "I went" on trust (2026-12-11): shown on a saved activity once it has started; counts toward the real-life achievements. */
+function WentPill({ id }: { id: string }) {
+  const t = getT(); const pal = useColors();
+  const on = hasWent(id);
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggleWent(id)}
+      className="flex-row items-center gap-2 self-start rounded-full px-4 py-2.5 active:opacity-80"
+      style={{ backgroundColor: on ? pal.forest : "transparent", borderWidth: 1.5, borderColor: pal.forest }}>
+      <Icon name={on ? "check" : "pin"} size={16} color={on ? "#FFFFFF" : pal.forest} strokeWidth={2.2} />
+      <Text weight="700" size={14} style={{ color: on ? "#FFFFFF" : pal.forest }}>{on ? t.wentYes : t.wentAsk}</Text>
+    </Pressable>
   );
 }

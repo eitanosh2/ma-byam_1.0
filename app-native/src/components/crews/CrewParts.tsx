@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
-import { go, isRtl, showNotice } from "@/lib/app";
-import { actsText, createCrew, loadFriends, myCrews, status, STATUS_LABEL, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
+import { go, isRtl, showNotice, celebrate, L } from "@/lib/app";
+import { actsText, answerCrewInvite, createCrew, loadFriends, myCrewInvites, myCrews, status, STATUS_LABEL, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
 import { chatTitle, lastAt, myChats, others, startChat, type PChat } from "@/lib/chats";
-import { displayNameOf } from "@/lib/format";
+import { displayNameOf, bidiIsolate } from "@/lib/format";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { FriendPicker } from "./FriendPicker";
 import { usePal } from "@/components/social/useInk";
@@ -11,6 +11,11 @@ import { Icon } from "@/components/shared/Svg";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SectionTitle } from "@/components/ui/headings";
+import { LIFTED, useLift } from "@/components/ui/lifted";
+import { cn } from "@/lib/utils";
+import { Cascade } from "@/components/ui/motion";
 
 /** A member as UserAvatar expects it. */
 export const asUser = (m: Member) => ({ display_name: m.name, username: m.username, avatar_url: m.avatar_url });
@@ -71,6 +76,7 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
   const create = () => {
     if (!name.trim()) { setErr("צריך לתת שם לחבורה."); return; }
     const c = createCrew(name, (friends || []).filter(u => sel.has(u.id)));
+    celebrate({ kind: "crew", title: L().crewMadeTitle(bidiIsolate(c.name)), body: L().crewMadeBody });
     showNotice({ title: `החבורה "${c.name}" נוצרה`, body: "נשמר רק במכשיר הזה בינתיים." });
     onDone();
     go("crew", { crewId: c.id });
@@ -94,25 +100,51 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** Crews waiting for my answer (I chose to be asked first in Settings): join or decline. */
+export function CrewInvites() {
+  const list = myCrewInvites();
+  if (!list.length) return null;
+  return (
+    <View className="gap-3">
+      <SectionTitle>הזמנות לחבורות</SectionTitle>
+      <View className="gap-2">{list.map(c => (
+        <View key={c.id} className="gap-2.5 rounded-2xl border border-primary bg-accent p-3">
+          <View className="flex-row items-center gap-3">
+            <CrewPic size={46} pic={c.pic} />
+            <View className="flex-1">
+              <Text weight="700" numberOfLines={1}>{c.name}</Text>
+              <Text size={13} numberOfLines={1} className="text-ink-soft">{c.members.length} חברים · {c.members.slice(0, 3).map(m => m.name).join(", ")}</Text>
+            </View>
+          </View>
+          <View className="flex-row gap-2">
+            <Button size="sm" className="flex-1" label="הצטרפות" onPress={() => answerCrewInvite(c, true)} />
+            <Button size="sm" variant="outline" className="flex-1" label="לא תודה" onPress={() => answerCrewInvite(c, false)} />
+          </View>
+        </View>))}
+      </View>
+    </View>
+  );
+}
+
 /** "החבורות שלי": one row per crew. `list` narrows it to search matches. */
 export function CrewsList({ list = myCrews(), title = "החבורות שלי", empty, end }: { list?: Crew[]; title?: string; empty?: string; end?: ReactNode }) {
-  const pal = usePal();
+  const pal = usePal(); const lift = useLift();
   if (!list.length) return empty ? <EmptyBlock title={title} text={empty} icon="users" end={end} /> : null;
   return (
     <View className="gap-3">
-      <View className="flex-row items-center justify-between gap-3"><Text display weight="800" size={22}>{title}</Text>{end}</View>
+      <View className="flex-row items-center justify-between gap-3"><SectionTitle>{title}</SectionTitle>{end}</View>
       <View className="gap-2">{list.map(c => {
         const open = c.events.filter(e => status(e) !== "cancelled").length;
         return (
-          <Pressable key={c.id} accessibilityRole="button" onPress={() => go("crew", { crewId: c.id })}
-            className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 active:opacity-80">
+          <Cascade key={c.id}><Pressable accessibilityRole="button" onPress={() => go("crew", { crewId: c.id })} style={lift}
+            className={cn(LIFTED, "flex-row items-center gap-3 px-3 py-2.5 active:opacity-80")}>
             <CrewPic size={46} pic={c.pic} />
             <View className="flex-1">
               <Text weight="700" numberOfLines={1}>{c.name}</Text>
               <Text size={13} numberOfLines={1} className="text-ink-soft">{c.members.length} חברים{open ? ` · ${actsText(open)}` : ""}</Text>
             </View>
             <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} />
-          </Pressable>
+          </Pressable></Cascade>
         );
       })}</View>
     </View>
@@ -146,26 +178,24 @@ function NewChatCard({ onDone }: { onDone: () => void }) {
 
 /** "צ'אטים": personal chats, one row each, newest first. Only the people in a chat see it. */
 export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: { rows?: PChat[]; title?: string; empty?: string; canCreate?: boolean }) {
-  const pal = usePal();
+  const pal = usePal(); const lift = useLift();
   const [picking, setPicking] = useState(false);
   const list = rows ?? myChats();
   if (!list.length && !canCreate && !empty) return null;
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
-        <Text display weight="800" size={22}>{title}</Text>
+        <SectionTitle>{title}</SectionTitle>
         {canCreate ? <Button size="sm" variant="outline" label={picking ? "סגירה" : "צ׳אט חדש"} onPress={() => setPicking(!picking)}>
           <Icon name={picking ? "x" : "plus"} size={15} color={pal.ink} /></Button> : null}
       </View>
       {picking ? <NewChatCard onDone={() => setPicking(false)} /> : null}
-      {!list.length ? (empty ? <View className="items-center gap-2 rounded-2xl border border-dashed border-input px-5 py-5">
-          <Icon name="send" size={22} color={pal["ink-faint"]} />
-          <Text size={13.5} className="text-center text-ink-soft">{empty}</Text></View> : null)
+      {!list.length ? (empty ? <EmptyState card scene="chats" height={80} body={empty} /> : null)
         : <View className="gap-2">{list.map(c => {
             const o = others(c); const last = c.messages[c.messages.length - 1];
             return (
-              <Pressable key={c.id} accessibilityRole="button" onPress={() => go("chat", { chatId: c.id })}
-                className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 active:opacity-80">
+              <Cascade key={c.id}><Pressable accessibilityRole="button" onPress={() => go("chat", { chatId: c.id })} style={lift}
+                className={cn(LIFTED, "flex-row items-center gap-3 px-3 py-2.5 active:opacity-80")}>
                 {o.length === 1 ? <UserAvatar u={asUser(o[0])} size={46} /> : <CrewPic size={46} />}
                 <View className="flex-1">
                   <View className="flex-row items-center justify-between gap-2">
@@ -174,7 +204,7 @@ export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: 
                   </View>
                   <Text size={13} numberOfLines={1} className="text-ink-soft">{last ? last.text : "עוד אין הודעות"}</Text>
                 </View>
-              </Pressable>
+              </Pressable></Cascade>
             );
           })}</View>}
     </View>
@@ -183,14 +213,10 @@ export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: 
 
 /** A section that is always on screen, with a short line when it has nothing yet. */
 function EmptyBlock({ title, text, icon, end }: { title: string; text: string; icon: string; end?: ReactNode }) {
-  const pal = usePal();
   return (
     <View className="gap-3">
-      <View className="flex-row items-center justify-between gap-3"><Text display weight="800" size={22}>{title}</Text>{end}</View>
-      <View className="items-center gap-2 rounded-2xl border border-dashed border-input px-5 py-5">
-        <Icon name={icon} size={22} color={pal["ink-faint"]} />
-        <Text size={13.5} className="text-center text-ink-soft">{text}</Text>
-      </View>
+      <View className="flex-row items-center justify-between gap-3"><SectionTitle>{title}</SectionTitle>{end}</View>
+      <EmptyState card scene={icon === "send" ? "chats" : "crews"} height={80} body={text} />
     </View>
   );
 }
