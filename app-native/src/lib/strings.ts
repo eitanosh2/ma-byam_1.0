@@ -816,9 +816,9 @@ const MORE4: Record<Lang, Record<string, any>> = {
 
 /** Sharing an activity. */
 const MORE5: Record<Lang, Record<string, any>> = {
-  he: { shareLabel: "שיתוף בוואטסאפ", shareMessage: (title: string) => `פעילות שמצאתי במה בי״ם: ${title}` },
-  ar: { shareLabel: "مشاركة عبر واتساب", shareMessage: (title: string) => `نشاط وجدته في «מה בי״ם»: ${title}` },
-  en: { shareLabel: "Share on WhatsApp", shareMessage: (title: string) => `An activity I found on Mah Ba’im: ${title}` },
-  ru: { shareLabel: "Поделиться в WhatsApp", shareMessage: (title: string) => `Занятие, которое я нашёл(а) в «Ма Баим»: ${title}` },
+  he: { shareLabel: "שיתוף", shareMessage: (title: string) => `פעילות שמצאתי במה בי״ם: ${title}` },
+  ar: { shareLabel: "مشاركة", shareMessage: (title: string) => `نشاط وجدته في «מה בי״ם»: ${title}` },
+  en: { shareLabel: "Share", shareMessage: (title: string) => `An activity I found on Mah Ba’im: ${title}` },
+  ru: { shareLabel: "Поделиться", shareMessage: (title: string) => `Занятие, которое я нашёл(а) в «Ма Баим»: ${title}` },
 };
 (Object.keys(MORE5) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE5[l]));
