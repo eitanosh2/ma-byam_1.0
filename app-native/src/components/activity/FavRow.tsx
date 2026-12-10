@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { S, useApp, openDetail, activityStatusInfo, distSuffix, useT } from "@/lib/app";
-import { whenText, kindLabel, priceCompact } from "@/lib/format";
+import { whenText, priceCompact } from "@/lib/format";
 import { Text } from "@/components/ui/text";
 import { SaveButton } from "./SaveButton";
 import { FriendsMeta } from "./FriendsMeta";
@@ -18,9 +18,7 @@ export function FavRow({ a, readOnly }: { a: any; readOnly?: boolean }) {
     <Pressable role="article" onPress={() => openDetail(a.id)} className="w-full flex-row items-stretch gap-3.5 py-1 active:opacity-80">
       <PlateImage a={a} className="size-[92px] rounded-xl" />
       <View className="min-w-0 flex-1 justify-center gap-0.5">
-        <Text size={12} weight="600" numberOfLines={1} className="text-ink-soft">
-          {kindLabel(a, t)}{st.status !== "open" ? <Text size={12} weight="700" style={{ color: pal.danger }}>{" · " + st.label}</Text> : null}
-        </Text>
+        {st.status !== "open" ? <Text size={12} weight="700" numberOfLines={1} style={{ color: pal.danger }}>{st.label}</Text> : null}
         <Text weight="700" size={15} numberOfLines={2} className="text-ink">{a.title}</Text>
         <Text size={13} numberOfLines={1} className="text-ink-soft">{when.main}</Text>
         {place ? <Text size={13} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}

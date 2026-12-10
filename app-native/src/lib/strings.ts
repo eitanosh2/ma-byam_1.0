@@ -795,13 +795,22 @@ const MORE3: Record<Lang, Dict> = {
 
 /** Location switch in Settings and the map. */
 const MORE4: Record<Lang, Record<string, any>> = {
-  he: { permLocOffApp: "כבוי באפליקציה. המיקום לא נבדק ולא מוצגים מרחקים.", permLocDeniedTap: "חסום. הפעלת המתג תבקש שוב הרשאה, ואם המכשיר לא מאפשר תוצג הדרך לאשר.",
+  he: { permTurnOff: "כיבוי", permLocOffApp: "כבוי באפליקציה. המיקום לא נבדק ולא מוצגים מרחקים.", permLocDeniedTap: "חסום. הפעלה תבקש שוב הרשאה, ואם המכשיר לא מאפשר תוצג הדרך לאשר.",
         locBlockedWeb: "המיקום חסום בדפדפן. אפשר לאשר דרך סמל המנעול שליד הכתובת ולרענן את העמוד.", locOffMap: "המיקום כבוי באפליקציה." },
-  ar: { permLocOffApp: "متوقف في التطبيق. لا يُقرأ الموقع ولا تظهر المسافات.", permLocDeniedTap: "محظور. تشغيل المفتاح يطلب الإذن مجددًا، وإن لم يسمح الجهاز تظهر طريقة السماح.",
+  ar: { permTurnOff: "إيقاف", permLocOffApp: "متوقف في التطبيق. لا يُقرأ الموقع ولا تظهر المسافات.", permLocDeniedTap: "محظور. التفعيل يطلب الإذن مجددًا، وإن لم يسمح الجهاز تظهر طريقة السماح.",
         locBlockedWeb: "الموقع محظور في المتصفح. يمكن السماح به من رمز القفل بجانب العنوان ثم إعادة تحميل الصفحة.", locOffMap: "الموقع متوقف في التطبيق." },
-  en: { permLocOffApp: "Off in the app. Location is not read and no distances are shown.", permLocDeniedTap: "Blocked. Turning the switch on asks again, or shows how to allow it if the device won’t ask.",
+  en: { permTurnOff: "Turn off", permLocOffApp: "Off in the app. Location is not read and no distances are shown.", permLocDeniedTap: "Blocked. Turning it on asks again, or shows how to allow it if the device won’t ask.",
         locBlockedWeb: "Location is blocked in the browser. Allow it from the lock icon next to the address, then reload.", locOffMap: "Location is off in the app." },
-  ru: { permLocOffApp: "Выключено в приложении. Местоположение не читается, расстояния не показываются.", permLocDeniedTap: "Заблокировано. Переключатель запросит разрешение снова или покажет, как его дать.",
+  ru: { permTurnOff: "Выключить", permLocOffApp: "Выключено в приложении. Местоположение не читается, расстояния не показываются.", permLocDeniedTap: "Заблокировано. Включение запросит разрешение снова или покажет, как его дать.",
         locBlockedWeb: "Местоположение заблокировано в браузере. Разрешите его через значок замка у адреса и обновите страницу.", locOffMap: "Местоположение выключено в приложении." },
 };
 (Object.keys(MORE4) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE4[l]));
+
+/** Sharing an activity. */
+const MORE5: Record<Lang, Record<string, any>> = {
+  he: { shareLabel: "שיתוף בוואטסאפ", shareMessage: (title: string) => `פעילות שמצאתי במה בי״ם: ${title}` },
+  ar: { shareLabel: "مشاركة عبر واتساب", shareMessage: (title: string) => `نشاط وجدته في «מה בי״ם»: ${title}` },
+  en: { shareLabel: "Share on WhatsApp", shareMessage: (title: string) => `An activity I found on Mah Ba’im: ${title}` },
+  ru: { shareLabel: "Поделиться в WhatsApp", shareMessage: (title: string) => `Занятие, которое я нашёл(а) в «Ма Баим»: ${title}` },
+};
+(Object.keys(MORE5) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE5[l]));

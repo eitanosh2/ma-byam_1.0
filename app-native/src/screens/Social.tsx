@@ -8,7 +8,7 @@ import { FollowButton } from "@/components/social/FollowButton";
 import { usePal } from "@/components/social/useInk";
 import { Icon } from "@/components/shared/Svg";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchBar } from "@/components/home/SearchBar";
 import { Text } from "@/components/ui/text";
 
 export default function SocialScreen() {
@@ -46,12 +46,7 @@ export default function SocialScreen() {
   return (
     <View className="gap-5">
       <Text display weight="800" size={29}>{t.socialTab}</Text>
-      {/* icon is a flex-row sibling (not absolutely positioned with start:) so it follows the root direction on web and native */}
-      <View className="h-11 flex-row items-center gap-2 rounded-full border border-input bg-card px-4">
-        <Icon name="search" color={pal["ink-faint"]} />
-        <Input value={q} onChangeText={onType} placeholder={t.userSearchPlaceholder} returnKeyType="search" autoCapitalize="none"
-          className="h-full min-h-0 flex-1 border-0 bg-transparent px-0" />
-      </View>
+      <SearchBar value={q} onChange={onType} placeholder={t.userSearchPlaceholder} />
       {q.trim() ? (results.length
         ? <View className="gap-2">{results.map(u => (
             <UserRow key={u.id} u={u} action={<FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={u.relationship} onChange={() => runSearch(q.trim())} />} />))}</View>

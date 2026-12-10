@@ -1,5 +1,5 @@
 // WEB implementation: Leaflet + OpenStreetMap tiles into a plain DOM node (react-native-web allows DOM in .web files).
-// The native twin is ActivityMap.tsx (react-native-maps).
+// The native twin is ActivityMap.tsx (the same Leaflet map inside a WebView).
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import L from "leaflet";

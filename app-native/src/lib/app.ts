@@ -170,6 +170,24 @@ function syncWebDarkClass() {
   const sysDark = typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
   const dark = webThemePref === "dark" || (webThemePref !== "light" && sysDark);
   document.documentElement.classList.toggle("dark", dark);
+  syncWebChrome(dark);
+}
+/**
+ * The browser paints its status bar from <meta theme-color> and the strips around the app from the page background, and
+ * the export ships the old yellow for both. Keep them the app ground (white, or near-black in dark mode), and let the page
+ * run under the phone cut-outs (viewport-fit=cover; the bottom nav and sheets already add the safe-area insets).
+ */
+function syncWebChrome(dark: boolean) {
+  const bg = dark ? "#121212" : "#FFFFFF";
+  document.documentElement.style.backgroundColor = bg;
+  document.body.style.backgroundColor = bg;
+  const metas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+  const m = metas[0] || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "theme-color" }));
+  metas.slice(1).forEach(x => x.remove());
+  m.removeAttribute("media");
+  m.setAttribute("content", bg);
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp && !/viewport-fit/.test(vp.getAttribute("content") || "")) vp.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
 }
 export function applyTheme(pref: string) {
   colorScheme.set(pref === "light" || pref === "dark" ? pref : "system");

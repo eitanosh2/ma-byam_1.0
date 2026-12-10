@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useState } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { S, useT, back, doSignOut, isRtl, setLocationEnabled } from "@/lib/app";
 import { LANG_NAME, type Lang } from "@/lib/strings";
 import { saveProfileField, changeLanguage, changeTheme, changeTextSize } from "@/lib/settings";
@@ -86,9 +86,9 @@ export default function SettingsScreen() {
         <Row title={t.permLocation}
           hint={S.locStatus === "granted" ? t.permLocOn : S.locStatus === "off" ? t.permLocOffApp : S.locStatus === "asking" ? t.locAsking
             : S.locStatus === "denied" ? t.permLocDeniedTap : t.permLocOff}>
-          <Switch accessibilityLabel={t.permLocation} value={S.locStatus === "granted" || S.locStatus === "asking"}
-            onValueChange={on => setLocationEnabled(on)}
-            trackColor={{ false: pal.line, true: pal.accent }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as any)} />
+          {S.locStatus === "granted"
+            ? <Button variant="outline" size="sm" label={t.permTurnOff} onPress={() => setLocationEnabled(false)} />
+            : <Button size="sm" label={S.locStatus === "asking" ? t.locAsking : t.permAllow} disabled={S.locStatus === "asking"} onPress={() => setLocationEnabled(true)} />}
         </Row>
       </Group>
 

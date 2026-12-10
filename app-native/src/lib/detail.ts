@@ -14,6 +14,14 @@ export function openUrl(url: string) {
   Linking.openURL(url).catch(() => {});
 }
 
+/** The public address of the site; an activity opens from it with ?a=<id>. */
+export const SHARE_BASE = "https://noarappproject.github.io/ma-byam_1.0/";
+/** Opens WhatsApp (the app on a phone, WhatsApp Web in a browser) with a message and the activity's link ready to send. */
+export function shareOnWhatsApp(a: any, message: string) {
+  const text = message + "\n" + SHARE_BASE + "?a=" + encodeURIComponent(a.id);
+  Linking.openURL("https://wa.me/?text=" + encodeURIComponent(text)).catch(() => {});
+}
+
 /** A yes/no question. window.confirm on web (Alert.alert does nothing there), Alert on device. */
 export function confirmAsync(message: string, okLabel = "OK", cancelLabel = "Cancel"): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(typeof window !== "undefined" ? window.confirm(message) : false);

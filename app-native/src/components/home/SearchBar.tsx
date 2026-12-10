@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { Icon } from "@/components/shared/Svg";
-import { useApp } from "@/lib/app";
+import { useApp, isRtl } from "@/lib/app";
 import { textScale } from "@/lib/scale";
 import { useCol } from "@/lib/home";
 import { SHADOW } from "@/lib/ui";
@@ -17,7 +17,7 @@ export function SearchBar({ value, onChange, onSubmit, placeholder, label }: { v
       <Icon name="search" size={20} color={pal.ink} strokeWidth={2.2} />
       <TextInput value={value} onChangeText={onChange} onSubmitEditing={onSubmit} returnKeyType="search" placeholder={placeholder} placeholderTextColor={pal["ink-soft"]}
         accessibilityLabel={label || placeholder} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-        style={{ flex: 1, minWidth: 0, paddingVertical: 16, color: pal.ink, fontFamily: "Assistant_700Bold", fontSize: 15 * textScale(), textAlign: "auto", outlineStyle: "none" } as any} />
+        style={{ flex: 1, minWidth: 0, paddingVertical: 16, color: pal.ink, fontFamily: "Assistant_700Bold", fontSize: 15 * textScale(), textAlign: isRtl() ? "right" : "left", writingDirection: isRtl() ? "rtl" : "ltr", outlineStyle: "none", outlineWidth: 0 } as any} />
     </View>
   );
 }
