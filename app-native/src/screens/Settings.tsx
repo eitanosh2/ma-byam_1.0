@@ -62,7 +62,7 @@ export default function SettingsScreen() {
   const loggedIn = !!S.currentUserId;
   return (
     <View className="gap-5">
-      {loggedIn && (
+      {(
         <Pressable accessibilityRole="button" onPress={() => back("profile")} className="flex-row items-center gap-1.5 self-start py-1.5">
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal["ink-soft"]} strokeWidth={2.1} />
           <Text weight="700" size={14} className="text-ink-soft">{t.profileTitle}</Text>

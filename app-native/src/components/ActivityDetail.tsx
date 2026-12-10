@@ -3,6 +3,7 @@ import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   S, useApp, L as getT, isRtl, closeDetail, go, toggleFavorite, activityStatusInfo, followedFavoritesFor, activityById
+  , goRoot
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
 import { useColors, openUrl, splitSavedBy, shareOnWhatsApp } from "@/lib/detail";
@@ -92,7 +93,7 @@ export default function ActivityDetail() {
   const t = getT();
   const status = activityStatusInfo(a);
   const cta = ctaForKind(a, t);
-  const canSave = !S.isGuest && !!S.currentUserId && !!a.id;
+  const canSave = !!a.id;
   const isFav = !!a.id && S.favoriteIds.has(a.id);
   const rows = factRowsFor(a, S.lang);
   const plateH = Math.min(420, Math.max(260, height * 0.46));
@@ -110,13 +111,13 @@ export default function ActivityDetail() {
           <View className="items-center">
             <Text display weight="700" size={27} className="text-center">{a.title}</Text>
             <Text size={14} className="mt-2 text-center text-ink-soft">
-              {[kindLabel(a, t), t.categories[a.category] || a.category, a.neighborhood].filter(Boolean).join(" · ")}
+              {[...new Set([kindLabel(a, t), t.categories[a.category] || a.category, a.neighborhood])].filter(Boolean).join(" · ")}
             </Text>
           </View>
           <View className="mt-6 flex-row items-stretch rounded-xl border border-border py-3.5">
             {[
               { big: status.label, tone: statusText[status.status] },
-              { big: priceCompact(a, t) },
+              ...(priceCompact(a, t) ? [{ big: priceCompact(a, t) }] : []),
               { big: (rows.find(r => r[0] === "age") || [])[1] || kindLabel(a, t) },
             ].map((c, i) => (
               <View key={i} className={cn("flex-1 items-center justify-center px-2", i > 0 && "border-s border-border")}>
@@ -177,19 +178,19 @@ export default function ActivityDetail() {
             <FillIcon name="share" size={22} stroke="#111111" fill="#111111" strokeWidth={2} />
           </RoundBtn>
           {canSave ? (
-            <RoundBtn onPress={() => toggleFavorite(a.id)} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
+            <RoundBtn onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
               <FillIcon name="heart" size={24} stroke={isFav ? pal.stamp : "#111111"} fill={isFav ? pal.stamp : undefined} strokeWidth={1.8} />
             </RoundBtn>) : null}
         </View>
       </View>
 
-      <View className="absolute inset-x-0 bottom-0 flex-row border-t border-border bg-background px-[18px] pt-3" style={{ paddingBottom: 12 + insets.bottom }}>
+      {(priceCompact(a, t) || !cta.hidden) && <View className="absolute inset-x-0 bottom-0 flex-row border-t border-border bg-background px-[18px] pt-3" style={{ paddingBottom: 12 + insets.bottom }}>
         <View className="w-full max-w-[430px] flex-row items-center gap-3.5 self-center">
           <View className="min-w-0 flex-1 gap-px">
-            <Text weight="700" size={17} numberOfLines={1}>{priceCompact(a, t)}</Text>
-            <Text weight="600" size={12} numberOfLines={1} className="text-ink-soft">{t.priceLabel}</Text>
+            {priceCompact(a, t) ? <><Text weight="700" size={17} numberOfLines={1}>{priceCompact(a, t)}</Text>
+            <Text weight="600" size={12} numberOfLines={1} className="text-ink-soft">{t.priceLabel}</Text></> : null}
           </View>
-          {cta.disabled
+          {cta.hidden ? null : cta.disabled
             ? <View className="min-h-[50px] items-center justify-center rounded-md bg-secondary px-6 py-3"><Text display weight="700" size={15} className="text-ink-faint">{cta.label}</Text></View>
             : <Pressable accessibilityRole="link" onPress={() => openUrl(cta.href!)}
                 className="min-h-[50px] flex-row items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 active:opacity-85">
@@ -197,7 +198,7 @@ export default function ActivityDetail() {
                 <Text display weight="700" size={16} className="text-primary-foreground">{cta.label}</Text>
               </Pressable>}
         </View>
-      </View>
+      </View>}
     </View>
   );
 }

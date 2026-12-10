@@ -146,7 +146,7 @@ export default function FilterSheet() {
   const clearAll = () => { setQ(""); sxQuery = ""; pfClear(); setStep("what"); };
 
   const n = pf.cats.length + pf.kinds.length;
-  const whatValue = q.trim() ? `"${q.trim()}"` : n === 0 ? t.sxAny : n === 1 ? (pf.cats[0] ? t.categories[pf.cats[0]] : t[KIND_KEYS[pf.kinds[0]]]) : t.sxSelected(n);
+  const whatValue = q.trim() ? `"${q.trim()}"` : n === 0 ? t.sxAny : n === 1 ? (pf.cats[0] ? t.categories[pf.cats[0]] : (t as any).kindTypes[pf.kinds[0]]) : t.sxSelected(n);
   const whereValue = pf.radius != null ? `${t.sxNearMe} · ${t.mapKm(pf.radius)}` : pf.places.length ? pf.places.join(", ") : t.sxAnywhere;
   const whenValue = pf.days.length ? [...pf.days].sort().map(d => t.dayShort[d]).join(" ") : t.sxAnyDay;
   const priceValue = pf.free ? t.priceFree : pf.priceMax != null ? t.priceUpTo(pf.priceMax) : t.priceAny;
@@ -183,7 +183,7 @@ export default function FilterSheet() {
           <Chip key={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
-          <Chip key={k} on={pf.kinds.includes(k)} label={t[KIND_KEYS[k]]} onClick={() => pfToggle("kinds", k)} />)}</View>
+          <Chip key={k} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
       </OpenStep>
     ),
     where: (

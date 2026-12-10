@@ -63,31 +63,31 @@ export default function AuthScreen() {
   const bad = (m: Msg | null, f: string) => !!((m && !m.ok) || errField === f);
 
   return (
-    <View className="w-full items-stretch pb-6 pt-1">
-      <View className="min-h-12 items-center justify-center">
-        <Mark size={40} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => goRoot("welcome")}
-          className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
-          <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal.ink} strokeWidth={2.1} />
+    <View className={signup ? "w-full items-stretch pb-6 pt-1" : "w-full items-stretch"}>
+      <View className={signup ? "min-h-12 items-center justify-center" : "absolute inset-x-0 top-0 z-10"}>
+        {signup ? <Mark size={40} /> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={signup ? t.backLabel : t.mapClose} onPress={() => goRoot("welcome")}
+          className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [signup && isRtl() ? "right" : "left"]: 0, top: signup ? 5 : 0 }}>
+          <Icon name={signup ? (isRtl() ? "chevronBack" : "chevron") : "x"} size={signup ? 16 : 18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
-      <View className="mb-[26px] mt-2.5 w-full max-w-[300px] self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3 }}>
+      <View className="mb-3 mt-1 self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3, width: signup ? 260 : 124 }}>
         <Svg xml={signup ? authArtSvg() : loginArtSvg()} />
       </View>
-      <Text display weight="800" size={29} className="mb-4 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
-      <View className="w-full gap-4">
-        <View className="gap-[7px]">
+      <Text display weight="800" size={signup ? 29 : 22} className="mb-3 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
+      <View className={signup ? "w-full gap-4" : "w-full gap-2.5"}>
+        <View className={signup ? "gap-[7px]" : "gap-1"}>
           <Text weight="700" size={13} className="text-ink-soft">{t.usernameLabel}</Text>
           <Input ref={uRef} accessibilityLabel={t.usernameLabel} autoComplete="username" autoCapitalize="none" autoCorrect={false} maxLength={20}
-            value={username} invalid={bad(uMsg, "username")} className="h-[54px] border px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
+            value={username} invalid={bad(uMsg, "username")} className={(signup ? "h-[54px]" : "h-[44px] min-h-[44px]") + " border px-[18px]"} style={{ textAlign: "left", writingDirection: "ltr" }}
             onChangeText={v => { seq.current++; setUsername(v); if (signup) setUMsg(null); }} onBlur={checkUsername}
             returnKeyType="next" onSubmitEditing={() => pRef.current?.focus()} />
           {uMsg ? <Text size={12.5} weight="600" accessibilityLiveRegion="polite" className={msgCls(uMsg)}>{uMsg.text}</Text> : null}
         </View>
-        <View className="gap-[7px]">
+        <View className={signup ? "gap-[7px]" : "gap-1"}>
           <Text weight="700" size={13} className="text-ink-soft">{t.passwordLabel}</Text>
           <Input ref={pRef} accessibilityLabel={t.passwordLabel} secureTextEntry autoComplete={signup ? "new-password" : "current-password"} autoCapitalize="none" maxLength={20}
-            value={password} invalid={bad(pMsg, "password")} className="h-[54px] border px-[18px]" style={{ textAlign: "left", writingDirection: "ltr" }}
+            value={password} invalid={bad(pMsg, "password")} className={(signup ? "h-[54px]" : "h-[44px] min-h-[44px]") + " border px-[18px]"} style={{ textAlign: "left", writingDirection: "ltr" }}
             onChangeText={v => { setPassword(v); if (signup) setPMsg(null); }}
             onBlur={() => { if (signup && password) { const p = passwordProblem(password); setPMsg(p ? { text: p } : null); } }}
             returnKeyType="go" onSubmitEditing={submit} />
@@ -101,7 +101,7 @@ export default function AuthScreen() {
         ) : null}
         <PlateBtn label={signup ? t.signupSubmit : t.loginSubmit} disabled={busy} onPress={submit} />
       </View>
-      <TextLink className="mt-3.5 self-center" html={signup ? t.switchToLogin : t.switchToSignup} onPress={switchMode} />
+      <TextLink className={signup ? "mt-3.5 self-center" : "mt-1 self-center"} html={signup ? t.switchToLogin : t.switchToSignup} onPress={switchMode} />
     </View>
   );
 }

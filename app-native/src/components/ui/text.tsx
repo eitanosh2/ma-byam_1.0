@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Text as RNText, type TextProps } from "react-native";
 import { cn } from "@/lib/utils";
-import { useApp } from "@/lib/app";
+import { useApp, isRtl } from "@/lib/app";
 import { textScale } from "@/lib/scale";
 
 /**
@@ -16,6 +16,6 @@ export const Text = React.forwardRef<any, AppTextProps>(({ className, display, s
     : S.lang === "ar" ? (weight === "400" ? "NotoSansArabic_400Regular" : "NotoSansArabic_700Bold")
     : (weight === "400" ? "Assistant_400Regular" : weight === "600" ? "Assistant_600SemiBold" : "Assistant_700Bold");
   const px = size * textScale();
-  return <RNText ref={ref} className={cn("text-foreground", className)} style={[{ fontFamily: family, fontSize: px, lineHeight: px * (display ? 1.15 : 1.45) }, style]} {...p} />;
+  return <RNText ref={ref} {...({ dir: isRtl() ? "rtl" : "ltr" } as any)} className={cn("text-foreground", className)} style={[{ fontFamily: family, fontSize: px, lineHeight: px * (display ? 1.15 : 1.45) }, style]} {...p} />;
 });
 Text.displayName = "Text";

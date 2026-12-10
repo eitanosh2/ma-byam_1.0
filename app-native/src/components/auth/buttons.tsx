@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 
 /** The primary button: full width, solid blue. */
 export function PlateBtn({ label, onPress, disabled, className }: { label: string; onPress?: () => void; disabled?: boolean; className?: string }) {
-  return <Button variant="plate" disabled={disabled} onPress={onPress} className={className} label={label} labelClassName="font-display" />;
+  return <Button variant="plate" disabled={disabled} onPress={onPress} className={cn("h-[52px] border border-primary", className)} label={label} labelClassName="font-display" />;
 }
 
 export function OutlineBtn({ label, onPress, className }: { label: string; onPress?: () => void; className?: string }) {
   return (
-    <Button variant="outline" onPress={onPress} className={cn("min-h-[52px] w-full border border-ink bg-card px-6", className)} label={label} />
+    <Button variant="outline" onPress={onPress} className={cn("h-[52px] w-full border border-ink bg-card px-6", className)} label={label} />
   );
 }
 

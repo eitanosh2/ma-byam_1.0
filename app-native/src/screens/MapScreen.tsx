@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SHADOW } from "@/lib/ui";
 
-const KIND_KEYS: Record<string, string> = { club: "kindClub", event: "kindEvent", activity: "kindActivity" };
+const KIND_KEYS: Record<string, string> = Object.fromEntries(["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition", "other", "job", "volunteer"].map(k => [k, k]));
 
 function MapNote({ text, btn }: { text: string; btn?: React.ReactNode }) {
   const pal = useColors();
@@ -175,7 +175,7 @@ export default function MapScreen() {
             {panel === "cat" && Object.keys(t.categories).map(c => (
               <Chip key={c} on={pf.cats.includes(c)} color={CATEGORY_COLOR[c]} label={t.categories[c]} onPress={() => pfToggle("cats", c)} />))}
             {panel === "kind" && Object.keys(KIND_KEYS).map(k => (
-              <Chip key={k} on={pf.kinds.includes(k)} label={t[KIND_KEYS[k]]} onPress={() => pfToggle("kinds", k)} />))}
+              <Chip key={k} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onPress={() => pfToggle("kinds", k)} />))}
             {panel === "place" && pfPlaceList().map(p => (
               <Chip key={p} on={pf.places.includes(p)} label={p} onPress={() => pfToggle("places", p)} />))}
           </View>

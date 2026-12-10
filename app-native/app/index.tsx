@@ -1,7 +1,7 @@
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useApp } from "@/lib/app";
-import Welcome from "@/screens/Welcome"; import Auth from "@/screens/Auth"; import Quiz from "@/screens/Quiz";
+import LoginRequired from "@/screens/LoginRequired"; import Welcome from "@/screens/Welcome"; import Auth from "@/screens/Auth"; import Quiz from "@/screens/Quiz";
 import Home from "@/screens/Home"; import Archive from "@/screens/Archive"; import Favorites from "@/screens/Favorites";
 import Social from "@/screens/Social"; import Profile from "@/screens/Profile"; import Settings from "@/screens/Settings";
 import OtherProfile from "@/screens/OtherProfile"; import FollowList from "@/screens/FollowList"; import MapScreen from "@/screens/MapScreen";
@@ -23,12 +23,34 @@ export default function Index() {
   useApp();
   const insets = useSafeAreaInsets();
   const Screen = SCREENS[S.screen];
-  const showNav = !NO_NAV.has(S.screen);
+  const gated = S.isGuest && ["favorites", "social", "profile"].includes(S.screen);
+  // Welcome and login are a rounded card over a dimmed home screen; its backdrop swallows touches, only the X or the guest link leaves.
+  const sheet = S.screen === "welcome" || (S.screen === "auth" && S.params?.mode === "login");
+  const showNav = sheet || !NO_NAV.has(S.screen);
+  if (sheet) {
+    return (
+      <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+        <View className="flex-1" pointerEvents="none">
+          <ScrollView className="flex-1" scrollEnabled={false} showsVerticalScrollIndicator={false} contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3"><Home /></ScrollView>
+          <BottomNav />
+        </View>
+        <View className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+          <Pressable accessible={false} className="absolute inset-0" onPress={() => {}} />
+          <View className="flex-1 items-center justify-center px-2.5" style={{ paddingTop: insets.top + 66, paddingBottom: 84 + insets.bottom }} pointerEvents="box-none">
+            <View className="h-full w-full max-w-[430px] overflow-hidden rounded-[28px] border border-border bg-background" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }}>
+              <ScrollView key={S.screen + (S.params?.mode || "")} scrollEnabled={S.screen !== "welcome"} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }} contentContainerClassName="px-4 py-3"><Screen /></ScrollView>
+            </View>
+          </View>
+        </View>
+        <NoticeBanner />
+      </View>
+    );
+  }
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       {/* keyed by screen so the scroll position resets when the screen changes */}
-      <ScrollView key={S.screen} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled">
-        <Screen />
+      <ScrollView key={S.screen} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[430px] gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showNav}>
+        {gated ? <LoginRequired kind={S.screen} /> : <Screen />}
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && <MapFab />}
       {showNav && <BottomNav />}

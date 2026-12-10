@@ -22,7 +22,7 @@ export function FavRow({ a, readOnly }: { a: any; readOnly?: boolean }) {
         <Text weight="700" size={15} numberOfLines={2} className="text-ink">{a.title}</Text>
         <Text size={13} numberOfLines={1} className="text-ink-soft">{when.main}</Text>
         {place ? <Text size={13} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}
-        <Text weight="700" size={13} numberOfLines={1} className="text-ink">{priceCompact(a, t)}</Text>
+        {priceCompact(a, t) ? <Text weight="700" size={13} numberOfLines={1} className="text-ink">{priceCompact(a, t)}</Text> : null}
         <FriendsMeta id={a.id} />
       </View>
       {!readOnly && <SaveButton a={a} />}
