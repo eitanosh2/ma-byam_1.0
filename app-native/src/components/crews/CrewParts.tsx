@@ -69,11 +69,7 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
 
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setErr(""); };
   const create = () => {
-    const noName = !name.trim(), noFriends = !sel.size;
-    if (noName || noFriends) {
-      setErr(noName && noFriends ? "צריך לתת שם לחבורה ולבחור לפחות חבר אחד." : noName ? "צריך לתת שם לחבורה." : "צריך לבחור לפחות חבר אחד.");
-      return;
-    }
+    if (!name.trim()) { setErr("צריך לתת שם לחבורה."); return; }
     const c = createCrew(name, (friends || []).filter(u => sel.has(u.id)));
     showNotice({ title: `החבורה "${c.name}" נוצרה`, body: "נשמר רק במכשיר הזה בינתיים." });
     onDone();
