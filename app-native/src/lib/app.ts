@@ -21,7 +21,7 @@ import {
 
 export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
-  | "settings" | "otherProfile" | "followList" | "map";
+  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat";
 
 export type Notice = { title: string; body?: string; achKey?: string; ms?: number };
 
@@ -689,7 +689,8 @@ export async function followUser(otherUserId: string, otherIsPrivate: boolean) {
   const { error } = await sb.from("follows").insert({
     follower_id: S.currentUserId, followee_id: otherUserId, status: otherIsPrivate ? "pending" : "accepted"
   });
-  if (error) { console.error(error); return false; }
+  // 23505: the follow row already exists (double tap or a stale list), so the goal is already met
+  if (error && error.code !== "23505") { console.error(error); return false; }
   if (!otherIsPrivate) await loadFollowedFavoritesMap();
   S.socialFactsCache = null; checkAchievements(); checkBeyondBubble(otherUserId);
   return true;

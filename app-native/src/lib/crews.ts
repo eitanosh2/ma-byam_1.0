@@ -1,0 +1,270 @@
+// Crews (חבורות), ported from the sandbox prototype (ma-byam_sandbox/index.html, "SANDBOX PROTOTYPE — groups").
+//
+// A crew has members (mutual friends only) and activities ("events"). Each event has four steps that can be
+// visited in any order: the activity, who's coming, time and meeting point, and chat.
+// Status rule (owner's): once answers come in, an event with nobody on "yes" or "maybe" is cancelled;
+// one yes or maybe keeps it open, and reopens a cancelled one.
+//
+// Storage: this device only (store key mb_crews_v1). Nothing reaches the database yet; with a backend this
+// becomes crews / crew_members / crew_events / crew_rsvps / crew_messages tables behind RLS.
+// Map bubbles stand around the meeting point, never anyone's real location.
+import { S, notify, showNotice, activityById } from "./app";
+import { sb } from "./supabase";
+import { store } from "./storage";
+import { displayNameOf } from "./format";
+
+export type Rsvp = "yes" | "maybe" | "no" | null;
+export type Member = { id: string; name: string; username: string; avatar_url: string | null };
+export type ChatMsg =
+  | { type: "system"; text: string; at: number }
+  | { type: "text"; from: string; text: string; at: number }
+  | { type: "rsvp"; from: string; value: Exclude<Rsvp, null>; at: number }
+  | { type: "activity"; from: string; activityId: string; at: number }
+  | { type: "meet"; from: string; line: string; lat: number | null; lng: number | null; sig: string; at: number };
+type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+export type NewMsg = DistOmit<ChatMsg, "at">;
+/** The crew's general chat, separate from each activity's chat. */
+export type CrewChatMsg = { from: string; text: string; at: number } | { from?: undefined; text: string; at: number; system: true };
+export type Meet = { date: string; time: string; place: string; lat: number | null; lng: number | null };
+export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsvp: Record<string, Rsvp>; chat: ChatMsg[]; createdAt: number };
+/** adminId is the creator (cannot be removed or demoted); admins is everyone who may manage the crew; invite is the link code. */
+export type Crew = { id: string; name: string; adminId: string; admins: string[]; invite: string; pic?: string | null; chat: CrewChatMsg[]; members: Member[]; events: CrewEvent[]; createdAt: number };
+export type Step = "activity" | "who" | "meet" | "chat";
+export type Status = "open" | "cancelled" | "waiting";
+
+const KEY = "mb_crews_v1";
+export const STEPS: [Step, string][] = [["activity", "הפעילות"], ["who", "מי מגיע"], ["meet", "מתי ואיפה"], ["chat", "צ׳אט"]];
+export const RSVP_LABEL = { yes: "אגיע", maybe: "אולי", no: "לא אגיע" } as const;
+export const STATUS_LABEL: Record<Status, string> = { open: "פתוח", cancelled: "בוטל", waiting: "מחכים לתשובות" };
+
+let crews: Crew[] | null = null;
+export function myCrews(): Crew[] {
+  if (!crews) {
+    try { const v = JSON.parse(store.getItem(KEY) || "[]"); crews = Array.isArray(v) ? v : []; } catch { crews = []; }
+    // crews saved before admins and invite links existed
+    crews!.forEach(c => { if (!c.admins) c.admins = [c.adminId]; if (!c.invite) c.invite = makeCode(); if (!c.chat) c.chat = []; });
+  }
+  // Crews are per account on a shared device.
+  return crews!.filter(c => c.members.some(m => m.id === meId()));
+}
+function save() { store.setItem(KEY, JSON.stringify(crews || [])); notify(); }
+export const crewById = (id: string) => myCrews().find(c => c.id === id) || null;
+export const meId = () => S.currentUserId || "me";
+export const isAdminId = (c: Crew, id: string) => c.admins.includes(id);
+export const isAdmin = (c: Crew) => isAdminId(c, meId());
+
+/** Mutual accepted follows: I follow them and they follow me. */
+export async function loadFriends(): Promise<any[]> {
+  if (!S.currentUserId) return [];
+  const [{ data: out }, { data: inc }] = await Promise.all([
+    sb.from("follows").select("followee_id").eq("follower_id", S.currentUserId).eq("status", "accepted"),
+    sb.from("follows").select("follower_id").eq("followee_id", S.currentUserId).eq("status", "accepted"),
+  ]);
+  const followsMe = new Set(((inc || []) as any[]).map(r => r.follower_id));
+  const ids = ((out || []) as any[]).map(r => r.followee_id).filter(id => followsMe.has(id));
+  let users: any[] = [];
+  if (ids.length) {
+    const { data } = await sb.from("users").select("id, username, display_name, avatar_url, is_private").in("id", ids);
+    users = (data || []) as any[];
+  }
+  return users;
+}
+
+export function memberFrom(u: any): Member {
+  return { id: u.id, name: displayNameOf(u) || u.username || "?", username: u.username || "",
+    avatar_url: u.is_private ? null : (u.avatar_url || null) };
+}
+
+export function createCrew(name: string, friends: any[]): Crew {
+  myCrews();
+  const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
+  const c: Crew = { id: "g" + Date.now().toString(36), name: name.trim(), adminId: me.id, admins: [me.id], invite: makeCode(), chat: [{ text: "החבורה נוצרה", at: Date.now(), system: true }], members: [me, ...friends.map(memberFrom)], events: [], createdAt: Date.now() };
+  crews!.unshift(c); save();
+  return c;
+}
+
+export function leaveCrew(c: Crew) {
+  // Only I leave. If no admin is left, the next member takes over; the last member leaving removes the crew.
+  // With a backend: delete my membership row and tell the others in the chat.
+  const me = meId();
+  c.members = c.members.filter(m => m.id !== me);
+  c.admins = c.admins.filter(x => x !== me);
+  c.events.forEach(ev => { delete ev.rsvp[me]; });
+  if (!c.members.length) crews = (crews || []).filter(x => x.id !== c.id);
+  else if (!c.admins.length) { c.admins = [c.members[0].id]; c.adminId = c.members[0].id; }
+  else if (c.adminId === me) c.adminId = c.admins[0];
+  save();
+  showNotice({ title: `עזבת את "${c.name}"` });
+}
+
+export function newEvent(c: Crew): CrewEvent {
+  const rsvp: Record<string, Rsvp> = {};
+  c.members.forEach(m => { rsvp[m.id] = null; });
+  const ev: CrewEvent = { id: "e" + Date.now().toString(36), activityId: null,
+    meet: { date: isoDay(0), time: "19:00", place: "", lat: null, lng: null }, rsvp,
+    chat: [{ type: "system", text: "פעילות חדשה נפתחה בחבורה", at: Date.now() }], createdAt: Date.now() };
+  c.events.unshift(ev); save();
+  return ev;
+}
+
+export function updateEvent(ev: CrewEvent, patch: { activityId?: string | null; meet?: Partial<Meet> }) {
+  if (patch.meet) ev.meet = { ...ev.meet, ...patch.meet };
+  if ("activityId" in patch) ev.activityId = patch.activityId ?? null;
+  save();
+}
+
+export function counts(ev: CrewEvent) {
+  const v = Object.values(ev.rsvp);
+  return { yes: v.filter(x => x === "yes").length, maybe: v.filter(x => x === "maybe").length,
+    no: v.filter(x => x === "no").length, none: v.filter(x => x == null).length };
+}
+export function status(ev: CrewEvent): Status {
+  const c = counts(ev);
+  if (c.yes + c.maybe > 0) return "open";
+  if (c.no > 0) return "cancelled";
+  return "waiting";
+}
+
+export function post(ev: CrewEvent, msg: NewMsg) {
+  ev.chat.push({ at: Date.now(), ...msg } as ChatMsg); save();
+}
+
+/** My answer to "מגיעים?". Posts it to the chat and announces a cancel or a reopen. */
+export function answer(ev: CrewEvent, v: Exclude<Rsvp, null>) {
+  const before = status(ev);
+  ev.rsvp[meId()] = v;
+  post(ev, { type: "rsvp", from: meId(), value: v });
+  const after = status(ev);
+  if (before !== after && after === "cancelled") {
+    post(ev, { type: "system", text: "הפעילות בוטלה, אף אחד לא מגיע" });
+    showNotice({ title: "הפעילות בוטלה", body: "אף אחד לא ענה \"אגיע\" או \"אולי\"." });
+  } else if (before === "cancelled" && after === "open") {
+    post(ev, { type: "system", text: "הפעילות נפתחה מחדש" });
+    showNotice({ title: "הפעילות נפתחה מחדש" });
+  }
+}
+
+// ---- display helpers ----
+export const eventActivity = (ev: CrewEvent) => (ev.activityId ? activityById(ev.activityId) : null);
+export const eventTitle = (ev: CrewEvent) => eventActivity(ev)?.title || "פעילות חדשה";
+export const meetSet = (ev: CrewEvent) => !!(ev.meet.place || ev.meet.lat != null);
+export const meetSig = (ev: CrewEvent) => [ev.meet.date, ev.meet.time, ev.meet.place, ev.meet.lat, ev.meet.lng].join("|");
+export function isoDay(offset: number) {
+  const d = new Date(); d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function dayText(iso: string) {
+  try { return new Date(iso + "T12:00").toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" }); }
+  catch { return iso; }
+}
+/** "פעילות אחת" / "3 פעילויות" */
+export const actsText = (n: number, tail = "") => (n === 1 ? `פעילות אחת${tail}` : `${n} פעילויות${tail ? tail.replace("ת", "ות") : ""}`);
+export function meetLine(ev: CrewEvent) {
+  return [dayText(ev.meet.date), ev.meet.time ? `ב־${ev.meet.time}` : "", ev.meet.place].filter(Boolean).join(" · ");
+}
+export function stepDone(ev: CrewEvent, k: Step) {
+  if (k === "activity") return !!ev.activityId;
+  if (k === "meet") return meetSet(ev);
+  if (k === "who") return ev.rsvp[meId()] != null;
+  return ev.chat.some(m => m.type === "text" && m.from === meId());
+}
+export function meetCenter(ev: CrewEvent): { lat: number; lng: number } {
+  if (ev.meet.lat != null && ev.meet.lng != null) return { lat: ev.meet.lat, lng: ev.meet.lng };
+  const a = eventActivity(ev);
+  if (a && a.lat != null && a.lng != null) return { lat: a.lat, lng: a.lng };
+  return { lat: 31.7784, lng: 35.2066 };
+}
+
+
+// ---- crew search (Social screen) ----
+export function searchCrews(q: string): Crew[] {
+  const t = q.trim().toLowerCase();
+  if (!t) return [];
+  return myCrews().filter(c => c.name.toLowerCase().includes(t) || c.members.some(m => m.name.toLowerCase().includes(t)));
+}
+
+// ---- admins: add, remove, promote, and the invite link ----
+function makeCode() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  let out = "";
+  for (let i = 0; i < 8; i++) out += abc[Math.floor(Math.random() * abc.length)];
+  return out;
+}
+const sysAll = (c: Crew, text: string) => {
+  c.chat.push({ text, at: Date.now(), system: true });
+  c.events.forEach(ev => ev.chat.push({ type: "system", text, at: Date.now() }));
+};
+
+/** Mutual friends who are not in the crew yet. */
+export async function friendsToAdd(c: Crew) {
+  const users = await loadFriends();
+  return users.filter(u => !c.members.some(m => m.id === u.id));
+}
+export function addMembers(c: Crew, users: any[]) {
+  if (!isAdmin(c)) return;
+  users.forEach(u => {
+    const m = memberFrom(u);
+    if (c.members.some(x => x.id === m.id)) return;
+    c.members.push(m);
+    c.events.forEach(ev => { ev.rsvp[m.id] = null; });
+    sysAll(c, `חבר חדש בחבורה: ${m.name}`);
+  });
+  save();
+}
+export function removeMember(c: Crew, id: string) {
+  if (!isAdmin(c) || id === c.adminId || id === meId()) return;
+  const m = c.members.find(x => x.id === id);
+  if (!m) return;
+  c.members = c.members.filter(x => x.id !== id);
+  c.admins = c.admins.filter(x => x !== id);
+  c.events.forEach(ev => { delete ev.rsvp[id]; });
+  sysAll(c, `חבר הוסר מהחבורה: ${m.name}`);
+  save();
+}
+export function setAdmin(c: Crew, id: string, on: boolean) {
+  if (!isAdmin(c) || id === c.adminId) return;
+  c.admins = on ? [...new Set([...c.admins, id])] : c.admins.filter(x => x !== id);
+  save();
+}
+export function renameCrew(c: Crew, name: string) {
+  if (!isAdmin(c) || !name.trim()) return;
+  c.name = name.trim(); save();
+}
+
+export const INVITE_BASE = "https://noarappproject.github.io/ma-byam_1.0/";
+export const inviteLink = (c: Crew) => `${INVITE_BASE}?crew=${c.invite}`;
+export const inviteMessage = (c: Crew) => `הזמנה לחבורה "${c.name}" במה בי״ם:
+${inviteLink(c)}`;
+/** A new code: the old link stops working. */
+export function resetInvite(c: Crew) { if (isAdmin(c)) { c.invite = makeCode(); save(); } }
+
+// ---- joining by link ----
+let pending: string | null = null;
+export const pendingInvite = () => pending;
+export function setPendingInvite(code: string | null) { pending = code; notify(); }
+/** The crew behind a link code, if this device knows it. */
+export function crewByInvite(code: string): Crew | null { myCrews(); return (crews || []).find(c => c.invite === code) || null; }
+export function joinByCode(code: string): "joined" | "already" | "unknown" {
+  const c = crewByInvite(code);
+  if (!c) return "unknown";
+  if (c.members.some(m => m.id === meId())) return "already";
+  const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
+  c.members.push(me);
+  c.events.forEach(ev => { ev.rsvp[me.id] = null; });
+  sysAll(c, `חבר חדש בחבורה: ${me.name}`);
+  save();
+  return "joined";
+}
+
+/** A message in the crew's general chat. */
+export function postCrewChat(c: Crew, text: string) {
+  const t = text.trim();
+  if (!t) return;
+  c.chat.push({ from: meId(), text: t, at: Date.now() }); save();
+}
+
+/** Admins only: the crew's picture (a small data URL kept with the crew), or null to remove it. */
+export function setCrewPic(c: Crew, pic: string | null) {
+  if (!isAdmin(c)) return;
+  c.pic = pic; save();
+}

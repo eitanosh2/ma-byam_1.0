@@ -10,6 +10,10 @@ import { Icon } from "@/components/shared/Svg";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { searchCrews, pendingInvite } from "@/lib/crews";
+import { JoinCard } from "@/components/crews/CrewAdmin";
+import { searchChats } from "@/lib/chats";
+import { NewCrewToggle, NewCrewCard, CrewsList, ChatsSection } from "@/components/crews/CrewParts";
 
 export default function SocialScreen() {
   const t = useT(); const pal = usePal();
@@ -17,6 +21,7 @@ export default function SocialScreen() {
   const [results, setResults] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
   const [recs, setRecs] = useState<any[] | null>(null);
+  const [newCrew, setNewCrew] = useState(false);
   const seq = useRef(0);
   const timer = useRef<any>(null);
 
@@ -45,17 +50,38 @@ export default function SocialScreen() {
 
   return (
     <View className="gap-5">
-      <Text display weight="800" size={29}>{t.socialTab}</Text>
-      {/* icon is a flex-row sibling (not absolutely positioned with start:) so it follows the root direction on web and native */}
-      <View className="h-11 flex-row items-center gap-2 rounded-full border border-input bg-card px-4">
-        <Icon name="search" color={pal["ink-faint"]} />
-        <Input value={q} onChangeText={onType} placeholder={t.userSearchPlaceholder} returnKeyType="search" autoCapitalize="none"
-          className="h-full min-h-0 flex-1 border-0 bg-transparent px-0" />
+      {/* one search for everything: people, crews and chats; no page title */}
+      <View className="flex-row items-center gap-2.5">
+        {/* icon is a flex-row sibling (not absolutely positioned with start:) so it follows the root direction on web and native */}
+        <View className="h-11 flex-1 flex-row items-center gap-2 rounded-full border border-input bg-card px-4">
+          <Icon name="search" color={pal["ink-faint"]} />
+          <Input value={q} onChangeText={onType} placeholder="חיפוש אנשים, חבורות וצ׳אטים…" returnKeyType="search" autoCapitalize="none"
+            className="h-full min-h-0 flex-1 border-0 bg-transparent px-0" />
+        </View>
       </View>
-      {q.trim() ? (results.length
-        ? <View className="gap-2">{results.map(u => (
-            <UserRow key={u.id} u={u} action={<FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={u.relationship} onChange={() => runSearch(q.trim())} />} />))}</View>
-        : <Text className="text-ink-soft">{t.noUsersFoundMsg}</Text>) : null}
+      {newCrew ? <NewCrewCard onDone={() => setNewCrew(false)} /> : null}
+      {pendingInvite() ? <JoinCard code={pendingInvite()!} /> : null}
+
+      {q.trim() ? (() => {
+        const hit = searchCrews(q);
+        const chats = searchChats(q);
+        const none = !results.length && !hit.length && !chats.length;
+        return (
+          <View className="gap-5">
+            <CrewsList list={hit} title="חבורות" />
+            <ChatsSection rows={chats} title="צ׳אטים" />
+            {results.length ? <View className="gap-3">
+              <Text display weight="800" size={22}>אנשים</Text>
+              <View className="gap-2">{results.map(u => (
+                <UserRow key={u.id} u={u} action={<FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={u.relationship} onChange={() => runSearch(q.trim())} />} />))}</View>
+            </View> : null}
+            {none ? <Text className="text-ink-soft">לא נמצא כלום.</Text> : null}
+          </View>
+        );
+      })() : <>
+        <CrewsList empty={"עוד אין חבורות. לחצו על \"יאללה חבורה חדשה\" כדי להתחיל."} end={<NewCrewToggle open={newCrew} onPress={() => setNewCrew(!newCrew)} />} />
+        <ChatsSection canCreate empty="הצ׳אטים שלך עם חברים יופיעו כאן. רק מי שבצ׳אט רואה אותו." />
+      </>}
 
       {requests.length > 0 && (
         <View className="gap-3">

@@ -56,7 +56,7 @@ function NativeMap(p: ActivityMapProps) {
       <MapView ref={ref} style={{ flex: 1 }} mapType={Platform.OS === "android" ? "none" : "standard"}
         initialRegion={{ latitude: JERUSALEM[0], longitude: JERUSALEM[1], latitudeDelta: 0.12, longitudeDelta: 0.12 }}
         scrollEnabled={p.interactive !== false} zoomEnabled={p.interactive !== false} rotateEnabled={false} pitchEnabled={false}
-        toolbarEnabled={false} showsCompass={false} onPress={() => p.onMapPress?.()}
+        toolbarEnabled={false} showsCompass={false} onPress={(e) => { const c = e?.nativeEvent?.coordinate; p.onMapPress?.(c ? { lat: c.latitude, lng: c.longitude } : undefined); }}
         onMapReady={() => { ready.current = true; fit(); }}>
         <UrlTile urlTemplate={DEVICE_TILES} maximumZ={19} flipY={false} zIndex={-1} />
         {p.pins.map(pin => (

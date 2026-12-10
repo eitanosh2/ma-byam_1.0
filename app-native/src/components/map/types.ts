@@ -30,7 +30,8 @@ export type ActivityMapProps = {
   /** fly to a point once per `nonce` (the "my location" button) */
   flyTo?: { lat: number; lng: number; zoom: number; nonce: number } | null;
   onPinPress?: (key: string) => void;
-  onMapPress?: () => void;
+  /** `at` is where the map was tapped (used to pick a meeting point). */
+  onMapPress?: (at?: { lat: number; lng: number }) => void;
   /** shown instead of the map when it cannot render (device without map support, no tiles) */
   fallback?: ReactNode;
   accessibilityLabel?: string;

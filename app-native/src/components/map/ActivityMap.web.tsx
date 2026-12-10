@@ -30,7 +30,7 @@ export default function ActivityMap(p: ActivityMapProps) {
       if (p.interactive !== false) L.control.zoom({ position: "bottomleft" }).addTo(m);
       L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(m);
       layer.current = L.layerGroup().addTo(m);
-      m.on("click", () => cb.current.onMapPress?.());
+      m.on("click", (e: any) => cb.current.onMapPress?.(e?.latlng ? { lat: e.latlng.lat, lng: e.latlng.lng } : undefined));
       map.current = m;
       requestAnimationFrame(() => m.invalidateSize());
     } catch { setFailed(true); }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useT, followUser, unfollowOrCancel, awardAchievements } from "@/lib/app";
 import { Button } from "@/components/ui/button";
 
@@ -8,7 +8,9 @@ export function FollowButton({ userId, isPrivate, relationship, onChange, fromSu
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
   const run = async () => {
+    if (lock.current) return; lock.current = true;
     setBusy(true);
     try {
       if (relationship) await unfollowOrCancel(userId);
@@ -16,7 +18,7 @@ export function FollowButton({ userId, isPrivate, relationship, onChange, fromSu
         const ok = await followUser(userId, isPrivate);
         if (ok && fromSuggestions) awardAchievements(["widen_circle"]);
       }
-    } finally { setBusy(false); onChange?.(); }
+    } finally { lock.current = false; setBusy(false); onChange?.(); }
   };
   const label = relationship === "accepted" ? t.followingBtn : relationship === "pending" ? t.requestedBtn : t.followBtn;
   return <Button size="sm" disabled={busy} onPress={run} variant={relationship ? "outline" : "default"} label={label} />;

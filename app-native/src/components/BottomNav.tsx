@@ -14,7 +14,7 @@ export default function BottomNav() {
   const t = useT(); const scheme = useScheme(); const insets = useSafeAreaInsets();
   const pal: any = PALETTE[scheme];
   const guest = S.isGuest;
-  const cur: Screen = S.screen === "settings" ? "profile" : S.screen === "map" || S.screen === "archive" ? "home" : S.screen;
+  const cur: Screen = S.screen === "settings" ? "profile" : S.screen === "map" || S.screen === "archive" ? "home" : S.screen === "crew" || S.screen === "chat" ? "social" : S.screen;
   const tabs = [
     { id: "home" as Screen, key: "navHome", label: t.homeTab, show: true },
     { id: "favorites" as Screen, key: "navFavorites", label: t.favoritesBtn, show: true },
