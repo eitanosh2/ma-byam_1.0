@@ -100,7 +100,7 @@ const ITEM_SCHEMA = {
     end_time: { type: "string", description: "HH:MM 24h. Omit if not stated." },
     date: { type: "string", description: "YYYY-MM-DD for a one-off event/show, or the stated start date of a course. Omit otherwise." },
     price_ils: { type: "number", description: "Price in NIS if stated for this item. Omit if not stated — never guess." },
-    price_period: { type: "string", enum: ["monthly", "total", "per_session"], description: "What the price covers, only if the page says." },
+    price_period: { type: "string", enum: ["monthly", "total", "per_session", "per_hour", "per_half_hour"], description: "What the price covers, only if the page says." },
     location_name: { type: "string", description: "Venue for this item if written on the page, else omit." },
     link: { type: "string", description: "URL of this item's own detail/registration page, if the page links one." },
     image_url: { type: "string", description: "URL of this item's own picture on the page, if any." },
@@ -299,6 +299,11 @@ type ClubPage = {
 // A price of 0 is published only when the text says the activity is free, in
 // so many words — never because no price was found.
 const FREE = /(?<![א-ת])(?:ב?חינם|חינמי(?:ת|ים|ות)?|ללא\s+(?:כל\s+)?(?:עלות|תשלום)|אין\s+(?:עלות|תשלום)|הכניסה\s+(?:חופשית|ללא\s+תשלום)|השתתפות\s+חופשית)(?![א-ת])|\bfree of charge\b/i;
+// A price "per hour" / "per half hour" only when the words sit right next to the amount
+// (₪80 לשעה, מחיר לשעה: 80) — never a stray "לשעה" elsewhere in the text.
+const AMT = String.raw`(?:₪\s*\d[\d,.]*|\d[\d,.]*\s*(?:₪|ש"ח|ש״ח))`;
+const HALF_HOUR_PRICE = new RegExp(String.raw`${AMT}\s*(?:ל|ל-)?(?:חצי שעה|30 דקות)|(?:ל|ל-)?(?:חצי שעה|30 דקות)\s*[:\-]?\s*${AMT}`);
+const HOUR_PRICE = new RegExp(String.raw`${AMT}\s*(?:ל|ל-)שעה(?![א-ת])|(?:ל|ל-)שעה\s*[:\-]?\s*${AMT}`);
 const AMOUNT = /(?:₪\s*(\d[\d,]*(?:\.\d+)?))|(?:(\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש"ח|ש״ח))/;
 const amount = (m: RegExpMatchArray | null) => (m ? Number((m[1] ?? m[2]).replace(/,/g, "")) : undefined);
 
@@ -333,6 +338,7 @@ function parseClubPage(html: string, pageUrl: string, org: string): ClubPage {
     out.price = Number(priced[1].replace(/,/g, ""));
     const near = all.slice(Math.max(0, (priced.index ?? 0) - 40), (priced.index ?? 0) + priced[0].length + 40);
     out.price_period = /לחודש|חודשי/.test(near) ? "monthly" : /לשנה|שנתי|לתקופה|לכל התקופה|לקורס|לסדנה/.test(near) ? "total"
+      : HALF_HOUR_PRICE.test(near) ? "per_half_hour" : HOUR_PRICE.test(near) ? "per_hour"
       : /למפגש|לשיעור|לכניסה/.test(near) ? "per_session" : null;
   } else if (FREE.test(all)) {
     out.price = 0; // stated free — the one case a zero price is published
@@ -592,7 +598,7 @@ function toDraft(it: Item, src: Source, today: string): { row: Row } | { skip: s
       age_min: age(it.age_min) ?? null,
       age_max: age(it.age_max) ?? null,
       price,
-      price_period: price == null ? null : (["monthly", "total", "per_session"].includes(it.price_period ?? "") ? it.price_period : null),
+      price_period: price == null ? null : (["monthly", "total", "per_session", "per_hour", "per_half_hour"].includes(it.price_period ?? "") ? it.price_period : null),
       registration_required: true,
       registration_url: link ?? page,
       image_url: absUrl(it.image_url, page) ?? null,

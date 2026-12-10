@@ -100,16 +100,22 @@ export function priceText(a: any, t: Dict) {
   if (hasNoPrice(a)) return "";
   if (a.price == null) return t.priceNotPublished;
   if (a.price === 0) return t.free;
-  const period = ({ total: t.perTotal, per_session: t.perSession, monthly: t.perMonth } as any)[a.price_period] || "";
+  const period = pricePeriodText(a, t);
   return `${a.price} ₪${period ? " · " + period : ""}`;
 }
 
-// Dock price: the amount only.
+/** What the price covers ("למפגש", "לחצי שעה"…), or "" when the source does not say. */
+export function pricePeriodText(a: any, t: Dict) {
+  return ({ total: t.perTotal, per_session: t.perSession, monthly: t.perMonth, per_hour: t.perHour, per_half_hour: t.perHalfHour } as any)[a.price_period] || "";
+}
+
+// Price for cards and the dock: amount plus what it covers, when known.
 export function priceCompact(a: any, t: Dict) {
   if (hasNoPrice(a)) return "";
   if (a.price == null) return "—";
   if (a.price === 0) return t.free;
-  return `${a.price} ₪`;
+  const period = pricePeriodText(a, t);
+  return `${a.price} ₪${period ? " " + period : ""}`;
 }
 
 // Status outranks the kind: never invite registration for something full, cancelled or over.
