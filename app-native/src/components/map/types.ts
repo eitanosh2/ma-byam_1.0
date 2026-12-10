@@ -6,8 +6,8 @@ export type LatLng = { lat: number; lng: number; acc?: number };
 
 /**
  * The single map component used by the map screen, the full-screen map sheet and the small map on an activity.
- * Two implementations behind one import: ActivityMap.tsx (react-native-maps, device) and ActivityMap.web.tsx
- * (Leaflet + OpenStreetMap, web). Callers never know which one they got.
+ * Two implementations behind one import, one map: ActivityMap.web.tsx (Leaflet in the page) and ActivityMap.tsx
+ * (the same Leaflet page inside a WebView on the phone), both on OpenStreetMap tiles. Callers never know which one they got.
  */
 export type ActivityMapProps = {
   pins: MapPin[];
@@ -39,7 +39,4 @@ export type ActivityMapProps = {
 
 export const JERUSALEM: [number, number] = [31.7683, 35.2137];
 export const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-// Device tiles: tile.openstreetmap.org answers 403 "Access blocked" to native apps that send no identifying Referer
-// (Expo Go cannot set one), so the phone uses CARTO Voyager (OpenStreetMap data, no key, attribution required).
-export const DEVICE_TILES = "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
 export const USER_BLUE = "#1F6FEB";

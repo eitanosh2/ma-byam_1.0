@@ -1,5 +1,5 @@
 // Helpers for the activity detail, reviews and map ports (native).
-import { Alert, Linking, Platform } from "react-native";
+import { Alert, Linking, Platform, Share } from "react-native";
 import { PALETTE } from "@/theme";
 import { useScheme } from "@/components/shared/Svg";
 
@@ -12,6 +12,27 @@ export const catInk = (pal: Record<string, string>, category: string) => pal["ca
 
 export function openUrl(url: string) {
   Linking.openURL(url).catch(() => {});
+}
+
+/** The public address of the site; an activity opens from it with ?a=<id>. */
+export const SHARE_BASE = "https://noarappproject.github.io/ma-byam_1.0/";
+/** The link that opens one activity's own page. */
+export const activityLink = (a: any) => SHARE_BASE + "?a=" + encodeURIComponent(a.id);
+
+/** Opens the system share sheet (every app that accepts text: WhatsApp, Telegram, SMS, mail, copy…) with a message and the activity's link.
+ *  Browsers without a share sheet (desktop) fall back to WhatsApp Web. */
+export async function shareActivity(a: any, message: string) {
+  const url = activityLink(a);
+  try {
+    if (Platform.OS === "web") {
+      const nav: any = typeof navigator !== "undefined" ? navigator : null;
+      if (nav?.share) { await nav.share({ title: a.title, text: message, url }); return; }
+      Linking.openURL("https://wa.me/?text=" + encodeURIComponent(message + "\n" + url)).catch(() => {});
+      return;
+    }
+    // iOS shows the url as its own item; Android only sends the message, so the link goes in the text there.
+    await Share.share(Platform.OS === "ios" ? { message, url } : { message: message + "\n" + url });
+  } catch { /* dismissed */ }
 }
 
 /** A yes/no question. window.confirm on web (Alert.alert does nothing there), Alert on device. */

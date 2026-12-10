@@ -17,7 +17,7 @@ export function SearchBar({ value, onChange, onSubmit, placeholder, label }: { v
       <Icon name="search" size={20} color={pal.ink} strokeWidth={2.2} />
       <TextInput {...({ dir: isRtl() ? "rtl" : "ltr" } as any)} value={value} onChangeText={onChange} onSubmitEditing={onSubmit} returnKeyType="search" placeholder={placeholder} placeholderTextColor={pal["ink-soft"]}
         accessibilityLabel={label || placeholder} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-        style={{ flex: 1, minWidth: 0, paddingVertical: 16, color: pal.ink, fontFamily: "Assistant_700Bold", fontSize: 15 * textScale(), textAlign: isRtl() ? "right" : "left", outlineStyle: "none" } as any} />
+        style={{ flex: 1, minWidth: 0, paddingVertical: 16, color: pal.ink, fontFamily: "Assistant_700Bold", fontSize: 15 * textScale(), textAlign: isRtl() ? "right" : "left", writingDirection: isRtl() ? "rtl" : "ltr", outlineStyle: "none", outlineWidth: 0 } as any} />
     </View>
   );
 }

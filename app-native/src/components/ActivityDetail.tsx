@@ -6,7 +6,7 @@ import {
   , goRoot
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
-import { useColors, openUrl, splitSavedBy } from "@/lib/detail";
+import { useColors, openUrl, splitSavedBy, shareActivity } from "@/lib/detail";
 import { Icon } from "@/components/shared/Svg";
 import { UserRowAvatars } from "@/components/detail/friends";
 import { DetailMap } from "@/components/detail/DetailMap";
@@ -173,10 +173,15 @@ export default function ActivityDetail() {
 
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 14, end: 14, flexDirection: "row", justifyContent: "space-between" }}>
         <RoundBtn onPress={closeDetail} label={t.backLabel}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={24} color="#111111" strokeWidth={1.8} /></RoundBtn>
-        {canSave ? (
-          <RoundBtn onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
-            <FillIcon name="heart" size={24} stroke={isFav ? pal.stamp : "#111111"} fill={isFav ? pal.stamp : undefined} strokeWidth={1.8} />
-          </RoundBtn>) : null}
+        <View pointerEvents="box-none" style={{ flexDirection: "row", gap: 10 }}>
+          <RoundBtn onPress={() => shareActivity(a, t.shareMessage(a.title))} label={t.shareLabel}>
+            <FillIcon name="share" size={22} stroke="#111111" fill="#111111" strokeWidth={2} />
+          </RoundBtn>
+          {canSave ? (
+            <RoundBtn onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
+              <FillIcon name="heart" size={24} stroke={isFav ? pal.stamp : "#111111"} fill={isFav ? pal.stamp : undefined} strokeWidth={1.8} />
+            </RoundBtn>) : null}
+        </View>
       </View>
 
       {(priceCompact(a, t) || !cta.hidden) && <View className="absolute inset-x-0 bottom-0 flex-row border-t border-border bg-background px-[18px] pt-3" style={{ paddingBottom: 12 + insets.bottom }}>

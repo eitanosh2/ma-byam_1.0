@@ -128,7 +128,7 @@ export function ctaForKind(a: any, t: Dict): { href: string | null; label: strin
   }
   const kind = layoutKind(a);
   const label = kind === "event" ? t.ctaTickets : kind === "club" ? t.ctaJoinClub : t.ctaRegister;
-  const ic = kind === "event" ? "ticket" : "check";
+  const ic = kind === "event" ? "ticket" : null;
   if (a.registration_url) return { href: a.registration_url, label, icon: ic, disabled: false };
   if (a.source_url) return { href: a.source_url, label: t.moreInfoSource, icon: "chevron", disabled: false };
   return { href: null, label: t.registrationSoon, icon: null, disabled: true };

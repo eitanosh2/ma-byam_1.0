@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { FittedPhoto, GLASS_BG } from "@/components/activity/PlateImage";
 import { SvgXml } from "react-native-svg";
 import { ICONS } from "@/art/art";
 import { PlateArt } from "@/components/shared/Svg";
@@ -36,9 +37,8 @@ export function ActivityImage({ a }: { a: any }) {
   const [failed, setFailed] = useState(false);
   const pal = useCol();
   return (
-    <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: catInk(pal, a.category) }}>
-      <PlateArt a={a} />
-      {a.image_url && !failed ? <Image source={{ uri: a.image_url }} resizeMode="cover" onError={() => setFailed(true)} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0 }} /> : null}
+    <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: a.image_url && !failed ? GLASS_BG : catInk(pal, a.category) }}>
+      {a.image_url && !failed ? <FittedPhoto uri={a.image_url} onError={() => setFailed(true)} /> : <PlateArt a={a} />}
     </View>
   );
 }

@@ -50,9 +50,10 @@ export default function Index() {
         </View>
         <View className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
           <Pressable accessible={false} className="absolute inset-0" onPress={() => {}} />
-          <View className="flex-1 items-center justify-center px-2.5" style={{ paddingTop: insets.top + 66, paddingBottom: 84 + insets.bottom }} pointerEvents="box-none">
-            <View className="h-full w-full max-w-[430px] overflow-hidden rounded-[28px] border border-border bg-background" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }}>
-              <ScrollView key={S.screen + (S.params?.mode || "")} scrollEnabled={S.screen !== "welcome"} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }} contentContainerClassName="px-4 py-3"><Screen /></ScrollView>
+          {/* Airbnb-style: a tall sheet that rises over most of the screen, rounded at the top only, a thin strip of the dimmed home above it. */}
+          <View className="flex-1 items-center justify-end" style={{ paddingTop: insets.top + 28 }} pointerEvents="box-none">
+            <View className="h-full w-full max-w-[480px] overflow-hidden rounded-t-[30px] bg-card" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 12 }}>
+              <ScrollView key={S.screen + (S.params?.mode || "")} scrollEnabled={S.screen !== "welcome"} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingBottom: 12 + insets.bottom }} contentContainerClassName="px-6 pt-4"><Screen /></ScrollView>
             </View>
           </View>
         </View>

@@ -9,6 +9,8 @@ export const ICONS = {
   send: '<path d="M20.4 3.6 3.6 10.8l6.6 2.4 2.4 6.6z"/><path d="m10.2 13.2 4.8-4.8"/>',
   flag: '<path d="M6 21V4.2"/><path d="M6 4.8c4-2 7.2 2 11.4 0v8.4c-4.2 2-7.4-2-11.4 0"/>',
   calendar: '<rect x="3.2" y="5" width="17.6" height="16" rx="2.6"/><path d="M8 3v4M16 3v4M3.2 10h17.6"/>',
+  // three joined dots; the dots are meant to be drawn filled (FillIcon with fill = stroke)
+  share: '<path d="M6 12 18 5.5M6 12l12 6.5"/><circle cx="18" cy="5.5" r="3.2"/><circle cx="6" cy="12" r="3.2"/><circle cx="18" cy="18.5" r="3.2"/>',
   repeat: '<path d="M4 9.5A5.5 5.5 0 0 1 9.5 4h9M18.5 14.5A5.5 5.5 0 0 1 13 20H4"/><path d="M15.5 1.5 18.5 4l-3 2.5M8.5 17.5 5.5 20l3 2.5"/>',
   pin: '<path d="M12 21.2s-7-6.3-7-11.3a7 7 0 1 1 14 0c0 5-7 11.3-7 11.3z"/><circle cx="12" cy="9.9" r="2.6"/>',
   clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.2 2"/>',
