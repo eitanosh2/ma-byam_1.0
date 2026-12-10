@@ -650,7 +650,21 @@ type CoingRecord = {
   resourceId: number; name: string; durationText?: string | null; description?: string | null;
   paymentText?: string | null; locationText?: string | null; image?: string | null;
   resourceUrl?: string | null; startsAt?: string | null; endsAt?: string | null;
+  maxMembers?: number | null; participantsCount?: number | null; isPrivateMemberCount?: boolean | null; isEventFull?: boolean | null;
 };
+
+// Places taken and places left, only as the organizer publishes them. A hidden
+// member count (isPrivateMemberCount) hides the capacity too, since the two
+// together would give the count away. A numbered list of programs shares one
+// resource, so its single count says nothing about any one program.
+function coingSeats(r: CoingRecord, shared: boolean) {
+  const none = { capacity: null, spots_left: null, participants_count: null, status: "open" };
+  if (shared || r.isPrivateMemberCount) return none;
+  const n = Number.isInteger(r.participantsCount) && r.participantsCount! >= 0 ? r.participantsCount! : null;
+  const cap = Number.isInteger(r.maxMembers) && r.maxMembers! > 0 ? r.maxMembers! : null;
+  const left = cap != null && n != null ? Math.max(0, cap - n) : null;
+  return { capacity: cap, spots_left: left, participants_count: n, status: left === 0 || (r.isEventFull === true && cap != null) ? "full" : "open" };
+}
 const isCoing = (s: Source) => !!s.coing;
 
 async function coingRecords(src: Source, key: string): Promise<CoingRecord[]> {
@@ -839,7 +853,7 @@ function coingRows(src: Source, recs: CoingRecord[], today: string) {
         registration_required: true,
         registration_url: signup ? signup[1].replace(/[.,)]+$/, "") : page,
         image_url: r.image ?? null,
-        status: "open", is_published: true,
+        ...coingSeats(r, parts.length > 0), is_published: true,
         source_url: parts.length ? `${page}#${i + 1}` : page,
         source_name: src.organization, source_page: src.url,
         last_seen_at: new Date().toISOString(),

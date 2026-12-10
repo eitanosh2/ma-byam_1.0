@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { S, useApp, useT, openDetail, distSuffix, activityStatusInfo } from "@/lib/app";
-import { whenText, priceCompact } from "@/lib/format";
+import { whenText, priceCompact, seatsCompact } from "@/lib/format";
 import { Text } from "@/components/ui/text";
 import { SaveButton } from "./SaveButton";
 import { FriendsMeta } from "./FriendsMeta";
@@ -27,6 +27,7 @@ export function ListingCard({ a }: { a: any }) {
         <Text size={14} numberOfLines={1} className="text-ink-soft">{[when.main, when.sub].filter(Boolean).join(" · ")}</Text>
         {place ? <Text size={14} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}
         {priceCompact(a, t) ? <Text size={14} numberOfLines={1} className="mt-1 text-ink"><Text weight="700" size={14}>{priceCompact(a, t)}</Text></Text> : null}
+        {seatsCompact(a, t) ? <Text size={14} numberOfLines={1} className="text-ink-soft">{seatsCompact(a, t)}</Text> : null}
         <FriendsMeta id={a.id} className="mt-1" />
       </View>
     </Pressable>

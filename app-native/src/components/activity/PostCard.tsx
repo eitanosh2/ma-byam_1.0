@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { S, useApp, useT, openDetail, distSuffix } from "@/lib/app";
-import { whenText, priceCompact } from "@/lib/format";
+import { whenText, priceCompact, seatsCompact } from "@/lib/format";
 import { Text } from "@/components/ui/text";
 import { SaveButton } from "./SaveButton";
 import { PlateImage } from "./PlateImage";
@@ -21,6 +21,7 @@ export function PostCard({ a, width }: { a: any; width?: number }) {
         <Text size={12.5} numberOfLines={1} className="text-ink-soft">{when.main}</Text>
         {place ? <Text size={12.5} numberOfLines={1} className="text-ink-soft">{place}</Text> : null}
         {priceCompact(a, t) ? <Text weight="700" size={12.5} numberOfLines={1} className="text-ink">{priceCompact(a, t)}</Text> : null}
+        {seatsCompact(a, t) ? <Text size={12.5} numberOfLines={1} className="text-ink-soft">{seatsCompact(a, t)}</Text> : null}
       </View>
     </Pressable>
   );

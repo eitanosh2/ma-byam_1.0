@@ -31,7 +31,7 @@ const ACTIVITY_COLS = [
   "neighborhood", "start_date", "end_date", "start_time", "end_time",
   "recurrence_freq", "recurrence_days", "sessions_count", "age_min", "age_max",
   "is_accessible", "price", "price_period", "registration_required",
-  "registration_url", "registration_deadline", "capacity", "spots_left",
+  "registration_url", "registration_deadline", "capacity", "spots_left", "participants_count",
   "source_url", "source_name", "status", "image_url", "created_at", "lat", "lng",
   "activity_type", "subtype", "contact_name", "contact_note", "requirements", "employment_type",
   "hourly_wage", "pay_note", "youth_role", "school_year", "group_friendly"

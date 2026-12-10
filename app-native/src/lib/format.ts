@@ -158,9 +158,28 @@ export function factRowsFor(a: any, lang: Lang): [string, string, string][] {
   }
   rows.push(["pin", a.location_name, [a.neighborhood, a.organization_name].filter(Boolean).join(" · ")]);
   rows.push(["age", ageText(a, t), a.is_accessible ? t.accessibleNote : ""]);
-  if (a.capacity != null) rows.push(["users", t.spotsLeftText(a.spots_left ?? 0, a.capacity), ""]);
+  const seats = seatsText(a, t);
+  if (seats.main) rows.push(["users", seats.main, seats.sub]);
   rows.push(["coin", priceText(a, t), ""]);
   return rows.filter(r => r[1]);
+}
+
+/** Places taken / left, only from numbers the organizer published; nothing is guessed. */
+export function seatsText(a: any, t: Dict): { main: string; sub: string } {
+  if (hasNoPrice(a)) return { main: "", sub: "" };
+  const n = a.participants_count, cap = a.capacity;
+  const left = a.spots_left != null ? a.spots_left : cap != null && n != null ? Math.max(0, cap - n) : null;
+  const people = n != null ? t.participantsText(n) : "";
+  if (left === 0) return { main: t.ctaFull, sub: people };
+  if (left != null && cap != null) return { main: t.spotsLeftText(left, cap), sub: people };
+  if (left != null) return { main: t.spotsOnlyText(left), sub: people };
+  return { main: people, sub: "" };
+}
+
+/** One short line for cards. */
+export function seatsCompact(a: any, t: Dict) {
+  const s = seatsText(a, t);
+  return [s.main, s.sub].filter(Boolean).join(" · ");
 }
 
 export function activityTimestamp(a: any) {
