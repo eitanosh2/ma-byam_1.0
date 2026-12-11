@@ -1,5 +1,5 @@
 import { Animated, BackHandler, Platform, View } from "react-native";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useApp, L as getT, isRtl, notify, requestLocation, distanceText, activityById } from "@/lib/app";
 import { hasCoords } from "@/lib/format";
@@ -28,6 +28,14 @@ export default function MapSheet() {
   const pal = useColors();
   const insets = useSafeAreaInsets();
   const loc = S.userLoc;
+  // The map (tiles load late) fades in once the sheet has landed, instead of popping in half drawn.
+  const mapFade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    mapFade.setValue(0);
+    if (!id) return;
+    const timer = setTimeout(() => Animated.timing(mapFade, { toValue: 1, duration: 320, useNativeDriver: Platform.OS !== "web" }).start(), 260);
+    return () => clearTimeout(timer);
+  }, [id]);
 
   // Android back / Escape closes the map first and leaves the activity open.
   useEffect(() => {
@@ -47,12 +55,12 @@ export default function MapSheet() {
   const nav = googleDirectionsUrl(a.lat, a.lng);
   const place = [a.location_name, a.neighborhood].filter(Boolean).join(" · ");
   return (
-    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 30 }, sheetStyle]} className="bg-background">
-      <View style={{ flex: 1 }}>
+    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 200, elevation: 200, backgroundColor: pal.bg }, sheetStyle]}>
+      <Animated.View style={{ flex: 1, opacity: mapFade }}>
         <ActivityMap pins={[{ key: a.id, lat: a.lat, lng: a.lng, color: catInk(pal, a.category) }]} userLoc={loc} line interactive
           fitPoints={pts} maxZoom={16} padding={60} fitKey={a.id + (loc ? "u" : "")}
           fallback={<View className="flex-1 items-center justify-center gap-2 bg-secondary px-6"><Text className="text-center text-ink-soft">{t.mapLoadFail}</Text><Text weight="700">{place}</Text></View>} />
-      </View>
+      </Animated.View>
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 12, end: 12, flexDirection: "row" }}>
         <RoundBtn onPress={closeMapSheet} label={t.mapClose}><Icon name={isRtl() ? "chevronBack" : "chevron"} color="#111111" /></RoundBtn>
       </View>
