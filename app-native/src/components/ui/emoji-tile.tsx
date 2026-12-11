@@ -12,11 +12,11 @@ export function EmojiTile({ pic, glyph, label, on, onPress, ink, bg, fg, grid, s
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onPress?.(); }} onHoverIn={bump}
       className="flex-row items-center active:opacity-80"
-      style={{ height: 46, borderRadius: 14, borderWidth: 1.5, borderColor: ink, backgroundColor: bg, paddingStart: 6, paddingEnd: 14, gap: 7, overflow: "hidden" }}>
-      <View style={{ height: 32, width: 32, alignItems: "center", justifyContent: "center" }}>
-        {pic ? <Emoji name={pic} size={32} play={play} /> : glyph}
+      style={{ height: small ? 34 : 40, borderRadius: small ? 10 : 12, borderWidth: 1.5, borderColor: ink, backgroundColor: bg, paddingStart: small ? 6 : 8, paddingEnd: small ? 11 : 13, gap: 6, overflow: "hidden" }}>
+      <View style={{ height: small ? 22 : 26, width: small ? 22 : 26, alignItems: "center", justifyContent: "center" }}>
+        {pic ? <Emoji name={pic} size={small ? 22 : 26} play={play} /> : glyph}
       </View>
-      <Text size={14} weight="700" numberOfLines={1} style={{ color: fg }}>{label}</Text>
+      <Text size={small ? 13 : 14} weight="700" numberOfLines={1} style={{ color: fg }}>{label}</Text>
     </Pressable>
   );
 }
