@@ -21,10 +21,11 @@ export function Chip({ on, label, onClick, small, cat, color, emoji, icon, fill,
   const border = on ? (ink || pal.accent) : ink || pal["accent-wash"];
   const fg = on ? pal["accent-ink"] : ink ? pal.ink : pal.accent;
   if (pic) return <EmojiTile pic={pic} label={label} on={on} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
+  if (icon && !fill) return <EmojiTile glyph={<Icon name={icon} size={24} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.1} />} label={label} on={on} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} />;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
-      className={(fill ? "pe-1 gap-1 flex-1 justify-center" : small ? "pe-3.5" : "pe-4") + " flex-row items-center gap-2 rounded-full border active:opacity-80"}
-      style={{ backgroundColor: bg, borderColor: border, paddingStart: fill ? 4 : pic || icon ? 6 : small ? 14 : 16, height: small ? 40 : 46, overflow: "hidden" }}>
+      className={(fill ? "pe-1 gap-1 flex-1 justify-center" : small ? "pe-3.5" : "pe-4") + " flex-row items-center gap-2 border active:opacity-80"}
+      style={{ backgroundColor: bg, borderColor: border, paddingStart: fill ? 4 : pic || icon ? 6 : small ? 14 : 16, height: 44, borderRadius: 16, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={D - 4} play={play} />
         : icon ? <View style={{ width: D, height: D, borderRadius: 99, alignItems: "center", justifyContent: "center", backgroundColor: on ? tint(pal["accent-ink"], 0.22) : tint(ink || pal.accent, 0.18) }}>
             <Icon name={icon} size={fill ? 11 : small ? 16 : 18} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} /></View> : null}
