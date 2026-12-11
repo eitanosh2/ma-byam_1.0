@@ -24,9 +24,17 @@ export type ChatMsg =
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 export type NewMsg = DistOmit<ChatMsg, "at">;
 /** The crew's general chat, separate from each activity's chat. */
-export type CrewChatMsg = { from: string; text: string; at: number; activityId?: string } | { from?: undefined; text: string; at: number; system: true };
+/** The four stages of an activity in a crew. Each one posts its own new message in the crew chat; older ones shrink. */
+export type Stage = "poll" | "meet" | "go" | "rate";
+export type MeetAns = "ok" | "cancel" | "bad";
+export type StageSnap = { rsvp?: Record<string, Rsvp>; meetRsvp?: Record<string, MeetAns | null>; attendees?: string[]; reviews?: Record<string, { stars: number; text: string; at: number }> };
+export type StageMsg = { kind: "stage"; eventId: string; stage: Stage; from?: string; at: number; version?: number; meet?: Meet; snap?: StageSnap };
+export type CrewChatMsg = StageMsg | { from: string; text: string; at: number; activityId?: string } | { from?: undefined; text: string; at: number; system: true };
 export type Meet = { date: string; time: string; place: string; lat: number | null; lng: number | null };
-export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsvp: Record<string, Rsvp>; chat: ChatMsg[]; createdAt: number };
+/** senderId sent the activity and drives the stages; meetVersion counts published meeting plans (a change resets everyone's answer). */
+export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsvp: Record<string, Rsvp>; chat: ChatMsg[]; createdAt: number;
+  senderId?: string; stage?: Stage; meetVersion?: number; meetRsvp?: Record<string, MeetAns | null>;
+  locs?: Record<string, { lat: number; lng: number; at: number }>; reviews?: Record<string, { stars: number; text: string; at: number }> };
 /** adminId is the creator (cannot be removed or demoted); admins is everyone who may manage the crew; invite is the link code. */
 /** invited: people added who chose to be asked first (users.crew_join_ask); they join only when they accept. */
 export type Crew = { id: string; name: string; adminId: string; admins: string[]; invite: string; pic?: string | null; chat: CrewChatMsg[]; members: Member[]; invited?: Member[]; events: CrewEvent[]; createdAt: number };
@@ -34,6 +42,8 @@ export type Step = "activity" | "who" | "meet" | "chat";
 export type Status = "open" | "cancelled" | "waiting";
 
 const KEY = "mb_crews_v1";
+export const STAGES: [Stage, string][] = [["poll", "הצבעה"], ["meet", "תיאום"], ["go", "היפגשות"], ["rate", "דירוג"]];
+export const MEET_LABEL = { ok: "אישור הגעה", cancel: "ביטול הגעה", bad: "הזמן או המקום לא נוח" } as const;
 export const STEPS: [Step, string][] = [["activity", "הפעילות"], ["who", "מי מגיע"], ["meet", "מתי ואיפה"], ["chat", "צ׳אט"]];
 export const RSVP_LABEL = { yes: "אגיע", maybe: "אולי", no: "לא אגיע" } as const;
 export const STATUS_LABEL: Record<Status, string> = { open: "פתוח", cancelled: "בוטל", waiting: "מחכים לתשובות" };
@@ -107,7 +117,7 @@ export function newEvent(c: Crew): CrewEvent {
   c.members.forEach(m => { rsvp[m.id] = null; });
   const ev: CrewEvent = { id: "e" + Date.now().toString(36), activityId: null,
     meet: { date: isoDay(0), time: "19:00", place: "", lat: null, lng: null }, rsvp,
-    chat: [{ type: "system", text: "פעילות חדשה נפתחה בחבורה", at: Date.now() }], createdAt: Date.now() };
+    chat: [{ type: "system", text: "פעילות חדשה נפתחה בחבורה", at: Date.now() }], createdAt: Date.now(), senderId: meId(), stage: "poll", meetRsvp: {} };
   c.events.unshift(ev); save();
   return ev;
 }
@@ -115,6 +125,12 @@ export function newEvent(c: Crew): CrewEvent {
 export function updateEvent(ev: CrewEvent, patch: { activityId?: string | null; meet?: Partial<Meet> }) {
   if (patch.meet) ev.meet = { ...ev.meet, ...patch.meet };
   if ("activityId" in patch) ev.activityId = patch.activityId ?? null;
+  const c = crewOf(ev);
+  // the first time an activity is chosen, its poll lands in the crew chat
+  if (c && ev.activityId && !c.chat.some(m => "kind" in m && m.kind === "stage" && m.eventId === ev.id)) {
+    ev.senderId = ev.senderId || meId(); ev.rsvp[meId()] = "yes";
+    postStage(c, ev, "poll");
+  }
   save();
 }
 
@@ -146,6 +162,113 @@ export function answer(ev: CrewEvent, v: Exclude<Rsvp, null>) {
   } else if (before === "cancelled" && after === "open") {
     post(ev, { type: "system", text: "הפעילות נפתחה מחדש" });
     showNotice({ title: "הפעילות נפתחה מחדש" });
+  }
+  // everyone said yes: on to arranging the meeting
+  const c = crewOf(ev);
+  if (c && stageOf(ev) === "poll" && c.members.every(m => ev.rsvp[m.id] === "yes")) startMeet(c, ev);
+}
+
+// ---- stages ----
+export const stageOf = (ev: CrewEvent): Stage => ev.stage || "poll";
+export const crewOf = (ev: CrewEvent): Crew | null => (crews || []).find(c => c.events.includes(ev)) || null;
+export const isSender = (ev: CrewEvent) => (ev.senderId || "") === meId();
+export const stageMsgs = (c: Crew, eventId: string) => c.chat.filter((m): m is StageMsg => "kind" in m && m.kind === "stage" && m.eventId === eventId);
+/** The newest stage message of an event: the only one shown in full. */
+export const latestStageMsg = (c: Crew, ev: CrewEvent) => stageMsgs(c, ev.id).slice(-1)[0] || null;
+
+/** Who is coming: said yes and, once a plan is published, approved it. */
+export function attendees(c: Crew, ev: CrewEvent): Member[] {
+  return c.members.filter(m => ev.rsvp[m.id] === "yes" && (!(ev.meetVersion || 0) || ev.meetRsvp?.[m.id] === "ok" || m.id === ev.senderId));
+}
+const eventStart = (ev: CrewEvent) => new Date(`${ev.meet.date}T${ev.meet.time || "19:00"}`).getTime();
+/** An event is over three hours after it starts. */
+export const eventOver = (ev: CrewEvent) => meetSet(ev) && (ev.meetVersion || 0) > 0 && Date.now() > eventStart(ev) + 3 * 3600_000;
+/** Still moving through the stages (rating and past events are not). */
+export const isActive = (ev: CrewEvent) => status(ev) !== "cancelled" && stageOf(ev) !== "rate" && !eventOver(ev);
+
+function freezeSnap(ev: CrewEvent, st: Stage, c: Crew): StageSnap {
+  if (st === "poll") return { rsvp: { ...ev.rsvp } };
+  if (st === "meet") return { rsvp: { ...ev.rsvp }, meetRsvp: { ...(ev.meetRsvp || {}) } };
+  if (st === "go") return { attendees: attendees(c, ev).map(m => m.id) };
+  return { reviews: { ...(ev.reviews || {}) } };
+}
+/** Every stage posts a NEW message; the one before it is frozen with what had been collected. */
+function postStage(c: Crew, ev: CrewEvent, stage: Stage, extra: Partial<StageMsg> = {}) {
+  const prev = stageMsgs(c, ev.id).slice(-1)[0];
+  if (prev && !prev.snap) prev.snap = freezeSnap(ev, prev.stage, c);
+  c.chat.push({ kind: "stage", eventId: ev.id, stage, from: meId(), at: Date.now(), ...extra });
+  ev.stage = stage;
+  ev.chat.push({ type: "system", text: stage === "poll" ? "ההצבעה נפתחה" : stage === "meet" ? "תיאום פגישה" : stage === "go" ? "היום נפגשים" : "הפעילות הסתיימה, אפשר לדרג", at: Date.now() });
+}
+
+/** Poll to meeting arrangement: automatic when everyone said yes, or the sender presses the button. */
+export function startMeet(c: Crew, ev: CrewEvent) {
+  if (stageOf(ev) !== "poll") return;
+  postStage(c, ev, "meet", { version: 0 });
+  showNotice({ title: "עוברים לתיאום פגישה", body: eventTitle(ev) });
+  save();
+}
+/** The sender publishes (or changes) the place and time: a new message, and everyone answers again. */
+export function publishMeet(ev: CrewEvent) {
+  const c = crewOf(ev);
+  if (!c || !isSender(ev) || !meetSet(ev) || (stageOf(ev) !== "poll" && stageOf(ev) !== "meet")) return;
+  ev.meetVersion = (ev.meetVersion || 0) + 1;
+  ev.meetRsvp = { [meId()]: "ok" };
+  postStage(c, ev, "meet", { version: ev.meetVersion, meet: { ...ev.meet } });
+  showNotice({ title: ev.meetVersion > 1 ? "המקום או הזמן שונו" : "נקבעו מקום ושעה", body: meetLine(ev) });
+  save();
+}
+/** My answer on the published plan. Cancelling counts as "not coming". */
+export function answerMeet(ev: CrewEvent, v: MeetAns) {
+  const before = status(ev);
+  ev.meetRsvp = { ...(ev.meetRsvp || {}), [meId()]: v };
+  if (v === "cancel") ev.rsvp[meId()] = "no";
+  if (v === "ok" && ev.rsvp[meId()] !== "yes") ev.rsvp[meId()] = "yes";
+  const after = status(ev);
+  if (before !== after && after === "cancelled") showNotice({ title: "הפעילות בוטלה", body: "אף אחד לא מגיע." });
+  save();
+}
+/** Event day: on to meeting up (also by hand from the sender). */
+export function startGo(c: Crew, ev: CrewEvent) {
+  if (stageOf(ev) === "go" || stageOf(ev) === "rate") return;
+  postStage(c, ev, "go", {});
+  showNotice({ title: "היום נפגשים", body: eventTitle(ev) });
+  save();
+}
+/** After the event: rating (also by hand from the sender). */
+export function startRate(c: Crew, ev: CrewEvent) {
+  if (stageOf(ev) === "rate") return;
+  postStage(c, ev, "rate", {});
+  showNotice({ title: "אפשר לדרג", body: eventTitle(ev) });
+  save();
+}
+/** Moves events along by the clock: event day starts meeting up, three hours after the start opens rating. */
+export function syncStages(c: Crew) {
+  c.events.forEach(ev => {
+    if (!ev.activityId || status(ev) === "cancelled") return;
+    const st = stageOf(ev);
+    if (eventOver(ev) && st !== "rate") { if (st === "poll" || st === "meet") startGo(c, ev); startRate(c, ev); }
+    else if (st === "meet" && (ev.meetVersion || 0) > 0 && ev.meet.date === isoDay(0)) startGo(c, ev);
+  });
+}
+/** Live location while meeting up. On this device only until crews have a backend, so others appear when their device shares. */
+export function shareLoc(ev: CrewEvent, loc: { lat: number; lng: number } | null) {
+  ev.locs = { ...(ev.locs || {}) };
+  if (loc) ev.locs[meId()] = { lat: loc.lat, lng: loc.lng, at: Date.now() }; else delete ev.locs[meId()];
+  save();
+}
+/** A rating from someone who came. It lands on the activity's own page (activity_reviews), not in the crew. */
+export async function submitReview(ev: CrewEvent, stars: number, text: string) {
+  const body = text.trim().slice(0, 100);
+  ev.reviews = { ...(ev.reviews || {}), [meId()]: { stars, text: body, at: Date.now() } };
+  save();
+  if (S.currentUserId && ev.activityId) {
+    try {
+      const { error } = await sb.from("activity_reviews").upsert({ activity_id: ev.activityId, user_id: S.currentUserId, rating: stars, body: body || null, is_anonymous: false }, { onConflict: "activity_id,user_id" });
+      if (error) throw error;
+      S.socialFactsCache = null;
+      showNotice({ title: "הדירוג נוסף לדף הפעילות" });
+    } catch { showNotice({ title: "הדירוג נשמר בחבורה, אבל לא עלה לדף הפעילות" }); }
   }
 }
 
@@ -289,7 +412,14 @@ export function joinByCode(code: string): "joined" | "already" | "unknown" {
 
 /** Sends an activity into the crew's general chat, with an optional note. */
 export function sendActivityToCrew(c: Crew, activityId: string, note = "") {
-  c.chat.push({ from: meId(), text: note.trim(), at: Date.now(), activityId }); save();
+  c.chat.push({ from: meId(), text: note.trim(), at: Date.now(), activityId });
+  // a live event of this activity in the crew is reused; otherwise a new one opens with its poll right away
+  if (!c.events.some(e => e.activityId === activityId && isActive(e))) {
+    const ev = newEvent(c);
+    ev.activityId = activityId; ev.senderId = meId(); ev.rsvp[meId()] = "yes";
+    postStage(c, ev, "poll");
+  }
+  save();
 }
 
 /** A message in the crew's general chat. */
