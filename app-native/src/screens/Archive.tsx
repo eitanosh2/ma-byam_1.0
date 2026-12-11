@@ -72,7 +72,7 @@ export default function Archive() {
   const pf = S.pf;
   const nActive = pfActive();
   const weekend = pf.days.length === 2 && pf.days.includes(5) && pf.days.includes(6);
-  const cats = categoryOrder().filter(c => (group && group !== "all" ? S.activities.some(a => a.category === c && typeGroupOf(a) === group) : true));
+  const cats = categoryOrder().filter(c => c !== group).filter(c => (group && group !== "all" ? S.activities.some(a => a.category === c && typeGroupOf(a) === group) : true));
 
   const openSearch = () => { S.filterSheetOpen = true; notify(); };
   const openFilters = () => { S.filtersOpen = true; notify(); };

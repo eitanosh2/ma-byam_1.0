@@ -114,7 +114,7 @@ function PlaceTile({ art, ink, on }: { art: string; ink: string; on?: boolean })
   return <SvgXml width={40} height={40} xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`} />;
 }
 
-function OptionRow({ icon, title, sub, on, onPress, ink, art }: { icon: string; title: string; sub?: string; on?: boolean; onPress: () => void; ink?: string; art?: string }) {
+function OptionRow({ icon, title, sub, on, onPress, ink, art, glyph }: { glyph?: string; icon: string; title: string; sub?: string; on?: boolean; onPress: () => void; ink?: string; art?: string }) {
   const pal = useCol();
   const c = ink || pal.accent;
   const pop = useSharedValue(1);
@@ -124,7 +124,7 @@ function OptionRow({ icon, title, sub, on, onPress, ink, art }: { icon: string; 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
       <Animated.View style={[{ width: 60, height: 60, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, backgroundColor: on ? c : tint(c, 0.2), borderWidth: 1, borderColor: tint(c, 0.35) }, popStyle]}>
-        {art ? <PlaceTile art={art} ink={c} on={on} /> : <Icon name={icon} size={26} color={on ? pal["accent-ink"] : c} strokeWidth={2.1} />}
+        {glyph ? <Text display weight="800" size={17} style={{ color: on ? pal["accent-ink"] : c }}>{glyph}</Text> : art ? <PlaceTile art={art} ink={c} on={on} /> : <Icon name={icon} size={26} color={on ? pal["accent-ink"] : c} strokeWidth={2.1} />}
       </Animated.View>
       <View className="min-w-0 flex-1 gap-0.5">
         <Text weight="700" size={15} className="text-ink">{title}</Text>
@@ -243,7 +243,7 @@ export default function FilterSheet() {
     price: (
       <OpenStep title={t.sxPrice}>
         <OptionRow ink={pal["cat-tech"]} icon="ticket" title={t.priceAny} on={!pf.free && pf.priceMax == null} onPress={() => pfSetPrice(false, null)} />
-        <OptionRow ink={pal["cat-wellbeing"]} icon="heart" title={t.priceFree} on={pf.free} onPress={() => pfSetPrice(true, null)} />
+        <OptionRow ink={pal["cat-wellbeing"]} icon="heart" glyph="0₪" title={t.priceFree} on={pf.free} onPress={() => pfSetPrice(true, null)} />
         <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxMaxPrice}</Text>
         <View className="flex-row flex-wrap gap-2">
           {PRICE_STEPS.map(p => <Chip key={p} icon="coin" on={!pf.free && pf.priceMax === p} label={t.priceUpTo(p)} onClick={() => pfSetPrice(false, p)} />)}
