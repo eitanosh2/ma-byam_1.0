@@ -57,9 +57,9 @@ function ChipButton({ opt, on, pic, onToggle }: { opt: string; on: boolean; pic:
   const { play, bump } = useEmojiPlay();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
-      className={cn("flex-row items-center gap-1.5 rounded-full border py-2 pe-3.5 active:opacity-90", pic ? "min-h-[46px]" : "min-h-10", on ? "border-primary bg-primary" : "border-border bg-card")}
-      style={{ paddingStart: pic ? 6 : 14 }}>
-      {pic ? <Emoji name={pic} size={34} play={play} /> : null}
+      className={cn("flex-row items-center gap-2 rounded-full border pe-4 active:opacity-90", on ? "border-primary bg-primary" : "border-border bg-card")}
+      style={{ paddingStart: pic ? 5 : 16, height: pic ? 48 : 42 }}>
+      {pic ? <Emoji name={pic} size={38} play={play} /> : null}
       {on && !pic ? <Ic name="check" tone="onAccent" size={15} strokeWidth={2.4} /> : null}
       <Text size={14} weight="600" className={on ? "text-primary-foreground" : ""}>{opt}</Text>
     </Pressable>

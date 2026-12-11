@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, LinearTransition, useSharedValue, useAnimatedStyle, withSequence, withTiming, withSpring } from "react-native-reanimated";
 import { textScale } from "@/lib/scale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useT, notify, go, logUserEvent, matchesQuery, pfActivities, pfPlaceList, pfToggle, pfToggleDay, pfSetPrice, pfSetRadius, pfClear, pfOrigin, MAP_RADII,
@@ -10,6 +10,9 @@ import { CATEGORY_COLOR, placeOf } from "@/lib/format";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { Chip } from "@/components/home/Chip";
+import { KIND_EMOJI } from "@/components/ui/emoji";
+import { tint, listInk } from "@/lib/colors";
+import { useEffect } from "react";
 import { KIND_KEYS } from "@/components/home/PfBar";
 import { useCol } from "@/lib/home";
 import { SHADOW } from "@/lib/ui";
@@ -88,13 +91,18 @@ function OpenStep({ title, children }: { title: string; children: React.ReactNod
 }
 
 /** A list row with a square icon tile, like Airbnb's suggested destinations. */
-function OptionRow({ icon, title, sub, on, onPress }: { icon: string; title: string; sub?: string; on?: boolean; onPress: () => void }) {
+function OptionRow({ icon, title, sub, on, onPress, ink }: { icon: string; title: string; sub?: string; on?: boolean; onPress: () => void; ink?: string }) {
   const pal = useCol();
+  const c = ink || pal.accent;
+  const pop = useSharedValue(1);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  // A small bounce when chosen
+  useEffect(() => { if (on) pop.value = withSequence(withTiming(1.14, { duration: 130 }), withSpring(1, { damping: 7 })); }, [on]);
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
-      <View className="size-14 items-center justify-center rounded-xl" style={{ backgroundColor: on ? pal.accent : pal.secondary || pal.field }}>
-        <Icon name={icon} size={24} color={on ? pal["accent-ink"] : pal.ink} strokeWidth={2} />
-      </View>
+      <Animated.View className="items-center justify-center rounded-2xl" style={[{ width: 56, height: 56, backgroundColor: on ? c : tint(c, 0.28) }, popStyle]}>
+        <Icon name={icon} size={26} color={on ? pal["accent-ink"] : c} strokeWidth={2.1} />
+      </Animated.View>
       <View className="min-w-0 flex-1 gap-0.5">
         <Text weight="700" size={15} className="text-ink">{title}</Text>
         {sub ? <Text size={12.5} className="text-ink-soft">{sub}</Text> : null}
@@ -183,27 +191,27 @@ export default function FilterSheet() {
           <Chip key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
-          <Chip key={k} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
+          <Chip key={k} emoji={KIND_EMOJI[k]} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
       </OpenStep>
     ),
     where: (
       <OpenStep title={t.sxWhere}>
-        <OptionRow icon="pin" title={t.sxNearMe} sub={S.locStatus === "denied" ? t.locDenied : t.sxNearMeSub} on={pf.radius != null} onPress={pickNear} />
+        <OptionRow ink={pal["cat-sport"]} icon="locate" title={t.sxNearMe} sub={S.locStatus === "denied" ? t.locDenied : t.sxNearMeSub} on={pf.radius != null} onPress={pickNear} />
         {pf.radius != null && pfOrigin() && (
           <View className="flex-row flex-wrap gap-2">{MAP_RADII.map(r => <Chip key={r} small on={pf.radius === r} label={t.mapKm(r)} onClick={() => pfSetRadius(r)} />)}</View>
         )}
         <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxPlacesLabel}</Text>
-        {pfPlaceList().map(p => (
-          <OptionRow key={p} icon="map" title={p} sub={t.sxPlaceCount(placeCounts.get(p) || 0)} on={pf.places.includes(p)} onPress={() => pickPlace(p)} />
+        {pfPlaceList().map((p, i) => (
+          <OptionRow key={p} ink={listInk(pal, i)} icon="pin" title={p} sub={t.sxPlaceCount(placeCounts.get(p) || 0)} on={pf.places.includes(p)} onPress={() => pickPlace(p)} />
         ))}
       </OpenStep>
     ),
     when: (
       <OpenStep title={t.sxWhen}>
         <View className="flex-row flex-wrap gap-2">
-          <Chip on={!pf.days.length} label={t.sxAnyDay} onClick={() => setDays([])} />
-          <Chip on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} onClick={() => setDays([0, 1, 2, 3, 4])} />
-          <Chip on={same(pf.days, [5, 6])} label={t.sxWeekend} onClick={() => setDays([5, 6])} />
+          <Chip icon="calendar" on={!pf.days.length} label={t.sxAnyDay} onClick={() => setDays([])} />
+          <Chip icon="clock" on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} onClick={() => setDays([0, 1, 2, 3, 4])} />
+          <Chip icon="sun" on={same(pf.days, [5, 6])} label={t.sxWeekend} onClick={() => setDays([5, 6])} />
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.sxPickDays}</Text>
         <DayCircles />
@@ -211,11 +219,11 @@ export default function FilterSheet() {
     ),
     price: (
       <OpenStep title={t.sxPrice}>
-        <OptionRow icon="ticket" title={t.priceAny} on={!pf.free && pf.priceMax == null} onPress={() => pfSetPrice(false, null)} />
-        <OptionRow icon="heart" title={t.priceFree} on={pf.free} onPress={() => pfSetPrice(true, null)} />
+        <OptionRow ink={pal["cat-tech"]} icon="ticket" title={t.priceAny} on={!pf.free && pf.priceMax == null} onPress={() => pfSetPrice(false, null)} />
+        <OptionRow ink={pal["cat-wellbeing"]} icon="heart" title={t.priceFree} on={pf.free} onPress={() => pfSetPrice(true, null)} />
         <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxMaxPrice}</Text>
         <View className="flex-row flex-wrap gap-2">
-          {PRICE_STEPS.map(p => <Chip key={p} on={!pf.free && pf.priceMax === p} label={t.priceUpTo(p)} onClick={() => pfSetPrice(false, p)} />)}
+          {PRICE_STEPS.map(p => <Chip key={p} icon="coin" on={!pf.free && pf.priceMax === p} label={t.priceUpTo(p)} onClick={() => pfSetPrice(false, p)} />)}
         </View>
         <Text size={12.5} className="text-ink-soft">{t.priceNote}</Text>
       </OpenStep>

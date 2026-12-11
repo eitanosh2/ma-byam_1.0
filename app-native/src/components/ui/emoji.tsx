@@ -46,6 +46,11 @@ export const CATEGORY_EMOJI: Record<string, EmojiName> = {
 export const GROUP_EMOJI: Record<string, EmojiName> = {
   clubs: "sport-tennis", jobs: "jobs-briefcase", volunteer: "volunteering-handshake", shows: "theatre-masks", events: "youth-megaphone", workshops: "learning-books", camps: "nature-camping",
 };
+/** Activity types (the filter's "type" chips). The library has thirteen pictures, so a few types share one. */
+export const KIND_EMOJI: Record<string, EmojiName> = {
+  club: "sport-tennis", course: "learning-books", workshop: "art-palette", lecture: "youth-megaphone", event: "music-guitar", show: "theatre-masks",
+  camp: "nature-camping", tour: "nature-camping", competition: "sport-basketball", other: "gaming-controller", job: "jobs-briefcase", volunteer: "volunteering-handshake",
+};
 /** The questionnaire's topics, by position (every language lists them in the same order; cooking has no picture). */
 export const TOPIC_EMOJI: (EmojiName | null)[] = ["sport-basketball", "art-palette", "science-microscope", "music-guitar", null, "science-microscope", "theatre-masks", "jobs-briefcase", "volunteering-handshake"];
 
@@ -79,5 +84,5 @@ export function Emoji({ name, size = 32, play = 0 }: { name: EmojiName; size?: n
   }, [play]);
   // A new key restarts the GIF from its first frame each time.
   return <Image key={on ? "g" + play : "p"} source={on ? GIF[name] : PNG[name]} resizeMode="contain" accessibilityIgnoresInvertColors accessible={false}
-    style={{ width: size, height: size, marginVertical: -size * 0.08 }} />;
+    style={{ width: size, height: size }} />;
 }

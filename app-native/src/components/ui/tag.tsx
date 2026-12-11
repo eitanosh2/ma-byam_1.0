@@ -10,8 +10,8 @@ export function ColorTag({ label, i, size = 13 }: { label: string; i: number; si
   const ink = listInk(pal, i);
   const pic = emojiForLabel(label);
   return (
-    <View className="flex-row items-center gap-1.5 rounded-full border py-1 pe-3.5" style={{ backgroundColor: tint(ink, 0.12), borderColor: tint(ink, 0.45), paddingStart: pic ? 6 : 14, minHeight: pic ? 40 : undefined, paddingVertical: pic ? 4 : 6 }}>
-      {pic ? <Emoji name={pic} size={30} /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ink }} />}
+    <View className="flex-row items-center gap-2 rounded-full border pe-3.5" style={{ backgroundColor: tint(ink, 0.12), borderColor: tint(ink, 0.45), paddingStart: pic ? 5 : 14, height: pic ? 44 : 34 }}>
+      {pic ? <Emoji name={pic} size={34} /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ink }} />}
       <Text size={size} weight="700">{label}</Text>
     </View>
   );

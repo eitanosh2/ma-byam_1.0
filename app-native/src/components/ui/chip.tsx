@@ -16,10 +16,10 @@ export function Chip({ label, on, onPress, className, cat, color }: { label: str
   const fg = on ? pal["accent-ink"] : ink ? pal.ink : pal.accent;
   return (
     <Pressable onPress={() => { bump(); onPress?.(); }} onHoverIn={bump} accessibilityRole="button" accessibilityState={{ selected: !!on }}
-      className={cn(pic ? "min-h-[46px] flex-row items-center gap-1.5 rounded-full border py-1 pe-4 active:opacity-80" : "min-h-9 flex-row items-center gap-1.5 rounded-full border px-4 py-1.5 active:opacity-80", className)}
-      style={{ backgroundColor: bg, borderColor: border, ...(pic ? { paddingStart: 6 } : {}) }}>
-      {pic ? <Emoji name={pic} size={34} play={play} /> : null}
-      <Text weight="700" size={13} style={{ color: fg }}>{label}</Text>
+      className={cn("flex-row items-center gap-2 rounded-full border pe-4 active:opacity-80", className)}
+      style={{ backgroundColor: bg, borderColor: border, paddingStart: pic ? 5 : 16, height: pic ? 48 : 38 }}>
+      {pic ? <Emoji name={pic} size={38} play={play} /> : null}
+      <Text weight="700" size={14} style={{ color: fg }}>{label}</Text>
     </Pressable>
   );
 }
