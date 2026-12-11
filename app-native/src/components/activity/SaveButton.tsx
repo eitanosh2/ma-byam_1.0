@@ -8,7 +8,7 @@ import { Pop, Burst } from "@/components/ui/motion";
 
 /**
  * Heart toggle. Guests and rows without an id render nothing.
- * variant: row (list rows), post / plate (over a picture: a white outline over a dark see-through fill, solid blue when saved).
+ * variant: row (list rows), post / plate (over a picture: a white outline over a dark see-through fill, solid red when saved).
  * It pops when it changes and throws a ring of dots when saved. It is a nested Pressable: RN gives the inner one the touch, so the card does not open.
  */
 export function SaveButton({ a, className, variant = "row" }: { a: any; className?: string; variant?: "row" | "post" | "plate" }) {
