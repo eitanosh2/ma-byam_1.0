@@ -332,7 +332,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
 
       <View className="gap-3">
         <SecHead count={ps.interestTopics.length}>{t.interestsHeading}</SecHead>
-        <Chips options={t.topicOptions} selected={ps.interestTopics} onToggle={v => toggle("interestTopics", v)} />
+        <Chips topics options={t.topicOptions} selected={ps.interestTopics} onToggle={v => toggle("interestTopics", v)} />
         <CustomChips presetOptions={t.topicOptions} selected={ps.interestTopics} onRemove={v => toggle("interestTopics", v)} />
         <AddTopic topics={ps.interestTopics} label={t.addTopicLabel} onAdd={v => set({ interestTopics: [...ps.interestTopics, v] })} />
       </View>

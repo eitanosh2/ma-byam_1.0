@@ -1,3 +1,4 @@
+import { GROUP_EMOJI } from "@/components/ui/emoji";
 import { Pressable, View } from "react-native";
 import { useT, go, notify, recommendedActivities, weekActivities, newestActivities, pfActivities,
   TYPE_GROUPS, typeGroupOf, POSTS_MAX, isRtl, S } from "@/lib/app";
@@ -51,7 +52,7 @@ function BrowseChips() {
   return (
     <ChipRow label={t.browseTitle}>
       <Chip on label={t.groupAll} onClick={() => go("archive", { mode: "group:all" })} />
-      {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} label={t.groupTitle[g.key]} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
+      {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} emoji={GROUP_EMOJI[g.key]} label={t.groupTitle[g.key]} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
     </ChipRow>
   );
 }

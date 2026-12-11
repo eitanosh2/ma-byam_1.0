@@ -109,7 +109,7 @@ export default function QuizScreen() {
         <Text display weight="800" size={26}>{t.topicsTitle}</Text>
         <Text className="text-ink-soft">{t.topicsSubtitle}</Text>
         <View className="gap-3.5">
-          <Chips options={t.topicOptions} selected={q.interestTopics} onToggle={toggle} />
+          <Chips topics options={t.topicOptions} selected={q.interestTopics} onToggle={toggle} />
           <CustomChips presetOptions={t.topicOptions} selected={q.interestTopics} onRemove={toggle} />
           <AddTopic topics={q.interestTopics} onAdd={v => set({ interestTopics: [...q.interestTopics, v] })} />
         </View>

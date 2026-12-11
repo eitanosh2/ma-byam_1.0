@@ -40,8 +40,8 @@ export default function Index() {
   const insets = useSafeAreaInsets();
   const Screen = SCREENS[S.screen];
   const gated = S.isGuest && ["favorites", "social", "profile", "crew", "chat"].includes(S.screen);
-  // Welcome and login are a rounded card over a dimmed home screen; its backdrop swallows touches, only the X or the guest link leaves.
-  const sheet = S.screen === "welcome" || (S.screen === "auth" && S.params?.mode === "login");
+  // Welcome, sign-up and login are a rounded card over a dimmed home screen; its backdrop swallows touches, only the X or the guest link leaves.
+  const sheet = S.screen === "welcome" || S.screen === "auth";
   const showNav = sheet || !NO_NAV.has(S.screen);
   if (sheet) {
     return (
