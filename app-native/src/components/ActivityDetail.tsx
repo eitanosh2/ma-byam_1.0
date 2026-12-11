@@ -111,7 +111,7 @@ export default function ActivityDetail() {
   const statusText: Record<string, string> = { full: "text-destructive", cancelled: "text-destructive", postponed: "text-gold" };
 
   return (
-    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 100, elevation: 100 }, sheetStyle]} className="bg-background">
+    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 100, elevation: 100, backgroundColor: pal.bg }, sheetStyle]} className="bg-background">
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 130 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <View style={{ height: plateH, overflow: "hidden" }}>
           <ActivityImage a={a} />
