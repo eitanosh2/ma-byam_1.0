@@ -1,0 +1,48 @@
+# Emoji credits and license
+
+The PNG images in this folder are the **3D** style of **Fluent Emoji** by Microsoft,
+unmodified except for the file names (renamed to the app's category names), taken from
+https://github.com/microsoft/fluentui-emoji (folder `assets/<emoji name>/3D`).
+Browsable at https://fluentemoji.com.
+
+| File | Fluent Emoji |
+|---|---|
+| art-palette.png | Artist palette |
+| gaming-controller.png | Video game |
+| jobs-briefcase.png | Briefcase |
+| learning-books.png | Books |
+| music-guitar.png | Guitar |
+| nature-camping.png | Camping |
+| science-microscope.png | Microscope |
+| sport-basketball.png | Basketball |
+| sport-tennis.png | Tennis |
+| theatre-masks.png | Performing arts |
+| volunteering-handshake.png | Handshake |
+| welfare-heart-hands.png | Heart hands (default skin tone) |
+| youth-megaphone.png | Megaphone |
+
+The license of that project follows (MIT):
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+```
