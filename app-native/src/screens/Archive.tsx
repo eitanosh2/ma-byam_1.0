@@ -108,9 +108,9 @@ export default function Archive() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
-        <Chip small on={pf.free} label={t.priceFree} onClick={() => pfSetPrice(!pf.free, null)} />
-        <Chip small on={weekend} label={t.sxWeekend} onClick={toggleWeekend} />
-        <Chip small on={pf.radius != null} label={t.sxNearMe} onClick={toggleNear} />
+        <Chip small icon="coin" on={pf.free} label={t.priceFree} onClick={() => pfSetPrice(!pf.free, null)} />
+        <Chip small icon="sun" on={weekend} label={t.sxWeekend} onClick={toggleWeekend} />
+        <Chip small icon="locate" on={pf.radius != null} label={t.sxNearMe} onClick={toggleNear} />
         {cats.map(c => <Chip small key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c] || c} onClick={() => pfToggle("cats", c)} />)}
       </ScrollView>
       <PfTags />

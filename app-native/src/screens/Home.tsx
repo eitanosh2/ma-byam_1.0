@@ -51,7 +51,7 @@ function BrowseChips() {
   const t = useT();
   return (
     <ChipRow label={t.browseTitle}>
-      <Chip on label={t.groupAll} onClick={() => go("archive", { mode: "group:all" })} />
+      <Chip on icon="sparkle" label={t.groupAll} onClick={() => go("archive", { mode: "group:all" })} />
       {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} emoji={GROUP_EMOJI[g.key]} label={t.groupTitle[g.key]} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
     </ChipRow>
   );

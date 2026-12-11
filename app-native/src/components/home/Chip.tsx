@@ -1,4 +1,4 @@
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/shared/Svg";
 import { CATEGORY_EMOJI, Emoji, useEmojiPlay, type EmojiName } from "@/components/ui/emoji";
 import { Text } from "@/components/ui/text";
@@ -21,8 +21,10 @@ export function Chip({ on, label, onClick, small, cat, color, emoji, icon }: { o
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
       className={(small ? "pe-3.5" : "pe-4") + " flex-row items-center gap-2 rounded-full border active:opacity-80"}
-      style={{ backgroundColor: bg, borderColor: border, paddingStart: pic ? 5 : icon ? 10 : small ? 14 : 16, height: pic ? (small ? 40 : 48) : small ? 34 : 40 }}>
-      {pic ? <Emoji name={pic} size={small ? 32 : 38} play={play} /> : icon ? <Icon name={icon} size={small ? 16 : 19} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} /> : null}
+      style={{ backgroundColor: bg, borderColor: border, paddingStart: pic || icon ? 5 : small ? 14 : 16, height: small ? 40 : 46 }}>
+      {pic ? <Emoji name={pic} size={small ? 30 : 34} play={play} />
+        : icon ? <View style={{ width: small ? 30 : 34, height: small ? 30 : 34, borderRadius: 99, alignItems: "center", justifyContent: "center", backgroundColor: on ? tint(pal["accent-ink"], 0.22) : tint(ink || pal.accent, 0.18) }}>
+            <Icon name={icon} size={small ? 16 : 18} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} /></View> : null}
       <Text size={small ? 13 : 14.5} weight="700" style={{ color: fg }}>{label}</Text>
     </Pressable>
   );
