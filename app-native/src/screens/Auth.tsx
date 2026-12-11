@@ -71,7 +71,7 @@ export default function AuthScreen() {
           <Icon name="x" size={18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
-      <LoginArt width={260} />}
+      <LoginArt width={260} />
       <Text display weight="800" size={29} className="mb-3 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
       <View className="w-full gap-4">
         <View className="gap-[7px]">
