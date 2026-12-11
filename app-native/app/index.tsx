@@ -9,6 +9,7 @@ import Social from "@/screens/Social"; import Profile from "@/screens/Profile"; 
 import OtherProfile from "@/screens/OtherProfile"; import FollowList from "@/screens/FollowList"; import MapScreen from "@/screens/MapScreen";
 import Crew from "@/screens/Crew"; import Chat from "@/screens/Chat"; import Notifications from "@/screens/Notifications";
 import { startNotifEngine } from "@/lib/notifs";
+import { registerPush, listenPushTaps } from "@/lib/push";
 import BottomNav from "@/components/BottomNav";
 import { MapFab } from "@/components/home/PfBar";
 import NoticeBanner from "@/components/NoticeBanner";
@@ -27,7 +28,9 @@ const NO_NAV = new Set(["welcome", "auth", "quiz"]);
 
 export default function Index() {
   useApp();
-  useEffect(() => { startNotifEngine(); }, []);
+  useEffect(() => { startNotifEngine(); return listenPushTaps(); }, []);
+  // phones: once signed in, ask to send notifications (the system prompt) and save this phone for push
+  useEffect(() => { if (S.currentUserId && !S.isGuest) registerPush(); }, [S.currentUserId, S.isGuest]);
   // an invite link (…?crew=CODE, on the web or as mahbaim://?crew=CODE) opens the join card on the Social tab
   useEffect(() => {
     const take = (url?: string | null) => {

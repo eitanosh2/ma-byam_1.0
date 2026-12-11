@@ -5,6 +5,7 @@ import { usePal } from "@/components/social/useInk";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { ScreenTitle } from "@/components/ui/headings";
+import { registerPush } from "@/lib/push";
 import { LANG_DIR } from "@/lib/strings";
 
 const ICON: Record<NotifKind, string> = {
@@ -35,7 +36,7 @@ export default function NotificationsScreen() {
         {list.length > 0 ? <Pressable accessibilityRole="button" onPress={clearNotifs} className="rounded-xl bg-chip px-3.5 py-2 active:opacity-70"><Text weight="700" size={13} className="text-ink-soft">ניקוי</Text></Pressable> : null}
       </View>
       {ext === "default" ? (
-        <Pressable accessibilityRole="button" onPress={() => { enableExternal(); }} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3.5 active:opacity-80">
+        <Pressable accessibilityRole="button" onPress={() => { enableExternal(); registerPush(); }} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3.5 active:opacity-80">
           <Icon name="bell" size={20} color={pal.accent} />
           <View className="min-w-0 flex-1"><Text weight="700" size={14} className="text-ink">להפעיל התראות גם מחוץ לאפליקציה?</Text><Text size={12} className="text-ink-soft">נשלח התראה כשמשהו חדש קורה והאפליקציה ברקע.</Text></View>
         </Pressable>
