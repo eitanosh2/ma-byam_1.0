@@ -76,6 +76,7 @@ export default function ActivityDetail() {
   const { height } = useWindowDimensions();
   const pal = useColors();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [descLong, setDescLong] = useState(false);
 
   // Android back / Escape on web closes the activity.
   useEffect(() => {
@@ -91,7 +92,7 @@ export default function ActivityDetail() {
   // The row vanished (cache replaced by a smaller live list): leave rather than show an empty screen.
   useEffect(() => { if (id && !activityById(id)) closeDetail(); }, [id, a]);
   // A new activity opens at the top of its sheet.
-  useEffect(() => { if (id) { scroll.current?.scrollTo({ y: 0, animated: false }); setMoreOpen(false); } }, [id]);
+  useEffect(() => { if (id) { scroll.current?.scrollTo({ y: 0, animated: false }); setMoreOpen(false); setDescLong(false); } }, [id]);
 
   if (!a) return null;
   const t = getT();
@@ -99,12 +100,18 @@ export default function ActivityDetail() {
   const cta = ctaForKind(a, t);
   const canSave = !!a.id;
   const isFav = !!a.id && S.favoriteIds.has(a.id);
-  const rows = factRowsFor(a, S.lang);
+  const price = priceCompact(a, t);
+  // Every fact appears once: the price lives in the docked bar, the area and the host above.
+  const rows = factRowsFor(a, S.lang)
+    .filter(r => !(r[0] === "coin" && price))
+    .map(r => r[0] === "pin"
+      ? [r[0], r[1], String(r[2] || "").split(" · ").filter(x => x && x !== a.neighborhood && x !== a.organization_name).join(" · ")] as typeof r
+      : r);
   const plateH = Math.min(420, Math.max(260, height * 0.46));
   const statusText: Record<string, string> = { full: "text-destructive", cancelled: "text-destructive", postponed: "text-gold" };
 
   return (
-    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 20 }, sheetStyle]} className="bg-background">
+    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 100, elevation: 100 }, sheetStyle]} className="bg-background">
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 130 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <View style={{ height: plateH, overflow: "hidden" }}>
           <ActivityImage a={a} />
@@ -118,17 +125,8 @@ export default function ActivityDetail() {
               {[...new Set([kindLabel(a, t), t.categories[a.category] || a.category, a.neighborhood])].filter(Boolean).join(" · ")}
             </Text>
           </View>
-          <View className="mt-6 flex-row items-stretch rounded-xl border border-border py-3.5">
-            {[
-              { big: status.label, tone: statusText[status.status] },
-              ...(priceCompact(a, t) ? [{ big: priceCompact(a, t) }] : []),
-              { big: (rows.find(r => r[0] === "age") || [])[1] || kindLabel(a, t) },
-            ].map((c, i) => (
-              <View key={i} className={cn("flex-1 items-center justify-center px-2", i > 0 && "border-s border-border")}>
-                <Text display weight="700" size={14.5} numberOfLines={2} className={cn("text-center text-ink", c.tone)}>{c.big}</Text>
-              </View>
-            ))}
-          </View>
+          {status.status !== "open" ? (
+            <Text display weight="700" size={14.5} className={cn("mt-4 text-center text-ink", statusText[status.status])}>{status.label}</Text>) : null}
 
           {a.organization_name ? (
             <View className="mt-6 flex-row items-center gap-3.5 border-b border-border pb-6">
@@ -155,9 +153,15 @@ export default function ActivityDetail() {
 
           {(a.description && a.description !== a.title) || a.short_description ? (
             <View className="gap-4 border-b border-border py-6">
-              {a.description && a.description !== a.title ? <Text size={15} numberOfLines={moreOpen ? undefined : 5} style={[{ lineHeight: 24 }, dirStyle()]}>{a.description}</Text> : null}
+              {a.description && a.description !== a.title ? <View>
+                <Text size={15} numberOfLines={moreOpen ? undefined : 5} style={[{ lineHeight: 24 }, dirStyle()]}>{a.description}</Text>
+                {/* the same text, untruncated and invisible, measured to know whether "show more" is needed */}
+                <Text size={15} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                  style={[{ lineHeight: 24, position: "absolute", opacity: 0, top: 0, start: 0, end: 0 }, dirStyle()]}
+                  onTextLayout={(e: any) => { const long = e.nativeEvent.lines.length > 5; if (long !== descLong) setDescLong(long); }}>{a.description}</Text>
+              </View> : null}
               {a.short_description ? <Text className="text-ink-soft" style={dirStyle()}>{a.short_description}</Text> : null}
-              {a.description && a.description.length > 220 ? (
+              {a.description && (descLong || moreOpen || a.description.length > 220) ? (
                 <Pressable accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-accent py-3 active:opacity-80">
                   <Text weight="700" size={14} className="text-primary">{moreOpen ? t.showLess : t.showMore}</Text>
                 </Pressable>) : null}
