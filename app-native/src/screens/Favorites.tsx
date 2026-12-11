@@ -11,6 +11,7 @@ import { SearchBar } from "@/components/home/SearchBar";
 import { Chip, ChipRow } from "@/components/home/Chip";
 import { FavRow } from "@/components/activity/FavRow";
 import { useCol } from "@/lib/home";
+import { SHADOW } from "@/lib/ui";
 
 // Filter state outlives the screen, as in the legacy favState.
 const favState = { q: "", category: null as string | null, topic: null as string | null, sort: "soonest" };
@@ -81,7 +82,7 @@ export default function Favorites() {
           <View className="w-full gap-3.5">
             <SearchBar value={favState.q} onChange={v => { favState.q = v; if (v.trim()) logUserEvent("search"); rerender(); }} placeholder={t.searchPlaceholder} label={t.searchPlaceholder} />
             <ChipRow label={t.filterInterest}>
-              <Chip on={favState.category === null} label={`${t.chipAll} (${all.length})`} onClick={() => { favState.category = null; favState.topic = null; rerender(); }} />
+              <Chip icon="heart" on={favState.category === null} label={`${t.chipAll} (${all.length})`} onClick={() => { favState.category = null; favState.topic = null; rerender(); }} />
               {categoryOrder().filter(c => categoriesPresent.has(c)).map(c => (
                 <Chip key={c} on={favState.category === c} label={`${t.categories[c] || c} (${inCat(c).length})`} cat={c}
                   onClick={() => { favState.category = favState.category === c ? null : c; favState.topic = null; if (favState.category) logUserEvent("filter"); rerender(); }} />
@@ -97,22 +98,22 @@ export default function Favorites() {
               </ChipRow>
             )}
             {/* The sort: one quiet button at the end of a row that shows the count; it opens a short list of the four orders. */}
-            <View className="w-full gap-2">
+            <View className="w-full" style={{ zIndex: 20 }}>
               <View className="flex-row items-center justify-between">
                 <Text size={13} weight="600" className="text-ink-soft">{t.sxPlaceCount(visible.length)}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={t.favSortLabel} accessibilityState={{ expanded: sortOpen }} onPress={() => setSortOpen(o => !o)}
-                  className="flex-row items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 active:opacity-80" style={{ height: 34 }}>
+                  className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3.5 active:opacity-80" style={{ height: 36 }}>
                   <Icon name="sort" size={15} color={pal.ink} strokeWidth={2.2} />
                   <Text size={13} weight="700" className="text-ink">{(sorts.find(([v]) => v === favState.sort) || sorts[0])[1]}</Text>
                   <View style={{ transform: [{ rotate: sortOpen ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={14} color={pal["ink-soft"]} strokeWidth={2.4} /></View>
                 </Pressable>
               </View>
               {sortOpen && (
-                <View className="self-end overflow-hidden rounded-xl border border-border bg-card" style={{ minWidth: 220 }}>
+                <View className="rounded-2xl border border-border bg-card p-1.5" style={[SHADOW.card, { marginTop: 8, alignSelf: "flex-end", width: 240 }]}>
                   {sorts.map(([v, label], i) => (
                     <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: favState.sort === v }}
                       onPress={() => { favState.sort = v; setSortOpen(false); rerender(); }}
-                      className={"flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70" + (i ? " border-t border-border" : "")}>
+                      className="flex-row items-center justify-between gap-3 rounded-xl px-3 py-2.5 active:opacity-70" style={favState.sort === v ? { backgroundColor: pal["accent-wash"] } : undefined}>
                       <Text size={14} weight={favState.sort === v ? "700" : "400"} className={favState.sort === v ? "text-primary" : "text-ink"}>{label}</Text>
                       {favState.sort === v ? <Icon name="check" size={16} color={pal.accent} strokeWidth={2.6} /> : null}
                     </Pressable>
