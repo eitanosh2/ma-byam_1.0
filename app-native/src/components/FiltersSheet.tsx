@@ -142,7 +142,7 @@ export default function FiltersSheet() {
             <Section title={t.secDays}><DayCircles /></Section>
             <Section title={t.secInterest}>
               <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
-                <Chip key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
+                <Chip grid key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
             </Section>
           </ScrollView>
           <View className="flex-row items-center justify-between gap-4 border-t border-border bg-background px-5 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>

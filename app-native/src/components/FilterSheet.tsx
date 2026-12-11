@@ -211,10 +211,10 @@ export default function FilterSheet() {
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterInterest}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
-          <Chip key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
+          <Chip grid key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
-          <Chip key={k} emoji={KIND_EMOJI[k]} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
+          <Chip grid key={k} emoji={KIND_EMOJI[k]} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
       </OpenStep>
     ),
     where: (

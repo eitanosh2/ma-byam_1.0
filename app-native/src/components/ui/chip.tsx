@@ -1,4 +1,5 @@
 import { Pressable } from "react-native";
+import { EmojiTile } from "@/components/ui/emoji-tile";
 import { CATEGORY_EMOJI, Emoji, useEmojiPlay } from "@/components/ui/emoji";
 import { cn } from "@/lib/utils";
 import { catInk, useCol } from "@/lib/home";
@@ -14,6 +15,7 @@ export function Chip({ label, on, onPress, className, cat, color }: { label: str
   const bg = on ? (ink || pal.accent) : ink ? tint(ink, 0.12) : pal["accent-wash"];
   const border = on ? (ink || pal.accent) : ink || pal["accent-wash"];
   const fg = on ? pal["accent-ink"] : ink ? pal.ink : pal.accent;
+  if (pic) return <EmojiTile pic={pic} label={label} on={!!on} onPress={onPress} ink={ink || pal.accent} bg={bg} fg={fg} />;
   return (
     <Pressable onPress={() => { bump(); onPress?.(); }} onHoverIn={bump} accessibilityRole="button" accessibilityState={{ selected: !!on }}
       className={cn("flex-row items-center gap-2 rounded-full border pe-4 active:opacity-80", className)}

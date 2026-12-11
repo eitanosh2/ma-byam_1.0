@@ -5,6 +5,8 @@ import { LANG_DIR } from "@/lib/strings";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Ic } from "@/components/profile/Ic";
+import { EmojiTile } from "@/components/ui/emoji-tile";
+import { useCol } from "@/lib/home";
 import { Emoji, TOPIC_EMOJI, useEmojiPlay } from "@/components/ui/emoji";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +57,8 @@ export function SelectField({ label, options, value, onChange, className }:
 
 function ChipButton({ opt, on, pic, onToggle }: { opt: string; on: boolean; pic: any; onToggle: (v: string) => void }) {
   const { play, bump } = useEmojiPlay();
+  const pal = useCol();
+  if (pic) return <EmojiTile grid pic={pic} label={opt} on={on} onPress={() => onToggle(opt)} ink={on ? pal.accent : pal.line} bg={on ? pal.accent : pal.card} fg={on ? pal["accent-ink"] : pal.ink} />;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
       className={cn("flex-row items-center gap-2 rounded-full border pe-4 active:opacity-90", on ? "border-primary bg-primary" : "border-border bg-card")}
