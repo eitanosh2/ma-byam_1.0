@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl } from "@/lib/app";
-import { authArtSvg } from "@/art/art";
 import { LoginArt } from "@/components/auth/LoginArt";
-import { Svg, Icon, useScheme } from "@/components/shared/Svg";
+import { Icon, useScheme } from "@/components/shared/Svg";
 import { PALETTE } from "@/theme";
 import { PlateBtn, TextLink, Mark } from "@/components/auth/buttons";
 import { Input } from "@/components/ui/input";
@@ -72,11 +71,7 @@ export default function AuthScreen() {
           <Icon name="x" size={18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
       </View>
-      {signup ? (
-        <View className="mb-3 mt-1 self-center overflow-hidden rounded-[22px]" style={{ aspectRatio: 4 / 3, width: 260 }}>
-          <Svg xml={authArtSvg()} />
-        </View>
-      ) : <LoginArt width={260} />}
+      <LoginArt width={260} />}
       <Text display weight="800" size={29} className="mb-3 text-center">{signup ? t.signupTitle : t.loginTitle}</Text>
       <View className="w-full gap-4">
         <View className="gap-[7px]">

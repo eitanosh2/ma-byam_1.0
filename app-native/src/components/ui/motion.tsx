@@ -197,6 +197,7 @@ export function RiseIn({ children, delay = 0, style }: { children: ReactNode; de
 // the screen is readable at once (it starts at 0.35 opacity) and has settled in about 0.3s.
 
 /** Wraps a screen's content; mount it with a key per screen so each arrival plays once. */
+/** The wrapper must carry the page's 20px rhythm itself: the ScrollView's gap only reaches its direct child. */
 export function ScreenEnter({ children }: { children: ReactNode }) {
   const kind = S.navKind;
   const v = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -206,11 +207,11 @@ export function ScreenEnter({ children }: { children: ReactNode }) {
   }, []);
   const opacity = v.interpolate({ inputRange: [0, 0.6], outputRange: [0.35, 1], extrapolate: "clamp" });
   if (kind === "tab") {
-    return <Animated.View style={{ opacity, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>{children}</Animated.View>;
+    return <Animated.View style={{ gap: 20, opacity, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>{children}</Animated.View>;
   }
   // RTL: deeper comes from the left (negative x); LTR: from the right. Back is the mirror.
   const from = (kind === "push" ? -1 : 1) * (isRtl() ? 1 : -1) * 44;
-  return <Animated.View style={{ opacity, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }}>{children}</Animated.View>;
+  return <Animated.View style={{ gap: 20, opacity, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }}>{children}</Animated.View>;
 }
 
 /**
