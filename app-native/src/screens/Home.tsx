@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { useT, go, notify, recommendedActivities, weekActivities, newestActivities, pfActivities,
   TYPE_GROUPS, typeGroupOf, POSTS_MAX, isRtl, S } from "@/lib/app";
 import { activityTimestamp, bidiIsolate, displayNameOf } from "@/lib/format";
+import { NotifBell } from "@/components/NotifBell";
 import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { Cascade } from "@/components/ui/motion";
 import { Icon } from "@/components/shared/Svg";
@@ -70,7 +71,10 @@ export default function Home() {
   return (
     <View className="gap-7 pb-16">
       <View className="gap-3.5">
-        <ScreenTitle sub={t.homeHelloSub}>{t.homeHello(S.currentUserId && S.userProfile ? bidiIsolate(displayNameOf(S.userProfile)) : undefined)}</ScreenTitle>
+        <View className="flex-row items-start justify-between gap-3">
+          <View className="min-w-0 flex-1"><ScreenTitle sub={t.homeHelloSub}>{t.homeHello(S.currentUserId && S.userProfile ? bidiIsolate(displayNameOf(S.userProfile)) : undefined)}</ScreenTitle></View>
+          <NotifBell />
+        </View>
         <SearchPill />
         {!noData && <BrowseChips />}
         <PfTags />

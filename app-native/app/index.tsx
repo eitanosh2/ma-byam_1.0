@@ -7,7 +7,8 @@ import LoginRequired from "@/screens/LoginRequired"; import Welcome from "@/scre
 import Home from "@/screens/Home"; import Archive from "@/screens/Archive"; import Favorites from "@/screens/Favorites";
 import Social from "@/screens/Social"; import Profile from "@/screens/Profile"; import Settings from "@/screens/Settings";
 import OtherProfile from "@/screens/OtherProfile"; import FollowList from "@/screens/FollowList"; import MapScreen from "@/screens/MapScreen";
-import Crew from "@/screens/Crew"; import Chat from "@/screens/Chat";
+import Crew from "@/screens/Crew"; import Chat from "@/screens/Chat"; import Notifications from "@/screens/Notifications";
+import { startNotifEngine } from "@/lib/notifs";
 import BottomNav from "@/components/BottomNav";
 import { MapFab } from "@/components/home/PfBar";
 import NoticeBanner from "@/components/NoticeBanner";
@@ -21,11 +22,12 @@ import { ScreenEnter } from "@/components/ui/motion";
 // Navigation is the same screen + back-stack as the web port (lib/app.ts: go / back / goRoot).
 // Expo Router hosts it as the single route.
 const SCREENS = { welcome: Welcome, auth: Auth, quiz: Quiz, home: Home, archive: Archive, favorites: Favorites, social: Social,
-  profile: Profile, settings: Settings, otherProfile: OtherProfile, followList: FollowList, map: MapScreen, crew: Crew, chat: Chat };
+  profile: Profile, settings: Settings, otherProfile: OtherProfile, followList: FollowList, map: MapScreen, crew: Crew, chat: Chat, notifications: Notifications };
 const NO_NAV = new Set(["welcome", "auth", "quiz"]);
 
 export default function Index() {
   useApp();
+  useEffect(() => { startNotifEngine(); }, []);
   // an invite link (…?crew=CODE, on the web or as mahbaim://?crew=CODE) opens the join card on the Social tab
   useEffect(() => {
     const take = (url?: string | null) => {
@@ -39,7 +41,7 @@ export default function Index() {
   }, []);
   const insets = useSafeAreaInsets();
   const Screen = SCREENS[S.screen];
-  const gated = S.isGuest && ["favorites", "social", "profile", "crew", "chat"].includes(S.screen);
+  const gated = S.isGuest && ["favorites", "social", "profile", "crew", "chat", "notifications"].includes(S.screen);
   // Welcome, sign-up and login are a rounded card over a dimmed home screen; its backdrop swallows touches, only the X or the guest link leaves.
   const sheet = S.screen === "welcome" || S.screen === "auth";
   const showNav = sheet || !NO_NAV.has(S.screen);
