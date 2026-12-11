@@ -16,7 +16,7 @@ export default function WelcomeScreen() {
   return (
     <View className="flex-1 items-center">
       <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={enterAsGuest} hitSlop={10}
-        className="absolute top-1 size-[40px] items-center justify-center rounded-full" style={{ left: 0 }}>
+        className="absolute top-1 size-[40px] items-center justify-center rounded-full" style={{ left: 0, zIndex: 10, elevation: 10 }}>
         <Icon name="x" size={24} color={pal.ink} strokeWidth={2} />
       </Pressable>
       <View className="flex-1 items-center justify-center">
