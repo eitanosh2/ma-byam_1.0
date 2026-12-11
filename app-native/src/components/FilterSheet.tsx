@@ -123,7 +123,7 @@ function OptionRow({ icon, title, sub, on, onPress, ink, art }: { icon: string; 
   useEffect(() => { if (on) pop.value = withSequence(withTiming(1.14, { duration: 130 }), withSpring(1, { damping: 7 })); }, [on]);
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
-      <Animated.View className="items-center justify-center rounded-2xl" style={[{ width: 60, height: 60, borderRadius: 16, backgroundColor: on ? c : tint(c, 0.2), borderWidth: 1, borderColor: tint(c, 0.35) }, popStyle]}>
+      <Animated.View style={[{ width: 60, height: 60, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, backgroundColor: on ? c : tint(c, 0.2), borderWidth: 1, borderColor: tint(c, 0.35) }, popStyle]}>
         {art ? <PlaceTile art={art} ink={c} on={on} /> : <Icon name={icon} size={26} color={on ? pal["accent-ink"] : c} strokeWidth={2.1} />}
       </Animated.View>
       <View className="min-w-0 flex-1 gap-0.5">
@@ -231,10 +231,10 @@ export default function FilterSheet() {
     ),
     when: (
       <OpenStep title={t.sxWhen}>
-        <View className="flex-row flex-wrap gap-2">
-          <Chip icon="calendar" on={!pf.days.length} label={t.sxAnyDay} onClick={() => setDays([])} />
-          <Chip icon="clock" on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} onClick={() => setDays([0, 1, 2, 3, 4])} />
-          <Chip icon="sun" on={same(pf.days, [5, 6])} label={t.sxWeekend} onClick={() => setDays([5, 6])} />
+        <View className="flex-row gap-2">
+          <Chip fill icon="calendar" on={!pf.days.length} label={t.sxAnyDay} onClick={() => setDays([])} />
+          <Chip fill icon="clock" on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} onClick={() => setDays([0, 1, 2, 3, 4])} />
+          <Chip fill icon="sun" on={same(pf.days, [5, 6])} label={t.sxWeekend} onClick={() => setDays([5, 6])} />
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.sxPickDays}</Text>
         <DayCircles />

@@ -10,8 +10,9 @@ import { tint } from "@/lib/colors";
  * Any other chip is a light blue pill with blue text, solid blue when chosen. Text stays dark on the tint so it reads at 12px.
  * `color` is an explicit ink for older callers.
  */
-export function Chip({ on, label, onClick, small, cat, color, emoji, icon }: { on: boolean; label: string; color?: string; cat?: string; emoji?: EmojiName; icon?: string; onClick: () => void; small?: boolean }) {
+export function Chip({ on, label, onClick, small, cat, color, emoji, icon, fill }: { fill?: boolean; on: boolean; label: string; color?: string; cat?: string; emoji?: EmojiName; icon?: string; onClick: () => void; small?: boolean }) {
   const { play, bump } = useEmojiPlay();
+  const D = fill ? 20 : small ? 30 : 34;
   const pic = emoji || (cat ? CATEGORY_EMOJI[cat] : undefined);
   const pal = useCol();
   const ink = color || (cat ? catInk(pal, cat) : null);
@@ -20,12 +21,12 @@ export function Chip({ on, label, onClick, small, cat, color, emoji, icon }: { o
   const fg = on ? pal["accent-ink"] : ink ? pal.ink : pal.accent;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
-      className={(small ? "pe-3.5" : "pe-4") + " flex-row items-center gap-2 rounded-full border active:opacity-80"}
-      style={{ backgroundColor: bg, borderColor: border, paddingStart: pic || icon ? 5 : small ? 14 : 16, height: small ? 40 : 46 }}>
-      {pic ? <Emoji name={pic} size={small ? 30 : 34} play={play} />
-        : icon ? <View style={{ width: small ? 30 : 34, height: small ? 30 : 34, borderRadius: 99, alignItems: "center", justifyContent: "center", backgroundColor: on ? tint(pal["accent-ink"], 0.22) : tint(ink || pal.accent, 0.18) }}>
-            <Icon name={icon} size={small ? 16 : 18} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} /></View> : null}
-      <Text size={small ? 13 : 14.5} weight="700" style={{ color: fg }}>{label}</Text>
+      className={(fill ? "pe-1 gap-1 flex-1 justify-center" : small ? "pe-3.5" : "pe-4") + " flex-row items-center gap-2 rounded-full border active:opacity-80"}
+      style={{ backgroundColor: bg, borderColor: border, paddingStart: fill ? 4 : pic || icon ? 6 : small ? 14 : 16, height: small ? 40 : 46, overflow: "hidden" }}>
+      {pic ? <Emoji name={pic} size={D - 4} play={play} />
+        : icon ? <View style={{ width: D, height: D, borderRadius: 99, alignItems: "center", justifyContent: "center", backgroundColor: on ? tint(pal["accent-ink"], 0.22) : tint(ink || pal.accent, 0.18) }}>
+            <Icon name={icon} size={fill ? 11 : small ? 16 : 18} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} /></View> : null}
+      <Text size={fill ? 12 : small ? 13 : 14.5} weight="700" numberOfLines={1} style={{ color: fg }}>{label}</Text>
     </Pressable>
   );
 }
