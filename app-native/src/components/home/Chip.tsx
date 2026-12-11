@@ -25,7 +25,7 @@ export function Chip({ on, label, onClick, small, cat, color, emoji, icon, fill,
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
       className={(fill ? "pe-1 gap-1 flex-1 justify-center" : small ? "pe-3.5" : "pe-4") + " flex-row items-center gap-2 border active:opacity-80"}
-      style={{ backgroundColor: bg, borderColor: border, paddingStart: fill ? 4 : pic || icon ? 6 : small ? 14 : 16, height: 44, borderRadius: 16, overflow: "hidden" }}>
+      style={{ backgroundColor: bg, borderColor: border, paddingStart: fill ? 4 : pic || icon ? 6 : small ? 14 : 16, height: 46, borderRadius: 14, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={D - 4} play={play} />
         : icon ? <View style={{ width: D, height: D, borderRadius: 99, alignItems: "center", justifyContent: "center", backgroundColor: on ? tint(pal["accent-ink"], 0.22) : tint(ink || pal.accent, 0.18) }}>
             <Icon name={icon} size={fill ? 11 : small ? 16 : 18} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} /></View> : null}

@@ -19,7 +19,7 @@ export function Chip({ label, on, onPress, className, cat, color }: { label: str
   return (
     <Pressable onPress={() => { bump(); onPress?.(); }} onHoverIn={bump} accessibilityRole="button" accessibilityState={{ selected: !!on }}
       className={cn("flex-row items-center gap-2 border pe-4 active:opacity-80", className)}
-      style={{ backgroundColor: bg, borderColor: border, paddingStart: pic ? 7 : 16, height: 44, borderRadius: 16, overflow: "hidden" }}>
+      style={{ backgroundColor: bg, borderColor: border, paddingStart: pic ? 7 : 16, height: 46, borderRadius: 14, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={30} play={play} /> : null}
       <Text weight="700" size={14} style={{ color: fg }}>{label}</Text>
     </Pressable>
