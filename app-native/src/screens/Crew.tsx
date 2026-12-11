@@ -390,7 +390,7 @@ function StepActivity({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step)
       <SearchField value={q} onChangeText={setQ} placeholder="חיפוש פעילות…" />
       {list.length ? list.map(x => (
         <Pressable key={x.id} accessibilityRole="button" onPress={() => updateEvent(ev, { activityId: x.id })} className="active:opacity-80">
-          <ActMini a={x} end={S.favoriteIds.has(x.id) ? <Icon name="heart" size={18} color={pal.accent} /> : null} />
+          <ActMini a={x} end={S.favoriteIds.has(x.id) ? <Icon name="heart" size={18} color={pal.stamp} /> : null} />
         </Pressable>)) : <Hint>לא נמצאה פעילות.</Hint>}
     </View>
   );
