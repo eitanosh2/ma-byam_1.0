@@ -69,7 +69,7 @@ export default function Index() {
       <ScrollView key={S.screen === "crew" ? `crew-${S.params?.eventId || ""}-${S.params?.step || ""}-${S.params?.view || ""}` : S.screen} className="flex-1" contentContainerClassName="mx-auto w-full gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showNav}>
         <ScreenEnter>{gated ? <LoginRequired kind={S.screen} /> : <Screen />}</ScreenEnter>
       </ScrollView>
-      {S.screen === "home" && S.activitiesStatus === "ready" && <MapFab />}
+      {S.screen === "home" && S.activitiesStatus === "ready" && !S.detailId && <MapFab />}
       {showNav && <BottomNav />}
       <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><NoticeBanner />
     </View>
