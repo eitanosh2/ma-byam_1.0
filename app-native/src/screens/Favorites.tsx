@@ -63,6 +63,7 @@ export default function Favorites() {
   const topics = favState.category ? topicsForCategory(all, favState.category) : [];
   const pool = favState.category ? inCat(favState.category) : [];
   const clear = () => { favState.q = ""; favState.category = null; favState.topic = null; rerender(); };
+  const [sortOpen, setSortOpen] = useState(false);
   const sorts = [["soonest", t.favSortSoonest], ["recent", t.favSortRecent], ["category", t.favSortCategory], ["name", t.favSortName]] as const;
 
   return (
@@ -95,14 +96,29 @@ export default function Favorites() {
                 ))}
               </ChipRow>
             )}
-            {/* Native difference: the sort is a row of chips (the web uses a dropdown) */}
+            {/* The sort: one quiet button at the end of a row that shows the count; it opens a short list of the four orders. */}
             <View className="w-full gap-2">
-              <Text size={13} weight="600" className="text-ink-soft">{t.favSortLabel}</Text>
-              <ChipRow label={t.favSortLabel}>
-                {sorts.map(([v, label]) => (
-                  <Chip key={v} small on={favState.sort === v} label={label} onClick={() => { favState.sort = v; rerender(); }} />
-                ))}
-              </ChipRow>
+              <View className="flex-row items-center justify-between">
+                <Text size={13} weight="600" className="text-ink-soft">{t.sxPlaceCount(visible.length)}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t.favSortLabel} accessibilityState={{ expanded: sortOpen }} onPress={() => setSortOpen(o => !o)}
+                  className="flex-row items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 active:opacity-80" style={{ height: 34 }}>
+                  <Icon name="sort" size={15} color={pal.ink} strokeWidth={2.2} />
+                  <Text size={13} weight="700" className="text-ink">{(sorts.find(([v]) => v === favState.sort) || sorts[0])[1]}</Text>
+                  <View style={{ transform: [{ rotate: sortOpen ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={14} color={pal["ink-soft"]} strokeWidth={2.4} /></View>
+                </Pressable>
+              </View>
+              {sortOpen && (
+                <View className="self-end overflow-hidden rounded-xl border border-border bg-card" style={{ minWidth: 220 }}>
+                  {sorts.map(([v, label], i) => (
+                    <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: favState.sort === v }}
+                      onPress={() => { favState.sort = v; setSortOpen(false); rerender(); }}
+                      className={"flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70" + (i ? " border-t border-border" : "")}>
+                      <Text size={14} weight={favState.sort === v ? "700" : "400"} className={favState.sort === v ? "text-primary" : "text-ink"}>{label}</Text>
+                      {favState.sort === v ? <Icon name="check" size={16} color={pal.accent} strokeWidth={2.6} /> : null}
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
           </View>
           {!visible.length && !ghosts.length ? (
