@@ -1,8 +1,9 @@
 # Emoji credits and license
 
-The PNG images in this folder are the **3D** style of **Fluent Emoji** by Microsoft,
+The PNG images in this folder are the **3D** style of **Fluent Emoji** by Microsoft (plus two animated PNGs, listed below),
 unmodified except for the file names (renamed to the app's category names), taken from
 https://github.com/microsoft/fluentui-emoji (folder `assets/<emoji name>/3D`).
+The two `*-animated.png` files are animated PNGs from https://github.com/microsoft/fluentui-emoji-animated (folder `assets/<emoji name>/Default/animated`), also MIT, Copyright (c) Microsoft Corporation, same license text as below.
 Browsable at https://fluentemoji.com.
 
 | File | Fluent Emoji |
@@ -20,6 +21,8 @@ Browsable at https://fluentemoji.com.
 | volunteering-handshake.png | Handshake |
 | welfare-heart-hands.png | Heart hands (default skin tone) |
 | youth-megaphone.png | Megaphone |
+| volunteering-handshake-animated.png | Handshake (animated, default skin tone) |
+| welfare-heart-hands-animated.png | Heart hands (animated, default skin tone) |
 
 The license of that project follows (MIT):
 
