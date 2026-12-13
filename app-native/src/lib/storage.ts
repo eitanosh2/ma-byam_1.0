@@ -16,9 +16,12 @@ export async function hydrateStorage() {
   try {
     if (Platform.OS === "web" && typeof localStorage !== "undefined") {
       KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null) cache.set(k, v); });
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (k.startsWith("mb_notif_")) cache.set(k, localStorage.getItem(k)!); }
     } else {
       const pairs = await AsyncStorage.multiGet(KEYS.map(k => PREFIX + k));
       pairs.forEach(([k, v]) => { if (v != null) cache.set(k.slice(PREFIX.length), v); });
+      const extra = (await AsyncStorage.getAllKeys()).filter(k => k.startsWith(PREFIX + "mb_notif_"));
+      (await AsyncStorage.multiGet(extra)).forEach(([k, v]) => { if (v != null) cache.set(k.slice(PREFIX.length), v); });
     }
   } catch { /* storage unavailable: run with defaults */ }
   hydrated = true;

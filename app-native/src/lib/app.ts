@@ -24,7 +24,7 @@ import {
 
 export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
-  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat";
+  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications";
 
 export type Notice = { title: string; body?: string; achKey?: string; ms?: number };
 /** A big moment shown as a sheet with confetti: an achievement, the first save, a new crew. */

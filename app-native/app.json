@@ -46,7 +46,13 @@
           "locationWhenInUsePermission": "להצגת פעילויות קרובות אליך"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "color": "#1FA7D6"
+        }
+      ]
     ],
     "scheme": "mahbaim",
     "newArchEnabled": true,

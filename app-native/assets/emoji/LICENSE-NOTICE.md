@@ -24,7 +24,30 @@ Browsable at https://fluentemoji.com.
 | volunteering-handshake-animated.png | Handshake (animated, default skin tone) |
 | welfare-heart-hands-animated.png | Heart hands (animated, default skin tone) |
 
-The license of that project follows (MIT):
+## Animated GIFs
+
+The 13 `*.gif` files in this folder (one per category, same names as the PNGs) are the animations the app plays
+for about a second when a chip is pressed or hovered. They were downloaded from https://fluentemoji.com
+(source: https://github.com/xsalazar/fluent-emoji), a site for browsing and downloading Microsoft's Fluent Emoji,
+whose images come from https://github.com/microsoft/fluentui-emoji and https://github.com/microsoft/fluentui-emoji-animated (MIT).
+
+| File | Category |
+|---|---|
+| art-palette.gif | Art |
+| gaming-controller.gif | Gaming |
+| jobs-briefcase.gif | Jobs |
+| learning-books.gif | Learning |
+| music-guitar.gif | Music |
+| nature-camping.gif | Nature |
+| science-microscope.gif | Science |
+| sport-basketball.gif | Sport |
+| sport-tennis.gif | Sport (tennis) |
+| theatre-masks.gif | Theatre |
+| volunteering-handshake.gif | Volunteering |
+| welfare-heart-hands.gif | Wellbeing |
+| youth-megaphone.gif | Youth movements |
+
+The Fluent Emoji license follows (MIT):
 
 ```
 MIT License

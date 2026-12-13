@@ -21,6 +21,7 @@ export default function ActivityMap(p: ActivityMapProps) {
 
   useEffect(() => {
     if (!host.current) return;
+    let raf = 0;
     try {
       const m = L.map(host.current, {
         minZoom: 3, zoomControl: false, attributionControl: true,
@@ -32,9 +33,9 @@ export default function ActivityMap(p: ActivityMapProps) {
       layer.current = L.layerGroup().addTo(m);
       m.on("click", (e: any) => cb.current.onMapPress?.(e?.latlng ? { lat: e.latlng.lat, lng: e.latlng.lng } : undefined));
       map.current = m;
-      requestAnimationFrame(() => m.invalidateSize());
+      raf = requestAnimationFrame(() => { if (map.current === m) m.invalidateSize(); });
     } catch { setFailed(true); }
-    return () => { map.current?.remove(); map.current = null; };
+    return () => { cancelAnimationFrame(raf); map.current?.remove(); map.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

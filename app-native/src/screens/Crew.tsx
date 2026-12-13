@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { S, useApp, back, go, goRoot, isRtl, showNotice, activityById } from "@/lib/app";
 import {
   crewById, postCrewChat, renameCrew, setCrewPic, isAdmin, isAdminId, removeMember, cancelCrewInvite, setAdmin, meId, newEvent, leaveCrew, status, counts, eventActivity, eventTitle, meetSet, meetLine, meetSig,
-  meetCenter, stepDone, actsText, answer, post, updateEvent, isoDay, dayText, STEPS, RSVP_LABEL,
-  type Crew, type CrewEvent, type Member, type Step, type Rsvp,
+  meetCenter, actsText, post, updateEvent, isoDay, dayText, isActive, eventOver, syncStages, publishMeet, isSender, stageMsgs, latestStageMsg, stageOf, STAGES,
+  type Crew, type CrewEvent, type Member,
 } from "@/lib/crews";
+import { RSVP_LABEL } from "@/lib/crews";
+import { StageCard, StageStepper } from "@/components/crews/StageCards";
 import { whenText } from "@/lib/format";
 import { asUser, CrewPic, StatusBadge, Hint } from "@/components/crews/CrewParts";
 import { AddMembersCard, InviteCard } from "@/components/crews/CrewAdmin";
@@ -84,7 +86,9 @@ function CrewChat({ c }: { c: Crew }) {
   const send = () => { postCrewChat(c, text); setText(""); };
   const time = (at: number) => new Date(at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
   const details = () => go("crew", { crewId: c.id, view: "details" });
-  const active = c.events.filter(e => status(e) !== "cancelled");
+  const active = c.events.filter(isActive);
+  useEffect(() => { syncStages(c); }, [c.id]);
+  const evById = Object.fromEntries(c.events.map(e => [e.id, e]));
   return (
     <View className="gap-4">
       <BackRow label="חברתי" onPress={() => back("social")} />
@@ -100,6 +104,7 @@ function CrewChat({ c }: { c: Crew }) {
       <Hint icon="lock">רק חברי החבורה רואים את הצ׳אט.</Hint>
       <View className="min-h-[220px] gap-2.5 rounded-2xl bg-accent p-3">
         {c.chat.map((m, i) => {
+          if ("kind" in m && m.kind === "stage") { const e = evById[m.eventId]; return e ? <StageCard key={i} c={c} ev={e} msg={m} /> : null; }
           if ("system" in m && m.system) return <Text key={i} size={12.5} className="text-center text-ink-soft">{m.text}</Text>;
           const mine = m.from === meId();
           const who = byId[m.from as string] || { id: m.from as string, name: "?", username: "", avatar_url: null };
@@ -109,7 +114,7 @@ function CrewChat({ c }: { c: Crew }) {
               <View className={"max-w-[82%] gap-1 rounded-2xl px-3 py-2 " + (mine ? "bg-primary" : "border border-border bg-card")}>
                 {mine ? null : <Text size={12} weight="700" className="text-ink-soft">{who.name}{isAdminId(c, who.id) ? " · ניהול" : ""}</Text>}
                 {"activityId" in m && m.activityId && activityById(m.activityId) ? <View style={{ minWidth: 220 }}><ActivityMini a={activityById(m.activityId)} /></View> : null}
-                {m.text ? <Text className={mine ? "text-primary-foreground" : undefined}>{m.text}</Text> : null}
+                {(m as { text: string }).text ? <Text className={mine ? "text-primary-foreground" : undefined}>{(m as { text: string }).text}</Text> : null}
                 <Text size={11} className={mine ? "text-primary-foreground opacity-80" : "text-ink-faint"}>{time(m.at)}</Text>
               </View>
             </View>
@@ -156,9 +161,10 @@ function CrewProfile({ c }: { c: Crew }) {
     } catch { showNotice({ title: "אי אפשר להשתמש בתמונה הזאת" }); }
   };
   const saveName = () => { if (name.trim()) renameCrew(c, name); else setName(c.name); };
-  const active = c.events.filter(e => status(e) !== "cancelled");
+  const active = c.events.filter(isActive);
   const cancelled = c.events.filter(e => status(e) === "cancelled");
-  const open = () => { const ev = newEvent(c); go("crew", { crewId: c.id, eventId: ev.id, step: "activity" }); };
+  const ended = c.events.filter(e => status(e) !== "cancelled" && !isActive(e));
+  const open = () => { const ev = newEvent(c); go("crew", { crewId: c.id, eventId: ev.id }); };
   const others = c.members.filter(m => m.id !== meId());
   return (
     <View className="gap-6">
@@ -261,6 +267,13 @@ function CrewProfile({ c }: { c: Crew }) {
             </EmptyState>}
       </View>
 
+      {ended.length > 0 && (
+        <View className="gap-3">
+          <H quiet>הסתיימו</H>
+          {ended.map(ev => <EventCard key={ev.id} c={c} ev={ev} />)}
+        </View>
+      )}
+
       {cancelled.length > 0 && (
         <View className="gap-3">
           <H quiet>בוטלו</H>
@@ -278,7 +291,7 @@ function EventCard({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const n = counts(ev);
   const coming = c.members.filter(m => ev.rsvp[m.id] === "yes" || ev.rsvp[m.id] === "maybe");
   return (
-    <Pressable accessibilityRole="button" onPress={() => go("crew", { crewId: c.id, eventId: ev.id, step: ev.activityId ? "who" : "activity" })}
+    <Pressable accessibilityRole="button" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })}
       className={"flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:opacity-80 " + (status(ev) === "cancelled" ? "opacity-70" : "")}>
       {a ? <PlateImage a={a} style={{ width: 64, height: 64, borderRadius: 12 }} />
         : <View className="size-16 items-center justify-center rounded-xl bg-accent"><Icon name="sparkle" size={26} color={pal.accent} /></View>}
@@ -297,10 +310,10 @@ function EventCard({ c, ev }: { c: Crew; ev: CrewEvent }) {
 // ---------------------------------------------------------------- one activity's page
 function EventPage({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const pal = usePal();
-  const step: Step = (S.params.step as Step) || (ev.activityId ? "who" : "activity");
-  const setStep = (k: Step) => go("crew", { ...S.params, step: k }, { replace: true });
-  const idx = STEPS.findIndex(s => s[0] === step);
-  const next = STEPS[idx + 1];
+  const [chatOpen, setChatOpen] = useState(false);
+  useEffect(() => { syncStages(c); }, [ev.id]);
+  const editing = S.params.view === "meet" && isSender(ev) && ["poll", "meet"].includes(stageOf(ev));
+  const latest = latestStageMsg(c, ev);
   return (
     <View className="gap-5">
       <BackRow label={c.name} onPress={() => back("social")} />
@@ -315,29 +328,18 @@ function EventPage({ c, ev }: { c: Crew; ev: CrewEvent }) {
           <Text size={13.5} className="flex-1">הפעילות בוטלה: אף אחד לא ענה "אגיע" או "אולי". מספיקה תשובה אחת כדי לפתוח אותה מחדש.</Text>
         </View>
       )}
-
-      <View accessibilityRole="tablist" className="flex-row gap-1.5">
-        {STEPS.map(([k, label], i) => {
-          const on = k === step, done = stepDone(ev, k);
-          return (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setStep(k)}
-              className={"flex-1 items-center gap-1 rounded-xl border py-2 " + (on ? "border-primary bg-accent" : "border-border bg-card")}>
-              <View className={"size-6 items-center justify-center rounded-full " + (done ? "bg-primary" : on ? "border border-primary" : "bg-secondary")}>
-                {done ? <Icon name="check" size={13} color={pal["accent-ink"]} strokeWidth={2.6} /> : <Text size={12} weight="700" className={on ? "text-primary" : "text-ink-soft"}>{i + 1}</Text>}
-              </View>
-              <Text size={12} weight={on ? "700" : "600"} numberOfLines={1} className={on ? "text-primary" : "text-ink-soft"}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {step === "activity" ? <StepActivity c={c} ev={ev} go={setStep} />
-        : step === "who" ? <StepWho c={c} ev={ev} />
-        : step === "meet" ? <StepMeet c={c} ev={ev} go={setStep} />
-        : <StepChat c={c} ev={ev} go={setStep} />}
-
-      {next ? <Button variant="outline" onPress={() => setStep(next[0])} label={`${stepDone(ev, step) ? "הבא" : "דילוג"}: ${next[1]}`}>
-        </Button> : null}
+      {ev.activityId ? <StageStepper ev={ev} /> : null}
+      {!ev.activityId ? <StepActivity c={c} ev={ev} />
+        : editing ? <StepMeet c={c} ev={ev} />
+        : latest ? <StageCard c={c} ev={ev} msg={latest} /> : null}
+      {ev.activityId ? (
+        <View className="gap-3">
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: chatOpen }} onPress={() => setChatOpen(o => !o)}
+            className="flex-row items-center gap-2 self-start rounded-full border border-border px-3.5 active:opacity-80" style={{ height: 38 }}>
+            <Icon name="send" size={15} color={pal.ink} /><Text weight="700" size={13.5}>{chatOpen ? "הסתרת הצ׳אט" : "צ׳אט הפעילות"}</Text>
+          </Pressable>
+          {chatOpen ? <StepChat c={c} ev={ev} /> : null}
+        </View>) : null}
     </View>
   );
 }
@@ -359,23 +361,16 @@ function ActMini({ a, end }: { a: any; end?: ReactNode }) {
   );
 }
 
-function StepActivity({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step) => void }) {
+function StepActivity({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const pal = usePal();
   const [q, setQ] = useState("");
   const a = eventActivity(ev);
   const admin = isAdmin(c);
   if (a) {
-    const sent = ev.chat.some(m => m.type === "activity" && m.activityId === a.id);
     return (
       <View className="gap-3">
         <H>הפעילות שנבחרה</H>
         <ActMini a={a} />
-        {admin && <View className="flex-row gap-2">
-          <Button className="flex-1" disabled={sent} label={sent ? "נשלח לצ׳אט" : "שליחה לחבורה"}
-            onPress={() => { post(ev, { type: "activity", from: meId(), activityId: a.id }); to("chat"); }}>
-            <Icon name={sent ? "check" : "send"} size={16} color={pal["accent-ink"]} /></Button>
-          <Button variant="outline" label="החלפה" onPress={() => updateEvent(ev, { activityId: null })} />
-        </View>}
       </View>
     );
   }
@@ -396,88 +391,6 @@ function StepActivity({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step)
   );
 }
 
-function StepWho({ c, ev }: { c: Crew; ev: CrewEvent }) {
-  const pal = usePal();
-  const [nudged, setNudged] = useState<Set<string>>(new Set());
-  const mine = ev.rsvp[meId()];
-  const answered = c.members.filter(m => ev.rsvp[m.id] != null).length;
-  const by = (k: Rsvp) => c.members.filter(m => (ev.rsvp[m.id] ?? null) === k);
-  const coming = c.members.filter(m => ev.rsvp[m.id] === "yes" || ev.rsvp[m.id] === "maybe");
-  const center = meetCenter(ev);
-  const list = (k: Rsvp, title: string) => {
-    const ms = by(k);
-    if (!ms.length) return null;
-    return (
-      <View key={String(k)} className="gap-0.5">
-        <Text display weight="700" size={15}>{title} <Text size={13} className="text-ink-soft">{ms.length}</Text></Text>
-        {ms.map(m => <MemberRow key={m.id} m={m} c={c} end={k === null && isAdmin(c) && m.id !== meId()
-          ? <Button size="sm" variant="outline" disabled={nudged.has(m.id)} label={nudged.has(m.id) ? "נשלחה" : "תזכורת"}
-              onPress={() => { post(ev, { type: "text", from: meId(), text: `${m.name}, מגיעים?` }); setNudged(new Set(nudged).add(m.id)); }} /> : null} />)}
-      </View>
-    );
-  };
-  return (
-    <View className="gap-4">
-      <H>מי מגיע?</H>
-      {meetSet(ev) ? <View className="flex-row items-center gap-1.5"><Icon name="clock" size={15} color={pal["ink-soft"]} /><Text className="text-ink-soft">{meetLine(ev)}</Text></View>
-        : <Hint>עוד לא נקבעו שעה ומקום.</Hint>}
-
-      {/* chat-style poll: one choice, the faces of whoever picked it, and a bar for its share of the answers */}
-      <View accessibilityRole="radiogroup" className="gap-2 rounded-2xl border border-border bg-card p-4">
-        <View className="flex-row items-center gap-1.5"><Icon name="users" size={17} color={pal.ink} /><Text display weight="800" size={16}>מגיעים?</Text></View>
-        <Text size={12.5} className="text-ink-soft">בחירת תשובה אחת · אפשר לשנות</Text>
-        {(["yes", "maybe", "no"] as const).map(k => {
-          const who = by(k); const on = mine === k;
-          const pct = answered ? Math.round(who.length / answered * 100) : 0;
-          return (
-            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => answer(ev, k)}
-              className={"flex-row items-center gap-3 rounded-xl border px-3 py-2.5 " + (on ? "border-primary bg-accent" : "border-border")}>
-              <View className={"size-6 items-center justify-center rounded-full border-2 " + (on ? "border-primary bg-primary" : "border-input")}>
-                {on ? <Icon name="check" size={13} color={pal["accent-ink"]} strokeWidth={2.8} /> : null}
-              </View>
-              <View className="flex-1 gap-1.5">
-                <View className="flex-row items-center gap-2">
-                  <Text weight="700" className="flex-1">{RSVP_LABEL[k]}</Text>
-                  <Stack ms={who.slice(0, 3)} size={20} />
-                  <Text weight="700" size={13} className="text-ink-soft">{who.length}</Text>
-                </View>
-                <View className="h-1.5 overflow-hidden rounded-full bg-accent">
-                  <View className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: k === "no" ? pal["ink-faint"] : pal.accent }} />
-                </View>
-              </View>
-            </Pressable>
-          );
-        })}
-        <Text size={12.5} className="text-ink-soft">{answered} מתוך {c.members.length} ענו</Text>
-      </View>
-
-      {/* bubbles sit on a ring around the meeting point, never anyone's real location */}
-      <View className="h-[260px] overflow-hidden rounded-2xl border border-border">
-        <ActivityMap pins={[{ key: "meet", lat: center.lat, lng: center.lng, color: pal.accent }]} fitPoints={[[center.lat, center.lng]]}
-          fitKey={`who-${ev.id}-${center.lat}-${center.lng}`} maxZoom={16} interactive={false} accessibilityLabel="נקודת המפגש ומי מגיע" />
-        <View pointerEvents="none" className="absolute inset-0">
-          {coming.map((m, i) => {
-            const ang = (i / coming.length) * Math.PI * 2 - Math.PI / 2;
-            const k = ev.rsvp[m.id];
-            return (
-              <View key={m.id} className="absolute flex-row items-center gap-1.5 rounded-full border border-border bg-card py-1 pe-2.5 ps-1"
-                style={{ left: "50%", top: "50%", transform: [{ translateX: Math.cos(ang) * 96 - 52 }, { translateY: Math.sin(ang) * 82 - 4 }],
-                  shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}>
-                <UserAvatar u={asUser(m)} size={22} />
-                <Text size={12} weight="700" numberOfLines={1}>{m.name.length > 9 ? m.name.slice(0, 8) + "…" : m.name}</Text>
-                <Text size={11.5} weight="700" style={{ color: k === "yes" ? pal.accent : pal["ink-soft"] }}>{k === "yes" ? "אגיע!" : "אולי…"}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </View>
-      <Hint icon="lock">הבועות מראות מי אמר שיגיע, סביב נקודת המפגש. זה לא מיקום אמיתי של אף אחד.</Hint>
-
-      {list("yes", "מגיעים")}{list("maybe", "אולי")}{list("no", "לא מגיעים")}{list(null, "עוד לא ענו")}
-    </View>
-  );
-}
-
 const TIMES = ["16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"];
 
 function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
@@ -489,11 +402,12 @@ function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () 
   );
 }
 
-function StepMeet({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step) => void }) {
+function StepMeet({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const pal = usePal();
-  const admin = isAdmin(c);
+  const admin = isSender(ev);
   const [place, setPlace] = useState(ev.meet.place);
-  const sent = ev.chat.some(m => m.type === "meet" && m.sig === meetSig(ev));
+  const lastPlan = stageMsgs(c, ev.id).filter(m => m.stage === "meet" && m.meet).slice(-1)[0];
+  const sent = !!lastPlan && [lastPlan.meet!.date, lastPlan.meet!.time, lastPlan.meet!.place, lastPlan.meet!.lat, lastPlan.meet!.lng].join("|") === meetSig(ev);
   const center = meetCenter(ev);
   const a = eventActivity(ev);
   const pins = [
@@ -527,14 +441,14 @@ function StepMeet({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step) => 
           onMapPress={admin ? (at) => { if (at) updateEvent(ev, { meet: { lat: at.lat, lng: at.lng } }); } : undefined} accessibilityLabel="מפה לבחירת נקודת מפגש" />
       </View>
       {meetSet(ev) ? <View className="flex-row items-center gap-1.5"><Icon name="clock" size={15} color={pal.ink} /><Text weight="700">נפגשים {meetLine(ev)}</Text></View> : null}
-      {admin && <Button disabled={!meetSet(ev) || sent} label={sent ? "נשלח לצ׳אט" : "שליחה לחבורה"}
-        onPress={() => { post(ev, { type: "meet", from: meId(), line: meetLine(ev), lat: ev.meet.lat, lng: ev.meet.lng, sig: meetSig(ev) }); to("chat"); }}>
+      {admin && <Button disabled={!meetSet(ev) || sent} label={sent ? "נשלח לחבורה" : (ev.meetVersion || 0) > 0 ? "עדכון המקום והשעה לכולם" : "שליחה לחבורה לאישור"}
+        onPress={() => { publishMeet(ev); go("crew", { crewId: c.id, eventId: ev.id }, { replace: true }); }}>
         <Icon name={sent ? "check" : "send"} size={16} color={pal["accent-ink"]} /></Button>}
     </View>
   );
 }
 
-function StepChat({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step) => void }) {
+function StepChat({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const pal = usePal();
   const [text, setText] = useState("");
   const byId = Object.fromEntries(c.members.map(m => [m.id, m]));
@@ -558,11 +472,11 @@ function StepChat({ c, ev, go: to }: { c: Crew; ev: CrewEvent; go: (s: Step) => 
                 {m.type === "text" ? <Text className={mine ? "text-primary-foreground" : undefined}>{m.text}</Text> : null}
                 {m.type === "activity" ? <>
                   <Text weight="700" className={mine ? "text-primary-foreground" : undefined}>הפעילות שלנו</Text>
-                  {a ? <Pressable onPress={() => to("activity")}><ActMini a={a} /></Pressable> : null}
+                  {a ? <ActMini a={a} /> : null}
                 </> : null}
                 {m.type === "meet" ? <>
                   <Text weight="700" className={mine ? "text-primary-foreground" : undefined}>נפגשים {m.line}</Text>
-                  <Pressable onPress={() => to("who")}><Text weight="700" size={13} className={mine ? "text-primary-foreground underline" : "text-primary"}>מי מגיע?</Text></Pressable>
+                  <Pressable onPress={() => {}}><Text weight="700" size={13} className={mine ? "text-primary-foreground underline" : "text-primary"}>מי מגיע?</Text></Pressable>
                 </> : null}
                 <Text size={11} className={mine ? "text-primary-foreground opacity-80" : "text-ink-faint"}>{time(m.at)}</Text>
               </View>

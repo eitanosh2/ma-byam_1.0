@@ -5,6 +5,9 @@ import { LANG_DIR } from "@/lib/strings";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Ic } from "@/components/profile/Ic";
+import { EmojiTile } from "@/components/ui/emoji-tile";
+import { useCol } from "@/lib/home";
+import { Emoji, TOPIC_EMOJI, useEmojiPlay } from "@/components/ui/emoji";
 import { cn } from "@/lib/utils";
 
 /** Text field in the profile / questionnaire grammar: small label over a rounded field. */
@@ -52,19 +55,26 @@ export function SelectField({ label, options, value, onChange, className }:
   );
 }
 
-export function Chips({ options, selected, onToggle }: { options: string[]; selected: string[]; onToggle: (v: string) => void }) {
+function ChipButton({ opt, on, pic, onToggle }: { opt: string; on: boolean; pic: any; onToggle: (v: string) => void }) {
+  const { play, bump } = useEmojiPlay();
+  const pal = useCol();
+  if (pic) return <EmojiTile grid pic={pic} label={opt} on={on} onPress={() => onToggle(opt)} ink={on ? pal.accent : pal.line} bg={on ? pal.accent : pal.card} fg={on ? pal["accent-ink"] : pal.ink} />;
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
+      className={cn("flex-row items-center gap-2 border pe-4 active:opacity-90", on ? "border-primary bg-primary" : "border-border bg-card")}
+      style={{ paddingStart: pic ? 7 : 16, height: 40, borderRadius: 12, overflow: "hidden" }}>
+      {pic ? <Emoji name={pic} size={30} play={play} /> : null}
+      {on && !pic ? <Ic name="check" tone="onAccent" size={15} strokeWidth={2.4} /> : null}
+      <Text size={14} weight="600" className={on ? "text-primary-foreground" : ""}>{opt}</Text>
+    </Pressable>
+  );
+}
+
+/** Choice chips. With `topics` the options are the questionnaire topics and each wears its picture (by position). */
+export function Chips({ options, selected, onToggle, topics }: { options: string[]; selected: string[]; onToggle: (v: string) => void; topics?: boolean }) {
   return (
     <View className="flex-row flex-wrap gap-2">
-      {options.map(opt => {
-        const on = selected.includes(opt);
-        return (
-          <Pressable key={opt} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onToggle(opt)}
-            className={cn("min-h-10 flex-row items-center gap-1.5 rounded-full border px-3.5 py-2", on ? "border-primary bg-primary" : "border-border bg-card")}>
-            {on ? <Ic name="check" tone="onAccent" size={15} strokeWidth={2.4} /> : null}
-            <Text size={14} weight="600" className={on ? "text-primary-foreground" : ""}>{opt}</Text>
-          </Pressable>
-        );
-      })}
+      {options.map((opt, i) => <ChipButton key={opt} opt={opt} on={selected.includes(opt)} pic={topics ? TOPIC_EMOJI[i] : null} onToggle={onToggle} />)}
     </View>
   );
 }
