@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Animated, BackHandler, Platform, Pressable, ScrollView, View } from "react-native";
+import { Animated, BackHandler, Platform, ScrollView, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useApp, useT, notify, showNotice, activityById, logAction } from "@/lib/app";
 import { myCrews, loadFriends, sendActivityToCrew } from "@/lib/crews";
@@ -77,7 +78,7 @@ export default function SendSheet() {
 
   return (
     <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 35 }, style]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
+      <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
       <View className="mt-auto max-h-[88%] rounded-t-[28px] bg-card px-4 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
         <View className="mb-2 h-1 w-10 self-center rounded-full bg-border" />
         <View className="flex-row items-center gap-3 pb-3">
@@ -86,7 +87,7 @@ export default function SendSheet() {
             <Text display weight="800" size={18}>{t.sendTitle}</Text>
             <Text size={13} numberOfLines={1} className="text-ink-soft">{a.title}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} hitSlop={8} className="size-9 items-center justify-center rounded-full border border-border">
+          <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} hitSlop={8} className="size-9 items-center justify-center rounded-full border border-border">
             <Icon name="x" size={17} color={pal.ink} strokeWidth={2.1} />
           </Pressable>
         </View>
@@ -100,7 +101,7 @@ export default function SendSheet() {
                 {list.map(r => {
                   const on = sel.has(r.key);
                   return (
-                    <Pressable key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(r.key)}
+                    <Pressable trackFrom="SendSheet" key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(r.key)}
                       className={"flex-row items-center gap-3 rounded-2xl px-2 py-2 active:opacity-70" + (on ? " bg-accent" : "")}>
                       {r.avatar}
                       <View className="min-w-0 flex-1">
@@ -118,7 +119,7 @@ export default function SendSheet() {
         {sel.size ? (
           <View className="gap-2 border-t border-border pt-3">
             <Input value={note} onChangeText={setNote} maxLength={200} placeholder={t.sendNote} className="min-h-11" />
-            <Button label={t.sendBtn(sel.size)} onPress={send}><Icon name="send" size={16} color={pal["accent-ink"]} /></Button>
+            <Button trackFrom="SendSheet" label={t.sendBtn(sel.size)} onPress={send}><Icon name="send" size={16} color={pal["accent-ink"]} /></Button>
           </View>) : null}
       </View>
     </Animated.View>

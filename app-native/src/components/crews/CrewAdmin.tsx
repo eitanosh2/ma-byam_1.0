@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { go, showNotice } from "@/lib/app";
 import {
   addMembers, crewByInvite, friendsToAdd, inviteLink, inviteMessage, joinByCode, resetInvite, setPendingInvite,
@@ -30,25 +31,25 @@ export function InviteCard({ c }: { c: Crew }) {
       <View className="rounded-xl bg-secondary px-3 py-2.5">
         <Text size={13} numberOfLines={1} selectable style={{ writingDirection: "ltr", textAlign: "left" }}>{link}</Text>
       </View>
-      <Button label="שליחה בוואטסאפ" onPress={() => shareWhatsApp(inviteMessage(c))}>
+      <Button trackFrom="CrewAdmin" label="שליחה בוואטסאפ" onPress={() => shareWhatsApp(inviteMessage(c))}>
         <Icon name="send" size={16} color={pal["accent-ink"]} />
       </Button>
       <View className="flex-row gap-2">
-        <Button variant="outline" className="flex-1" label={copied ? "הועתק" : "העתקת קישור"}
+        <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label={copied ? "הועתק" : "העתקת קישור"}
           onPress={async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}>
           <Icon name={copied ? "check" : "tag"} size={16} color={pal.ink} />
         </Button>
-        {Platform.OS !== "web" ? <Button variant="outline" className="flex-1" label="עוד אפליקציות" onPress={() => shareNative(inviteMessage(c))} /> : null}
+        {Platform.OS !== "web" ? <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label="עוד אפליקציות" onPress={() => shareNative(inviteMessage(c))} /> : null}
       </View>
       {asked ? (
         <View className="gap-2 rounded-xl bg-secondary p-3">
           <Text size={13.5}>הקישור הקודם יפסיק לעבוד. להמשיך?</Text>
           <View className="flex-row gap-2">
-            <Button size="sm" className="flex-1" label="קישור חדש" onPress={() => { resetInvite(c); setAsked(false); showNotice({ title: "נוצר קישור חדש" }); }} />
-            <Button size="sm" variant="outline" className="flex-1" label="ביטול" onPress={() => setAsked(false)} />
+            <Button trackFrom="CrewAdmin" size="sm" className="flex-1" label="קישור חדש" onPress={() => { resetInvite(c); setAsked(false); showNotice({ title: "נוצר קישור חדש" }); }} />
+            <Button trackFrom="CrewAdmin" size="sm" variant="outline" className="flex-1" label="ביטול" onPress={() => setAsked(false)} />
           </View>
         </View>
-      ) : <Pressable accessibilityRole="button" onPress={() => setAsked(true)} className="self-start py-1"><Text size={13} weight="700" className="text-ink-soft underline">יצירת קישור חדש</Text></Pressable>}
+      ) : <Pressable trackFrom="CrewAdmin" accessibilityRole="button" onPress={() => setAsked(true)} className="self-start py-1"><Text size={13} weight="700" className="text-ink-soft underline">יצירת קישור חדש</Text></Pressable>}
     </View>
   );
 }
@@ -65,9 +66,9 @@ export function AddMembersCard({ c, onDone }: { c: Crew; onDone: () => void }) {
       <Text display weight="800" size={18}>הוספת חברים</Text>
       <FriendPicker friends={list} sel={sel} toggle={toggle} exclude={c.members.map(m => m.id)} />
       <View className="flex-row gap-2">
-        <Button className="flex-1" disabled={!sel.size} label={sel.size ? `הוספה (${sel.size})` : "הוספה"}
+        <Button trackFrom="CrewAdmin" className="flex-1" disabled={!sel.size} label={sel.size ? `הוספה (${sel.size})` : "הוספה"}
           onPress={() => { addMembers(c, (list || []).filter(u => sel.has(u.id))); onDone(); }} />
-        <Button variant="outline" className="flex-1" label="ביטול" onPress={onDone} />
+        <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label="ביטול" onPress={onDone} />
       </View>
     </View>
   );
@@ -82,7 +83,7 @@ export function JoinCard({ code }: { code: string }) {
       <View className="gap-2 rounded-2xl border border-border bg-card p-4">
         <Text weight="700">הקישור לא מוביל לחבורה במכשיר הזה</Text>
         <Text size={13.5} className="text-ink-soft">חבורות נשמרות כרגע רק במכשיר שיצר אותן. כשהן יעברו לשרת, קישור יעבוד בין מכשירים.</Text>
-        <Button size="sm" variant="outline" label="סגירה" onPress={() => setPendingInvite(null)} />
+        <Button trackFrom="CrewAdmin" size="sm" variant="outline" label="סגירה" onPress={() => setPendingInvite(null)} />
       </View>
     );
   }
@@ -93,13 +94,13 @@ export function JoinCard({ code }: { code: string }) {
       <Text size={13.5} className="text-center text-ink-soft">{c.members.length} חברים</Text>
       {msg ? <Text size={13.5} className="text-center">{msg}</Text> : null}
       <View className="w-full flex-row gap-2">
-        <Button className="flex-1" label="הצטרפות" onPress={() => {
+        <Button trackFrom="CrewAdmin" className="flex-1" label="הצטרפות" onPress={() => {
           const r = joinByCode(code);
           if (r === "already") { setMsg("אתם כבר בחבורה."); }
           setPendingInvite(null);
           go("crew", { crewId: c.id });
         }} />
-        <Button variant="outline" className="flex-1" label="לא עכשיו" onPress={() => setPendingInvite(null)} />
+        <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label="לא עכשיו" onPress={() => setPendingInvite(null)} />
       </View>
     </View>
   );

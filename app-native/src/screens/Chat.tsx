@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useApp, back, isRtl } from "@/lib/app";
 import { chatById, chatTitle, others, sendMessage } from "@/lib/chats";
 import { meId } from "@/lib/crews";
@@ -20,7 +21,7 @@ export default function ChatScreen() {
   const c = chatById(S.params.chatId);
   const [text, setText] = useState("");
   const back_ = (
-    <Pressable accessibilityRole="button" onPress={() => back("social")} className="flex-row items-center gap-1 self-start rounded-full py-1.5 pe-2 active:opacity-70">
+    <Pressable trackFrom="Chat" accessibilityRole="button" onPress={() => back("social")} className="flex-row items-center gap-1 self-start rounded-full py-1.5 pe-2 active:opacity-70">
       <Icon name={isRtl() ? "chevronBack" : "chevron"} color={pal.ink} /><Text weight="700">חברתי</Text>
     </Pressable>
   );
@@ -34,7 +35,7 @@ export default function ChatScreen() {
       {back_}
       {o.length === 1 ? (
         // one-to-one: the picture and name are the way to their profile (back returns here)
-        <Pressable accessibilityRole="button" accessibilityLabel={"לפרופיל של " + o[0].name} onPress={() => openProfile(o[0].id)}
+        <Pressable trackFrom="Chat" accessibilityRole="button" accessibilityLabel={"לפרופיל של " + o[0].name} onPress={() => openProfile(o[0].id)}
           className="flex-row items-center gap-3 self-start active:opacity-70">
           <UserAvatar u={asUser(o[0])} size={52} />
           <Text display weight="800" size={22} numberOfLines={2} className="shrink">{chatTitle(c)}</Text>
@@ -57,7 +58,7 @@ export default function ChatScreen() {
           return (
             <View key={i} className={"flex-row items-end gap-2 " + (mine ? "flex-row-reverse" : "")}>
               {mine ? null : (
-                <Pressable accessibilityRole="button" accessibilityLabel={"לפרופיל של " + who.name} onPress={() => openProfile(who.id)} className="active:opacity-70">
+                <Pressable trackFrom="Chat" accessibilityRole="button" accessibilityLabel={"לפרופיל של " + who.name} onPress={() => openProfile(who.id)} className="active:opacity-70">
                   <UserAvatar u={asUser(who)} size={26} />
                 </Pressable>
               )}
@@ -73,7 +74,7 @@ export default function ChatScreen() {
       </View>
       <View className="flex-row items-center gap-2">
         <Input value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" maxLength={300} placeholder="הודעה…" className="min-h-11 flex-1" />
-        <Pressable accessibilityRole="button" accessibilityLabel="שליחה" onPress={send} className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80">
+        <Pressable trackFrom="Chat" accessibilityRole="button" accessibilityLabel="שליחה" onPress={send} className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80">
           <Icon name="send" size={18} color={pal["accent-ink"]} />
         </Pressable>
       </View>

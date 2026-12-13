@@ -1,4 +1,4 @@
-import { Pressable } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { SvgXml } from "react-native-svg";
 import { S, L, useApp, goRoot, notify } from "@/lib/app";
 import { ICONS } from "@/art/art";
@@ -20,7 +20,7 @@ export function SendButton({ a, className, variant = "row", top = 46, end = 8 }:
   const size = onPic ? 22 : 20;
   const xml = `<svg viewBox="0 0 24 24" fill="${onPic ? "rgba(0,0,0,0.38)" : "none"}" stroke="${onPic ? "#FFFFFF" : pal.ink}" stroke-width="${onPic ? 2 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${(ICONS as any).send}</svg>`;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={L().sendLabel} onPress={() => openSendSheet(a.id)} hitSlop={8}
+    <Pressable trackFrom="SendButton" accessibilityRole="button" accessibilityLabel={L().sendLabel} onPress={() => openSendSheet(a.id)} hitSlop={8}
       style={onPic ? { top } : undefined}
       className={cn("size-[38px] items-center justify-center active:scale-90", onPic ? (end === 12 ? "absolute end-3 z-[4]" : "absolute end-[8px] z-[4]") : "self-start", className)}>
       <SvgXml xml={xml} width={size} height={size} />

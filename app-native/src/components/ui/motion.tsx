@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useCol } from "@/lib/home";
 import { S, isRtl } from "@/lib/app";
 import { Text } from "./text";
@@ -75,7 +76,7 @@ export function Squish({ children, style, outerStyle, className, scaleTo = 0.97,
   return (
     <Animated.View style={[outerStyle, cascade]}>
       <Animated.View style={{ transform: [{ scale: s }] }}>
-        <Pressable {...rest} style={style} className={className} onPressIn={e => { go(scaleTo); rest.onPressIn?.(e); }} onPressOut={e => { go(1); rest.onPressOut?.(e); }}>
+        <Pressable trackFrom="motion" {...rest} style={style} className={className} onPressIn={e => { go(scaleTo); rest.onPressIn?.(e); }} onPressOut={e => { go(1); rest.onPressOut?.(e); }}>
           {children}
         </Pressable>
       </Animated.View>

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl } from "@/lib/app";
 import { LoginArt } from "@/components/auth/LoginArt";
 import { Icon, useScheme } from "@/components/shared/Svg";
@@ -66,7 +67,7 @@ export default function AuthScreen() {
     <View className="w-full items-stretch pb-6 pt-1">
       <View className="min-h-12 items-center justify-center">
         <Mark size={40} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={() => goRoot("welcome")}
+        <Pressable trackFrom="Auth" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={() => goRoot("welcome")}
           className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
           <Icon name="x" size={18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>

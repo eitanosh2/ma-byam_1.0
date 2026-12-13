@@ -1,4 +1,4 @@
-import { Pressable } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { SvgXml } from "react-native-svg";
 import { S, L, useApp, toggleFavorite, goRoot } from "@/lib/app";
 import { ICONS } from "@/art/art";
@@ -23,7 +23,7 @@ export function SaveButton({ a, className, variant = "row" }: { a: any; classNam
   const size = onPic ? 24 : 21;
   const xml = `<svg viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="${onPic ? 2 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${(ICONS as any).heart}</svg>`;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: isFav }} accessibilityLabel={isFav ? t.unfavoriteLabel : t.favoriteLabel}
+    <Pressable trackFrom="SaveButton" accessibilityRole="button" accessibilityState={{ selected: isFav }} accessibilityLabel={isFav ? t.unfavoriteLabel : t.favoriteLabel}
       onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} hitSlop={8}
       className={cn("size-[38px] items-center justify-center active:scale-90", onPic ? "absolute end-[8px] top-[8px] z-[4]" : "self-start", className)}>
       <Burst trigger={isFav} color={pal.stamp} />

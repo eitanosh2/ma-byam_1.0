@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, View } from "react-native";
+import { Animated, Easing, Platform, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { Svg } from "@/components/shared/Svg";
 import { reduceMotion } from "@/components/ui/motion";
 import { LOGIN_PLATES, PLATE_H, PLATE_W, type LoginPlate, type PlateLayer } from "@/art/loginArt";
@@ -82,7 +83,7 @@ export function LoginArt({ width = 260 }: { width?: number }) {
       </View>
       <View className="flex-row gap-1.5">
         {LOGIN_PLATES.map((p, k) => (
-          <Pressable key={p.key} onPress={() => show(k)} hitSlop={6}
+          <Pressable trackFrom="LoginArt" key={p.key} onPress={() => show(k)} hitSlop={6}
             style={{ width: k === i ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: k === i ? pal.accent : pal.line }} />
         ))}
       </View>

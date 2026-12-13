@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import * as ImagePicker from "expo-image-picker";
 import { S, useApp, back, go, goRoot, isRtl, showNotice, activityById } from "@/lib/app";
 import {
@@ -40,7 +41,7 @@ function BackRow({ label, onPress, end }: { label: string; onPress: () => void; 
   const pal = usePal();
   return (
     <View className="flex-row items-center justify-between">
-      <Pressable accessibilityRole="button" onPress={onPress} className="flex-row items-center gap-1 rounded-full py-1.5 pe-2 active:opacity-70">
+      <Pressable trackFrom="Crew" accessibilityRole="button" onPress={onPress} className="flex-row items-center gap-1 rounded-full py-1.5 pe-2 active:opacity-70">
         <Icon name={isRtl() ? "chevronBack" : "chevron"} color={pal.ink} />
         <Text weight="700">{label}</Text>
       </Pressable>
@@ -92,7 +93,7 @@ function CrewChat({ c }: { c: Crew }) {
   return (
     <View className="gap-4">
       <BackRow label="חברתי" onPress={() => back("social")} />
-      <Pressable accessibilityRole="button" accessibilityLabel="פרטי החבורה" onPress={details}
+      <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityLabel="פרטי החבורה" onPress={details}
         className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:opacity-80">
         <CrewPic size={48} pic={c.pic} />
         <View className="flex-1">
@@ -123,7 +124,7 @@ function CrewChat({ c }: { c: Crew }) {
       </View>
       <View className="flex-row items-center gap-2">
         <Input value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" maxLength={300} placeholder="הודעה לחבורה…" className="min-h-11 flex-1" />
-        <Pressable accessibilityRole="button" accessibilityLabel="שליחה" onPress={send} className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80">
+        <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityLabel="שליחה" onPress={send} className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80">
           <Icon name="send" size={18} color={pal["accent-ink"]} />
         </Pressable>
       </View>
@@ -171,12 +172,12 @@ function CrewProfile({ c }: { c: Crew }) {
       <BackRow label="צ׳אט" onPress={() => back("social")} end={
         <View className="flex-row items-center gap-2">
           {admin ? (
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => { if (editing) saveName(); setEditing(!editing); setPicked(null); setRemoving(false); setAdding(false); }}
+            <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => { if (editing) saveName(); setEditing(!editing); setPicked(null); setRemoving(false); setAdding(false); }}
               className={"h-9 flex-row items-center gap-1.5 rounded-full px-3.5 active:opacity-80 " + (editing ? "bg-primary" : "border border-border")}>
               <Icon name={editing ? "check" : "pencil"} size={15} color={editing ? pal["accent-ink"] : pal.ink} strokeWidth={2.2} />
               <Text weight="700" size={13.5} className={editing ? "text-primary-foreground" : undefined}>{editing ? "סיום" : "עריכה"}</Text>
             </Pressable>) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="עזיבת החבורה" onPress={() => setConfirm(true)}
+        <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityLabel="עזיבת החבורה" onPress={() => setConfirm(true)}
           className="size-9 items-center justify-center rounded-full border border-border active:bg-accent"><Icon name="x" size={17} color={pal["ink-soft"]} /></Pressable>
         </View>} />
 
@@ -185,8 +186,8 @@ function CrewProfile({ c }: { c: Crew }) {
           <Text display weight="800" size={18}>לעזוב את "{c.name}"?</Text>
           <Text className="text-ink-soft">לא תראו יותר את הפעילויות והצ׳אט של החבורה, ואפשר לחזור רק אם מישהו יצרף אתכם שוב.{isAdmin(c) && c.admins.length === 1 && others.length ? ` הניהול יעבור ל${others[0].name}.` : ""}</Text>
           <View className="flex-row gap-2">
-            <Button variant="destructive" label="עזיבה" className="flex-1" onPress={() => { leaveCrew(c); goRoot("social"); }} />
-            <Button variant="outline" label="ביטול" className="flex-1" onPress={() => setConfirm(false)} />
+            <Button trackFrom="Crew" variant="destructive" label="עזיבה" className="flex-1" onPress={() => { leaveCrew(c); goRoot("social"); }} />
+            <Button trackFrom="Crew" variant="outline" label="ביטול" className="flex-1" onPress={() => setConfirm(false)} />
           </View>
         </View>
       )}
@@ -195,8 +196,8 @@ function CrewProfile({ c }: { c: Crew }) {
         <CrewPic size={84} pic={c.pic} />
         {editing ? (
           <View className="flex-row items-center gap-2">
-            <Button variant="outline" size="sm" label={c.pic ? "החלפת תמונה" : "בחירת תמונה מהגלריה"} onPress={pickPic} />
-            {c.pic ? <Button variant="outline" size="sm" label="הסרה" onPress={() => setCrewPic(c, null)} /> : null}
+            <Button trackFrom="Crew" variant="outline" size="sm" label={c.pic ? "החלפת תמונה" : "בחירת תמונה מהגלריה"} onPress={pickPic} />
+            {c.pic ? <Button trackFrom="Crew" variant="outline" size="sm" label="הסרה" onPress={() => setCrewPic(c, null)} /> : null}
           </View>
         ) : null}
         {editing ? (
@@ -217,7 +218,7 @@ function CrewProfile({ c }: { c: Crew }) {
           return (
             <View key={m.id} className={on ? "my-0.5 rounded-2xl border border-primary bg-accent px-2" : ""}>
               {manage ? (
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="אפשרויות ניהול"
+                <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="אפשרויות ניהול"
                   onPress={() => { setPicked(on ? null : m.id); setRemoving(false); }} className="active:opacity-70">
                   <MemberRow m={m} c={c} end={<Icon name={on ? "caretDown" : isRtl() ? "chevronBack" : "chevron"} size={16} color={pal["ink-faint"]} />} />
                 </Pressable>
@@ -228,14 +229,14 @@ function CrewProfile({ c }: { c: Crew }) {
                     <View className="gap-2 rounded-xl bg-card p-2.5">
                       <Text size={13.5}>להסיר את {m.name} מהחבורה?</Text>
                       <View className="flex-row gap-2">
-                        <Button size="sm" className="flex-1" variant="destructive" label="הסרה" onPress={() => { removeMember(c, m.id); setPicked(null); setRemoving(false); }} />
-                        <Button size="sm" className="flex-1" variant="outline" label="ביטול" onPress={() => setRemoving(false)} />
+                        <Button trackFrom="Crew" size="sm" className="flex-1" variant="destructive" label="הסרה" onPress={() => { removeMember(c, m.id); setPicked(null); setRemoving(false); }} />
+                        <Button trackFrom="Crew" size="sm" className="flex-1" variant="outline" label="ביטול" onPress={() => setRemoving(false)} />
                       </View>
                     </View>
                   ) : (
                     <View className="flex-row gap-2">
-                      <Button size="sm" className="flex-1" variant="outline" label={isAd ? "הסרת ניהול" : "הפיכה למנהל"} onPress={() => { setAdmin(c, m.id, !isAd); setPicked(null); }} />
-                      <Button size="sm" className="flex-1" variant="outline" label="הסרה מהחבורה" labelClassName="text-destructive" onPress={() => setRemoving(true)} />
+                      <Button trackFrom="Crew" size="sm" className="flex-1" variant="outline" label={isAd ? "הסרת ניהול" : "הפיכה למנהל"} onPress={() => { setAdmin(c, m.id, !isAd); setPicked(null); }} />
+                      <Button trackFrom="Crew" size="sm" className="flex-1" variant="outline" label="הסרה מהחבורה" labelClassName="text-destructive" onPress={() => setRemoving(true)} />
                     </View>
                   )}
                 </View>)}
@@ -247,11 +248,11 @@ function CrewProfile({ c }: { c: Crew }) {
           {(c.invited || []).map(m => (
             <View key={m.id} style={{ opacity: .7 }}>
               <MemberRow m={m} c={c} end={admin && editing
-                ? <Button size="sm" variant="outline" label="ביטול הזמנה" onPress={() => cancelCrewInvite(c, m.id)} />
+                ? <Button trackFrom="Crew" size="sm" variant="outline" label="ביטול הזמנה" onPress={() => cancelCrewInvite(c, m.id)} />
                 : <Icon name="hourglass" size={16} color={pal["ink-faint"]} />} />
             </View>))}
         </> : null}
-        {admin && editing && !adding ? <Button variant="outline" label="הוספת חברים" onPress={() => setAdding(true)} className="mt-2"><Icon name="userPlus" size={16} color={pal.ink} /></Button> : null}
+        {admin && editing && !adding ? <Button trackFrom="Crew" variant="outline" label="הוספת חברים" onPress={() => setAdding(true)} className="mt-2"><Icon name="userPlus" size={16} color={pal.ink} /></Button> : null}
       </View>
       {admin && editing && adding ? <AddMembersCard c={c} onDone={() => setAdding(false)} /> : null}
       {admin && editing ? <InviteCard c={c} /> : null}
@@ -259,11 +260,11 @@ function CrewProfile({ c }: { c: Crew }) {
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
           <H>פעילויות קרובות</H>
-          {isAdmin(c) && active.length ? <Button size="sm" variant="outline" label="פעילות חדשה" onPress={open}><Icon name="plus" size={15} color={pal.ink} /></Button> : null}
+          {isAdmin(c) && active.length ? <Button trackFrom="Crew" size="sm" variant="outline" label="פעילות חדשה" onPress={open}><Icon name="plus" size={15} color={pal.ink} /></Button> : null}
         </View>
         {active.length ? active.map(ev => <EventCard key={ev.id} c={c} ev={ev} />)
           : <EmptyState card scene="crewEmpty" height={90} title="השמיכה פרוסה, חסרה תוכנית" body="עוד אין פעילויות בחבורה.">
-              {isAdmin(c) ? <Button label="יאללה, פעילות ראשונה" onPress={open}><Icon name="plus" size={16} color={pal["accent-ink"]} /></Button> : null}
+              {isAdmin(c) ? <Button trackFrom="Crew" label="יאללה, פעילות ראשונה" onPress={open}><Icon name="plus" size={16} color={pal["accent-ink"]} /></Button> : null}
             </EmptyState>}
       </View>
 
@@ -291,7 +292,7 @@ function EventCard({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const n = counts(ev);
   const coming = c.members.filter(m => ev.rsvp[m.id] === "yes" || ev.rsvp[m.id] === "maybe");
   return (
-    <Pressable accessibilityRole="button" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })}
+    <Pressable trackFrom="Crew" accessibilityRole="button" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })}
       className={"flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:opacity-80 " + (status(ev) === "cancelled" ? "opacity-70" : "")}>
       {a ? <PlateImage a={a} style={{ width: 64, height: 64, borderRadius: 12 }} />
         : <View className="size-16 items-center justify-center rounded-xl bg-accent"><Icon name="sparkle" size={26} color={pal.accent} /></View>}
@@ -334,7 +335,7 @@ function EventPage({ c, ev }: { c: Crew; ev: CrewEvent }) {
         : latest ? <StageCard c={c} ev={ev} msg={latest} /> : null}
       {ev.activityId ? (
         <View className="gap-3">
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: chatOpen }} onPress={() => setChatOpen(o => !o)}
+          <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityState={{ expanded: chatOpen }} onPress={() => setChatOpen(o => !o)}
             className="flex-row items-center gap-2 self-start rounded-full border border-border px-3.5 active:opacity-80" style={{ height: 38 }}>
             <Icon name="send" size={15} color={pal.ink} /><Text weight="700" size={13.5}>{chatOpen ? "הסתרת הצ׳אט" : "צ׳אט הפעילות"}</Text>
           </Pressable>
@@ -384,7 +385,7 @@ function StepActivity({ c, ev }: { c: Crew; ev: CrewEvent }) {
       <Hint>בחירת פעילות. מה ששמרת מופיע ראשון.</Hint>
       <SearchField value={q} onChangeText={setQ} placeholder="חיפוש פעילות…" />
       {list.length ? list.map(x => (
-        <Pressable key={x.id} accessibilityRole="button" onPress={() => updateEvent(ev, { activityId: x.id })} className="active:opacity-80">
+        <Pressable trackFrom="Crew" key={x.id} accessibilityRole="button" onPress={() => updateEvent(ev, { activityId: x.id })} className="active:opacity-80">
           <ActMini a={x} end={S.favoriteIds.has(x.id) ? <Icon name="heart" size={18} color={pal.stamp} /> : null} />
         </Pressable>)) : <Hint>לא נמצאה פעילות.</Hint>}
     </View>
@@ -395,7 +396,7 @@ const TIMES = ["16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "1
 
 function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+    <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
       className={"rounded-full border px-3.5 py-1.5 " + (on ? "border-primary bg-primary" : "border-border bg-card")}>
       <Text size={13} weight="700" className={on ? "text-primary-foreground" : "text-foreground"}>{label}</Text>
     </Pressable>
@@ -441,7 +442,7 @@ function StepMeet({ c, ev }: { c: Crew; ev: CrewEvent }) {
           onMapPress={admin ? (at) => { if (at) updateEvent(ev, { meet: { lat: at.lat, lng: at.lng } }); } : undefined} accessibilityLabel="מפה לבחירת נקודת מפגש" />
       </View>
       {meetSet(ev) ? <View className="flex-row items-center gap-1.5"><Icon name="clock" size={15} color={pal.ink} /><Text weight="700">נפגשים {meetLine(ev)}</Text></View> : null}
-      {admin && <Button disabled={!meetSet(ev) || sent} label={sent ? "נשלח לחבורה" : (ev.meetVersion || 0) > 0 ? "עדכון המקום והשעה לכולם" : "שליחה לחבורה לאישור"}
+      {admin && <Button trackFrom="Crew" disabled={!meetSet(ev) || sent} label={sent ? "נשלח לחבורה" : (ev.meetVersion || 0) > 0 ? "עדכון המקום והשעה לכולם" : "שליחה לחבורה לאישור"}
         onPress={() => { publishMeet(ev); go("crew", { crewId: c.id, eventId: ev.id }, { replace: true }); }}>
         <Icon name={sent ? "check" : "send"} size={16} color={pal["accent-ink"]} /></Button>}
     </View>
@@ -476,7 +477,7 @@ function StepChat({ c, ev }: { c: Crew; ev: CrewEvent }) {
                 </> : null}
                 {m.type === "meet" ? <>
                   <Text weight="700" className={mine ? "text-primary-foreground" : undefined}>נפגשים {m.line}</Text>
-                  <Pressable onPress={() => {}}><Text weight="700" size={13} className={mine ? "text-primary-foreground underline" : "text-primary"}>מי מגיע?</Text></Pressable>
+                  <Pressable trackFrom="Crew" onPress={() => {}}><Text weight="700" size={13} className={mine ? "text-primary-foreground underline" : "text-primary"}>מי מגיע?</Text></Pressable>
                 </> : null}
                 <Text size={11} className={mine ? "text-primary-foreground opacity-80" : "text-ink-faint"}>{time(m.at)}</Text>
               </View>
@@ -486,7 +487,7 @@ function StepChat({ c, ev }: { c: Crew; ev: CrewEvent }) {
       </View>
       <View className="flex-row items-center gap-2">
         <Input value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" maxLength={300} placeholder="הודעה לחבורה…" className="min-h-11 flex-1" />
-        <Pressable accessibilityRole="button" accessibilityLabel="שליחה" onPress={send} className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80">
+        <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityLabel="שליחה" onPress={send} className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80">
           <Icon name="send" size={18} color={pal["accent-ink"]} />
         </Pressable>
       </View>

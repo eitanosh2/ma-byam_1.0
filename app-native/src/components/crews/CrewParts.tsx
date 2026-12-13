@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, ScrollView, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { go, isRtl, showNotice, celebrate, L } from "@/lib/app";
 import { actsText, answerCrewInvite, createCrew, loadFriends, myCrewInvites, myCrews, status, STATUS_LABEL, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
 import { chatTitle, lastAt, myChats, others, startChat, type PChat } from "@/lib/chats";
@@ -55,7 +56,7 @@ export function Hint({ children, icon }: { children: string; icon?: string }) {
 export function NewCrewToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
   const pal = usePal();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress}
+    <Pressable trackFrom="CrewParts" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress}
       className={"flex-row items-center gap-1.5 rounded-full px-3.5 py-2 active:opacity-80 " + (open ? "border border-input bg-card" : "bg-primary")}>
       <Icon name={open ? "x" : "plus"} size={16} color={open ? pal.ink : pal["accent-ink"]} strokeWidth={2.3} />
       <Text weight="700" size={13.5} className={open ? "text-foreground" : "text-primary-foreground"}>{open ? "סגירה" : "יאללה חבורה חדשה"}</Text>
@@ -95,7 +96,7 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
       <Text display weight="700" size={16}>מי מצטרף? <Text size={13.5} className="text-ink-soft">· רק חברים{sel.size ? ` · נבחרו ${sel.size}` : ""}</Text></Text>
       <FriendPicker friends={friends} sel={sel} toggle={toggle} />
       {err ? <Text accessibilityRole="alert" weight="600" size={13.5} className="text-destructive">{err}</Text> : null}
-      <Button variant="plate" label="יאללה, יוצרים חבורה!" onPress={create} />
+      <Button trackFrom="CrewParts" variant="plate" label="יאללה, יוצרים חבורה!" onPress={create} />
     </View>
   );
 }
@@ -117,8 +118,8 @@ export function CrewInvites() {
             </View>
           </View>
           <View className="flex-row gap-2">
-            <Button size="sm" className="flex-1" label="הצטרפות" onPress={() => answerCrewInvite(c, true)} />
-            <Button size="sm" variant="outline" className="flex-1" label="לא תודה" onPress={() => answerCrewInvite(c, false)} />
+            <Button trackFrom="CrewParts" size="sm" className="flex-1" label="הצטרפות" onPress={() => answerCrewInvite(c, true)} />
+            <Button trackFrom="CrewParts" size="sm" variant="outline" className="flex-1" label="לא תודה" onPress={() => answerCrewInvite(c, false)} />
           </View>
         </View>))}
       </View>
@@ -136,7 +137,7 @@ export function CrewsList({ list = myCrews(), title = "החבורות שלי", e
       <View className="gap-2">{list.map(c => {
         const open = c.events.filter(e => status(e) !== "cancelled").length;
         return (
-          <Cascade key={c.id}><Pressable accessibilityRole="button" onPress={() => go("crew", { crewId: c.id })} style={lift}
+          <Cascade key={c.id}><Pressable trackFrom="CrewParts" accessibilityRole="button" onPress={() => go("crew", { crewId: c.id })} style={lift}
             className={cn(LIFTED, "flex-row items-center gap-3 px-3 py-2.5 active:opacity-80")}>
             <CrewPic size={46} pic={c.pic} />
             <View className="flex-1">
@@ -168,9 +169,9 @@ function NewChatCard({ onDone }: { onDone: () => void }) {
       <Text display weight="700" size={16}>עם מי מדברים? <Text size={13.5} className="text-ink-soft">· אחד או כמה חברים{sel.size ? ` · נבחרו ${sel.size}` : ""}</Text></Text>
       <FriendPicker friends={friends} sel={sel} toggle={toggle} />
       <View className="flex-row gap-2">
-        <Button className="flex-1" disabled={!sel.size} label="פתיחת צ׳אט"
+        <Button trackFrom="CrewParts" className="flex-1" disabled={!sel.size} label="פתיחת צ׳אט"
           onPress={() => { const c = startChat((friends || []).filter(u => sel.has(u.id))); onDone(); go("chat", { chatId: c.id }); }} />
-        <Button variant="outline" className="flex-1" label="ביטול" onPress={onDone} />
+        <Button trackFrom="CrewParts" variant="outline" className="flex-1" label="ביטול" onPress={onDone} />
       </View>
     </View>
   );
@@ -186,7 +187,7 @@ export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: 
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
         <SectionTitle>{title}</SectionTitle>
-        {canCreate ? <Button size="sm" variant="outline" label={picking ? "סגירה" : "צ׳אט חדש"} onPress={() => setPicking(!picking)}>
+        {canCreate ? <Button trackFrom="CrewParts" size="sm" variant="outline" label={picking ? "סגירה" : "צ׳אט חדש"} onPress={() => setPicking(!picking)}>
           <Icon name={picking ? "x" : "plus"} size={15} color={pal.ink} /></Button> : null}
       </View>
       {picking ? <NewChatCard onDone={() => setPicking(false)} /> : null}
@@ -194,7 +195,7 @@ export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: 
         : <View className="gap-2">{list.map(c => {
             const o = others(c); const last = c.messages[c.messages.length - 1];
             return (
-              <Cascade key={c.id}><Pressable accessibilityRole="button" onPress={() => go("chat", { chatId: c.id })} style={lift}
+              <Cascade key={c.id}><Pressable trackFrom="CrewParts" accessibilityRole="button" onPress={() => go("chat", { chatId: c.id })} style={lift}
                 className={cn(LIFTED, "flex-row items-center gap-3 px-3 py-2.5 active:opacity-80")}>
                 {o.length === 1 ? <UserAvatar u={asUser(o[0])} size={46} /> : <CrewPic size={46} />}
                 <View className="flex-1">

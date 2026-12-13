@@ -1,4 +1,4 @@
-import { Pressable } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { EmojiTile } from "@/components/ui/emoji-tile";
 import { CATEGORY_EMOJI, Emoji, useEmojiPlay } from "@/components/ui/emoji";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ export function Chip({ label, on, onPress, className, cat, color }: { label: str
   const fg = on ? pal["accent-ink"] : ink ? pal.ink : pal.accent;
   if (pic) return <EmojiTile pic={pic} label={label} on={!!on} onPress={onPress} ink={ink || pal.accent} bg={bg} fg={fg} />;
   return (
-    <Pressable onPress={() => { bump(); onPress?.(); }} onHoverIn={bump} accessibilityRole="button" accessibilityState={{ selected: !!on }}
+    <Pressable trackFrom="chip" onPress={() => { bump(); onPress?.(); }} onHoverIn={bump} accessibilityRole="button" accessibilityState={{ selected: !!on }}
       className={cn("flex-row items-center gap-2 pe-[13px] active:opacity-80", className)}
       style={{ backgroundColor: bg, borderColor: border, paddingStart: 13, height: 40, borderRadius: 12, borderWidth: 1.5, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={30} play={play} /> : null}

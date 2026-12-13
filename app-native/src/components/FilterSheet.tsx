@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Modal, ScrollView, TextInput, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import Animated, { FadeIn, LinearTransition, useSharedValue, useAnimatedStyle, withSequence, withTiming, withSpring } from "react-native-reanimated";
 import { textScale } from "@/lib/scale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +21,7 @@ import { SHADOW } from "@/lib/ui";
 
 function SmallBtn({ label, onPress, quiet, className }: { label: string; onPress: () => void; quiet?: boolean; className?: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} className={(quiet ? "px-2.5 py-1.5 " : "rounded-md bg-primary px-4 py-[9px] ") + "items-center justify-center " + (className || "")}>
+    <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={onPress} className={(quiet ? "px-2.5 py-1.5 " : "rounded-md bg-primary px-4 py-[9px] ") + "items-center justify-center " + (className || "")}>
       <Text display weight="700" size={13} className={quiet ? "text-ink underline" : "text-primary-foreground"}>{label}</Text>
     </Pressable>
   );
@@ -71,7 +72,7 @@ function ClosedStep({ label, value, active, onPress }: { label: string; value: s
   const pal = useCol();
   return (
     <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.duration(160)}>
-      <Pressable accessibilityRole="button" onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
+      <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
         <Text weight="600" size={14} className="text-ink-soft">{label}</Text>
         <Text weight="700" size={14} numberOfLines={1} className={"min-w-0 flex-shrink " + (active ? "text-ink" : "text-ink-soft")}>{value}</Text>
       </Pressable>
@@ -122,7 +123,7 @@ function OptionRow({ icon, title, sub, on, onPress, ink, art, glyph }: { glyph?:
   // A small bounce when chosen
   useEffect(() => { if (on) pop.value = withSequence(withTiming(1.14, { duration: 130 }), withSpring(1, { damping: 7 })); }, [on]);
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
+    <Pressable trackFrom="FilterSheet" accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
       <Animated.View style={[{ width: 60, height: 60, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, backgroundColor: on ? c : tint(c, 0.2), borderWidth: 1, borderColor: tint(c, 0.35) }, popStyle]}>
         {glyph ? <Text display weight="800" size={17} style={{ color: on ? pal["accent-ink"] : c }}>{glyph}</Text> : art ? <PlaceTile art={art} ink={c} on={on} /> : <Icon name={icon} size={26} color={on ? pal["accent-ink"] : c} strokeWidth={2.1} />}
       </Animated.View>
@@ -143,7 +144,7 @@ export function DayCircles() {
       {[0, 1, 2, 3, 4, 5, 6].map(d => {
         const on = S.pf.days.includes(d);
         return (
-          <Pressable key={d} accessibilityRole="button" accessibilityLabel={t.dayLong[d]} accessibilityState={{ selected: on }} onPress={() => pfToggleDay(d)}
+          <Pressable trackFrom="FilterSheet" key={d} accessibilityRole="button" accessibilityLabel={t.dayLong[d]} accessibilityState={{ selected: on }} onPress={() => pfToggleDay(d)}
             className="size-11 items-center justify-center rounded-full border" style={{ backgroundColor: on ? pal.accent : "transparent", borderColor: on ? pal.accent : pal.field }}>
             <Text weight="700" size={13} style={{ color: on ? pal["accent-ink"] : pal.ink }}>{t.dayShort[d]}</Text>
           </Pressable>
@@ -266,7 +267,7 @@ export default function FilterSheet() {
       <View className="flex-1 bg-background" style={{ direction: LANG_DIR[S.lang], paddingTop: insets.top }}>
         <View className="mx-auto w-full flex-1">
           <View className="flex-row items-center px-4 pb-2 pt-3">
-            <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close}
+            <Pressable trackFrom="FilterSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close}
               className="size-10 items-center justify-center rounded-full border border-border bg-card" style={SHADOW.card}>
               <Icon name="x" size={18} color={pal.ink} strokeWidth={2.3} />
             </Pressable>
@@ -277,16 +278,16 @@ export default function FilterSheet() {
               : <ClosedStep key={s} label={closed[s][0]} value={closed[s][1]} active={closed[s][2]} onPress={() => setStep(s)} />)}
           </ScrollView>
           <View className="flex-row items-center justify-between gap-4 border-t border-border bg-background px-5 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
-            <Pressable accessibilityRole="button" onPress={clearAll} className="px-1 py-2">
+            <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={clearAll} className="px-1 py-2">
               <Text display weight="700" size={15} className="text-ink underline">{t.sxClearAll}</Text>
             </Pressable>
             {last ? (
-              <Pressable accessibilityRole="button" onPress={search} className="flex-row items-center gap-2 rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
+              <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={search} className="flex-row items-center gap-2 rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
                 <Icon name="search" size={17} color={pal["accent-ink"]} strokeWidth={2.5} />
                 <Text display weight="700" size={15} className="text-primary-foreground">{`${t.sxSearch} · ${count}`}</Text>
               </Pressable>
             ) : (
-              <Pressable accessibilityRole="button" onPress={next} className="rounded-xl bg-primary px-8 py-3.5 active:opacity-90">
+              <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={next} className="rounded-xl bg-primary px-8 py-3.5 active:opacity-90">
                 <Text display weight="700" size={15} className="text-primary-foreground">{t.sxNext}</Text>
               </Pressable>
             )}

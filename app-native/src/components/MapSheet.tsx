@@ -71,8 +71,8 @@ export default function MapSheet() {
         {d ? <Text display weight="800" size={20} className="text-primary">{t.distAway(d)}</Text>
           : <Text size={14} className="text-ink-soft">{S.locStatus === "denied" ? t.locDenied : S.locStatus === "asking" ? t.locAsking : t.mapNoDistance}</Text>}
         <View className="mt-1 flex-row flex-wrap justify-end gap-2">
-          {!(S.userLoc || S.locStatus === "denied" || S.locStatus === "asking") && <Button variant="ghost" size="sm" label={t.mapShowDistance} onPress={requestLocation} />}
-          <Button size="sm" label={t.mapNavigate} onPress={() => openUrl(nav)} />
+          {!(S.userLoc || S.locStatus === "denied" || S.locStatus === "asking") && <Button trackFrom="MapSheet" variant="ghost" size="sm" label={t.mapShowDistance} onPress={requestLocation} />}
+          <Button trackFrom="MapSheet" size="sm" label={t.mapNavigate} onPress={() => openUrl(nav)} />
         </View>
       </View>
     </Animated.View>

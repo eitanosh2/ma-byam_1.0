@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useApp, useT, openDetail, distSuffix, activityStatusInfo } from "@/lib/app";
 import { whenText, priceCompact, seatsCompact } from "@/lib/format";
 import { Text } from "@/components/ui/text";
@@ -15,7 +16,7 @@ export function ListingCard({ a }: { a: any }) {
   const st = activityStatusInfo(a);
   const place = (a.neighborhood || a.location_name || "") + distSuffix(a);
   return (
-    <Pressable role="article" onPress={() => openDetail(a.id)} className="w-full gap-2.5 active:opacity-90">
+    <Pressable trackFrom="ListingCard" role="article" onPress={() => openDetail(a.id)} className="w-full gap-2.5 active:opacity-90">
       <View className="w-full">
         <PlateImage a={a} className="w-full rounded-2xl" style={{ aspectRatio: 20 / 13 }} />
         <SaveButton a={a} variant="plate" className="end-3 top-3" />

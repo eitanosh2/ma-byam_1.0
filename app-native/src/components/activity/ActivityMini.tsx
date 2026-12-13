@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useApp, openDetail } from "@/lib/app";
 import { whenText } from "@/lib/format";
 import { useCol } from "@/lib/home";
@@ -13,7 +14,7 @@ export function ActivityMini({ a, end }: { a: any; end?: ReactNode }) {
   const S_ = useApp(); const pal = useCol();
   const when = whenText(a, S_.lang);
   return (
-    <Pressable accessibilityRole="button" onPress={() => openDetail(a.id)} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-2.5 active:opacity-80">
+    <Pressable trackFrom="ActivityMini" accessibilityRole="button" onPress={() => openDetail(a.id)} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-2.5 active:opacity-80">
       <PlateImage a={a} style={{ width: 64, height: 64, borderRadius: 12 }} />
       <View className="min-w-0 flex-1 gap-0.5">
         <KindLabel a={a} />

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { FittedPhoto, GLASS_BG } from "@/components/activity/PlateImage";
 import { SvgXml } from "react-native-svg";
 import { ICONS } from "@/art/art";
@@ -24,7 +25,7 @@ export function FillIcon({ name, size = 20, stroke, fill, strokeWidth = 1.9 }: {
 /** Round white button over the picture (back, save). */
 export function RoundBtn({ onPress, label, selected, children }: { onPress: () => void; label: string; selected?: boolean; children: React.ReactNode }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={selected === undefined ? undefined : { selected }}
+    <Pressable trackFrom="parts" onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={selected === undefined ? undefined : { selected }}
       className="size-10 items-center justify-center rounded-full active:scale-90"
       style={{ backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
       {children}

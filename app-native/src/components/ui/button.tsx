@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Pressable, type PressableProps } from "react-native";
+import { type PressableProps } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Text } from "./text";
@@ -22,7 +23,7 @@ const labelTone: Record<string, string> = {
 export type ButtonProps = Omit<PressableProps, "children"> & VariantProps<typeof button> & { className?: string; label?: string; children?: React.ReactNode; labelClassName?: string };
 export function Button({ className, variant, size, label, children, labelClassName, ...p }: ButtonProps) {
   return (
-    <Pressable accessibilityRole="button" className={cn(button({ variant, size }), className)} {...p}>
+    <Pressable trackFrom="button" accessibilityRole="button" className={cn(button({ variant, size }), className)} {...p}>
       {children}
       {label ? <Text weight="700" className={cn(labelTone[variant || "default"], labelClassName)}>{label}</Text> : null}
     </Pressable>

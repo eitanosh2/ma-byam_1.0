@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useT, back, doSignOut, isRtl, setLocationEnabled, setAchSound } from "@/lib/app";
 import { LANG_NAME, type Lang } from "@/lib/strings";
 import { saveProfileField, changeLanguage, changeTheme, changeTextSize } from "@/lib/settings";
@@ -35,7 +36,7 @@ function LangPicker() {
   const pal: any = PALETTE[useScheme()];
   return (
     <View className="min-w-[130px]">
-      <Pressable accessibilityRole="combobox" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
+      <Pressable trackFrom="Settings" accessibilityRole="combobox" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
         className="h-10 flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card px-3">
         <Text weight="600">{LANG_NAME[S.lang]}</Text>
         <Icon name="chevron" size={14} color={pal.ink} strokeWidth={2.1} />
@@ -43,7 +44,7 @@ function LangPicker() {
       {open && (
         <View className="mt-1 overflow-hidden rounded-xl border border-border bg-popover">
           {(Object.keys(LANG_NAME) as Lang[]).map(l => (
-            <Pressable key={l} accessibilityRole="menuitem" onPress={() => { setOpen(false); changeLanguage(l); }}
+            <Pressable trackFrom="Settings" key={l} accessibilityRole="menuitem" onPress={() => { setOpen(false); changeLanguage(l); }}
               className={`min-h-10 justify-center px-3 ${l === S.lang ? "bg-accent" : ""}`}>
               <Text weight={l === S.lang ? "700" : "400"}>{LANG_NAME[l]}</Text>
             </Pressable>
@@ -64,7 +65,7 @@ export default function SettingsScreen() {
   return (
     <View className="gap-5">
       {(
-        <Pressable accessibilityRole="button" onPress={() => back("profile")} className="flex-row items-center gap-1.5 self-start py-1.5">
+        <Pressable trackFrom="Settings" accessibilityRole="button" onPress={() => back("profile")} className="flex-row items-center gap-1.5 self-start py-1.5">
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal["ink-soft"]} strokeWidth={2.1} />
           <Text weight="700" size={14} className="text-ink-soft">{t.profileTitle}</Text>
         </Pressable>
@@ -92,8 +93,8 @@ export default function SettingsScreen() {
           hint={S.locStatus === "granted" ? t.permLocOn : S.locStatus === "off" ? t.permLocOffApp : S.locStatus === "asking" ? t.locAsking
             : S.locStatus === "denied" ? t.permLocDeniedTap : t.permLocOff}>
           {S.locStatus === "granted"
-            ? <Button variant="outline" size="sm" label={t.permTurnOff} onPress={() => setLocationEnabled(false)} />
-            : <Button size="sm" label={S.locStatus === "asking" ? t.locAsking : t.permAllow} disabled={S.locStatus === "asking"} onPress={() => setLocationEnabled(true)} />}
+            ? <Button trackFrom="Settings" variant="outline" size="sm" label={t.permTurnOff} onPress={() => setLocationEnabled(false)} />
+            : <Button trackFrom="Settings" size="sm" label={S.locStatus === "asking" ? t.locAsking : t.permAllow} disabled={S.locStatus === "asking"} onPress={() => setLocationEnabled(true)} />}
         </Row>
       </Group>
 
@@ -121,7 +122,7 @@ export default function SettingsScreen() {
         </Group>
       )}
 
-      <Button variant="outline" onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
+      <Button trackFrom="Settings" variant="outline" onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
         className="min-h-[52px] w-full border border-destructive" labelClassName="font-display text-destructive" />
     </View>
   );

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, ScrollView, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useT } from "@/lib/app";
 import { LANG_DIR } from "@/lib/strings";
 import { Text } from "@/components/ui/text";
@@ -31,18 +32,18 @@ export function SelectField({ label, options, value, onChange, className }:
   return (
     <View className={cn("flex-1 gap-1.5", className)}>
       <Text size={12} weight="700" className="text-ink-soft">{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)}
+      <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)}
         className="min-h-12 flex-row items-center justify-between rounded-2xl border border-input bg-card px-4">
         <Text className={value ? "" : "text-ink-faint"}>{value || t.selectPlaceholder}</Text>
         <Ic name="caretDown" tone="soft" size={16} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
+        <Pressable trackFrom="Fields" className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
           <View style={{ direction: LANG_DIR[S.lang], maxHeight: "70%" }} className="rounded-t-3xl bg-background pb-6">
             <View className="border-b border-border px-5 py-4"><Text display weight="700" size={17}>{label}</Text></View>
             <ScrollView>
               {[{ v: "", l: t.selectPlaceholder }, ...options.map(o => ({ v: o, l: o }))].map(o => (
-                <Pressable key={o.v || "none"} onPress={() => { onChange(o.v); setOpen(false); }} className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
+                <Pressable trackFrom="Fields" key={o.v || "none"} onPress={() => { onChange(o.v); setOpen(false); }} className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
                   <Text weight={o.v === (value || "") ? "700" : "400"} className={o.v ? "" : "text-ink-faint"}>{o.l}</Text>
                   {o.v === (value || "") && o.v ? <Ic name="check" tone="accent" /> : null}
                 </Pressable>
@@ -60,7 +61,7 @@ function ChipButton({ opt, on, pic, onToggle }: { opt: string; on: boolean; pic:
   const pal = useCol();
   if (pic) return <EmojiTile grid pic={pic} label={opt} on={on} onPress={() => onToggle(opt)} ink={on ? pal.accent : pal.line} bg={on ? pal.accent : pal.card} fg={on ? pal["accent-ink"] : pal.ink} />;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
+    <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
       className={cn("flex-row items-center gap-2 border pe-4 active:opacity-90", on ? "border-primary bg-primary" : "border-border bg-card")}
       style={{ paddingStart: pic ? 7 : 16, height: 40, borderRadius: 12, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={30} play={play} /> : null}
@@ -86,7 +87,7 @@ export function CustomChips({ presetOptions, selected, onRemove }: { presetOptio
   return (
     <View className="flex-row flex-wrap gap-2">
       {custom.map(v => (
-        <Pressable key={v} accessibilityRole="button" onPress={() => onRemove(v)} style={{ borderStyle: "dashed" }}
+        <Pressable trackFrom="Fields" key={v} accessibilityRole="button" onPress={() => onRemove(v)} style={{ borderStyle: "dashed" }}
           className="min-h-10 flex-row items-center gap-1.5 rounded-full border border-primary bg-accent px-3.5 py-2">
           <Text size={14} weight="600">{v}</Text><Ic name="x" tone="soft" size={14} />
         </Pressable>
@@ -107,7 +108,7 @@ export function AddTopic({ topics, onAdd, label }: { topics: string[]; onAdd: (v
       {label ? <Text size={12} weight="700" className="text-ink-soft">{label}</Text> : null}
       <View className="flex-row items-center gap-2">
         <Input className="flex-1" value={v} onChangeText={setV} placeholder={t.addCustomTopicPlaceholder} accessibilityLabel={t.addTopicLabel} onSubmitEditing={add} returnKeyType="done" />
-        <Pressable accessibilityRole="button" accessibilityLabel={t.addBtn} disabled={!can} onPress={add}
+        <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityLabel={t.addBtn} disabled={!can} onPress={add}
           className={cn("size-12 items-center justify-center rounded-2xl bg-primary", !can && "opacity-40")}><Ic name="plus" tone="onAccent" /></Pressable>
       </View>
     </View>

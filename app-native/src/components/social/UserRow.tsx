@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useT } from "@/lib/app";
 import { displayNameOf, bidiIsolate } from "@/lib/format";
 import { openProfile } from "@/lib/social";
@@ -19,7 +20,7 @@ export function UserRow({ u, action, subline }: { u: any; action?: ReactNode; su
   return (
     <Cascade style={lift}><View className={cn(LIFTED, "flex-row items-center gap-3 p-3")}>
       {/* only the avatar + name open the profile: a button must not contain the action buttons (invalid nesting on web) */}
-      <Pressable accessibilityRole="button" onPress={() => openProfile(u.id)} className="min-w-0 flex-1 flex-row items-center gap-3">
+      <Pressable trackFrom="UserRow" accessibilityRole="button" onPress={() => openProfile(u.id)} className="min-w-0 flex-1 flex-row items-center gap-3">
       <UserAvatar u={u} size={44} />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-1.5">

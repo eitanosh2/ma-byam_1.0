@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { openSendSheet } from "@/components/activity/SendButton";
-import { Animated, BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Animated, BackHandler, Platform, ScrollView, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   S, useApp, L as getT, isRtl, closeDetail, go, toggleFavorite, activityStatusInfo, followedFavoritesFor, activityById
@@ -49,7 +50,7 @@ function DetailFriends({ activityId }: { activityId: string }) {
   );
   if (users.length === 1) {
     return (
-      <Pressable accessibilityRole="button" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5 active:opacity-80">
+      <Pressable trackFrom="ActivityDetail" accessibilityRole="button" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5 active:opacity-80">
         <UserRowAvatars users={users} />
         {sentence}
         <Icon name={isRtl() ? "chevron" : "chevronBack"} size={16} color={pal["ink-faint"]} />
@@ -162,7 +163,7 @@ export default function ActivityDetail() {
               </View> : null}
               {a.short_description ? <Text className="text-ink-soft" style={dirStyle()}>{a.short_description}</Text> : null}
               {a.description && (descLong || moreOpen || a.description.length > 220) ? (
-                <Pressable accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-accent py-3 active:opacity-80">
+                <Pressable trackFrom="ActivityDetail" accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-accent py-3 active:opacity-80">
                   <Text weight="700" size={14} className="text-primary">{moreOpen ? t.showLess : t.showMore}</Text>
                 </Pressable>) : null}
             </View>) : null}
@@ -204,7 +205,7 @@ export default function ActivityDetail() {
           </View>
           {cta.hidden ? null : cta.disabled
             ? <View className="min-h-[50px] items-center justify-center rounded-md bg-secondary px-6 py-3"><Text display weight="700" size={15} className="text-ink-faint">{cta.label}</Text></View>
-            : <Pressable accessibilityRole="link" onPress={() => openUrl(cta.href!)}
+            : <Pressable trackFrom="ActivityDetail" accessibilityRole="link" onPress={() => openUrl(cta.href!)}
                 className="min-h-[50px] flex-row items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 active:opacity-85">
                 {cta.icon ? <Icon name={cta.icon} color={pal["accent-ink"]} /> : null}
                 <Text display weight="700" size={16} className="text-primary-foreground">{cta.label}</Text>
@@ -220,7 +221,7 @@ function WentPill({ id }: { id: string }) {
   const t = getT(); const pal = useColors();
   const on = hasWent(id);
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggleWent(id)}
+    <Pressable trackFrom="ActivityDetail" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggleWent(id)}
       className="flex-row items-center gap-2 self-start rounded-full px-4 py-2.5 active:opacity-80"
       style={{ backgroundColor: on ? pal.forest : "transparent", borderWidth: 1.5, borderColor: pal.forest }}>
       <Icon name={on ? "check" : "pin"} size={16} color={on ? "#FFFFFF" : pal.forest} strokeWidth={2.2} />

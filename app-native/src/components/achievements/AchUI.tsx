@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useT, openAchievement } from "@/lib/app";
 import { ACHIEVEMENTS, ACH_CATS, CAT_INK, RANK_STEPS, TOTAL_STEPS, pointsOf, rankOf, stepsEarned, tierOf, type AchDef } from "@/lib/achDefs";
 import { useCol } from "@/lib/home";
@@ -30,7 +31,7 @@ export function RankPill({ earned, own, onPress }: { earned: Earned; own?: boole
   );
   return (
     <View className="items-center gap-1.5">
-      {onPress ? <Pressable accessibilityRole="button" onPress={onPress} className="active:opacity-80">{pill}</Pressable> : pill}
+      {onPress ? <Pressable trackFrom="AchUI" accessibilityRole="button" onPress={onPress} className="active:opacity-80">{pill}</Pressable> : pill}
       {own ? (
         <>
           <View className="h-[7px] w-40 overflow-hidden rounded-full" style={{ backgroundColor: tint(pal.gold, 0.18) }}>
@@ -52,7 +53,7 @@ export function AchShelf({ earned, title, empty, other }: { earned: Earned; titl
       <Text display weight="700" size={17}>{title}</Text>
       {shown.length
         ? <View className="flex-row flex-wrap" style={{ rowGap: 12 }}>{shown.map(({ d, tier }) => (
-            <Pressable key={d.key} accessibilityRole="button" accessibilityLabel={t.achievements[d.key][0]} onPress={() => openAchievement(d.key, tier, other)}
+            <Pressable trackFrom="AchUI" key={d.key} accessibilityRole="button" accessibilityLabel={t.achievements[d.key][0]} onPress={() => openAchievement(d.key, tier, other)}
               className="items-center gap-1 active:opacity-70" style={{ width: "25%" }}>
               <AchBadge def={d} tier={tier} size={40} />
               <Text size={11} weight="600" className="text-center" numberOfLines={2}>{t.achievements[d.key][0]}</Text>
@@ -125,7 +126,7 @@ function BoardBadge({ d, tier }: { d: AchDef; tier: number }) {
   const hidden = d.secret && !tier;
   const name = hidden ? t.achSecretName : t.achievements[d.key][0];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => openAchievement(d.key, tier)}
+    <Pressable trackFrom="AchUI" accessibilityRole="button" accessibilityLabel={name} onPress={() => openAchievement(d.key, tier)}
       className="items-center gap-1 px-1 active:opacity-70" style={{ width: "25%" }}>
       <AchBadge def={d} tier={tier} size={50} />
       <Text size={11} weight="700" numberOfLines={2} className="text-center" style={{ color: tier ? pal.ink : pal["ink-faint"] }}>{name}</Text>

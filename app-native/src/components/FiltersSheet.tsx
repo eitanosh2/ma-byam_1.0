@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, ScrollView, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useT, notify, logUserEvent, pfToggle, pfSetPrice, pfSetRadius, pfClear, requestLocation } from "@/lib/app";
 import { LANG_DIR } from "@/lib/strings";
@@ -33,7 +34,7 @@ function Section({ title, children, first }: { title: string; children: React.Re
 function Tile({ icon, label, on, onPress }: { icon: string; label: string; on: boolean; onPress: () => void }) {
   const pal = useCol();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+    <Pressable trackFrom="FiltersSheet" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
       className="flex-1 items-center gap-2.5 rounded-2xl bg-card px-2 pb-3 pt-4 active:opacity-80"
       style={{ borderWidth: on ? 2 : 1, borderColor: on ? pal.ink : pal.line }}>
       <Icon name={icon} size={34} color={on ? pal.accent : pal.ink} strokeWidth={1.8} />
@@ -48,7 +49,7 @@ function Segmented({ options, value, onChange }: { options: [string, string][]; 
   return (
     <View className="flex-row overflow-hidden rounded-2xl border border-border bg-card p-1">
       {options.map(([v, label]) => (
-        <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => onChange(v)}
+        <Pressable trackFrom="FiltersSheet" key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => onChange(v)}
           className="flex-1 items-center justify-center rounded-xl py-3" style={v === value ? { borderWidth: 2, borderColor: pal.ink } : undefined}>
           <Text weight={v === value ? "700" : "600"} size={13.5} className="text-ink">{label}</Text>
         </Pressable>
@@ -78,7 +79,7 @@ function PriceHistogram() {
         {counts.map((c, i) => {
           const on = max == null || (i + 1) * step <= max + 0.001 || (max === 0 && i === 0);
           return (
-            <Pressable key={i} accessibilityLabel={t.priceUpTo(Math.round(((i + 1) * step) / 10) * 10)} onPress={() => pick(i)} className="flex-1 justify-end" style={{ height: "100%" }}>
+            <Pressable trackFrom="FiltersSheet" key={i} accessibilityLabel={t.priceUpTo(Math.round(((i + 1) * step) / 10) * 10)} onPress={() => pick(i)} className="flex-1 justify-end" style={{ height: "100%" }}>
               <View style={{ height: `${Math.max(6, (c / top) * 100)}%`, backgroundColor: on ? pal.accent : pal.line, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />
             </Pressable>
           );
@@ -115,7 +116,7 @@ export default function FiltersSheet() {
       <View className="flex-1 bg-background" style={{ direction: LANG_DIR[S.lang], paddingTop: insets.top }}>
         <View className="mx-auto w-full flex-1">
           <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
-            <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} className="size-10 items-center justify-center rounded-full">
+            <Pressable trackFrom="FiltersSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} className="size-10 items-center justify-center rounded-full">
               <Icon name="x" size={20} color={pal.ink} strokeWidth={2.3} />
             </Pressable>
             <Text display weight="700" size={16} className="text-ink">{t.filtersTitle}</Text>
@@ -146,10 +147,10 @@ export default function FiltersSheet() {
             </Section>
           </ScrollView>
           <View className="flex-row items-center justify-between gap-4 border-t border-border bg-background px-5 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
-            <Pressable accessibilityRole="button" onPress={pfClear} className="px-1 py-2">
+            <Pressable trackFrom="FiltersSheet" accessibilityRole="button" onPress={pfClear} className="px-1 py-2">
               <Text display weight="700" size={15} className="text-ink underline">{t.sxClearAll}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={close} className="rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
+            <Pressable trackFrom="FiltersSheet" accessibilityRole="button" onPress={close} className="rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
               <Text display weight="700" size={15} className="text-primary-foreground">{t.showN(n)}</Text>
             </Pressable>
           </View>

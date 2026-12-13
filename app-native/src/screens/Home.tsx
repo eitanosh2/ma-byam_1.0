@@ -1,5 +1,6 @@
 import { GROUP_EMOJI } from "@/components/ui/emoji";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useT, go, notify, recommendedActivities, weekActivities, newestActivities, pfActivities,
   TYPE_GROUPS, typeGroupOf, POSTS_MAX, isRtl, S } from "@/lib/app";
 import { activityTimestamp, bidiIsolate, displayNameOf } from "@/lib/format";
@@ -24,7 +25,7 @@ function Section({ title, mode, children }: { title: string; mode: string; child
     <Cascade style={{ width: "100%", gap: 12 }}>
       <View className="flex-row items-center justify-between">
         <SectionTitle numberOfLines={1} className="min-w-0 flex-shrink">{title}</SectionTitle>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${t.seeAll}: ${title}`} onPress={() => go("archive", { mode })} hitSlop={8}
+        <Pressable trackFrom="Home" accessibilityRole="button" accessibilityLabel={`${t.seeAll}: ${title}`} onPress={() => go("archive", { mode })} hitSlop={8}
           className="size-9 items-center justify-center rounded-full bg-accent active:opacity-70">
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.accent} strokeWidth={2.4} />
         </Pressable>
@@ -38,7 +39,7 @@ function Section({ title, mode, children }: { title: string; mode: string; child
 function SearchPill() {
   const t = useT(); const pal = useCol();
   return (
-    <Pressable accessibilityRole="search" accessibilityLabel={t.searchStart} onPress={() => { S.filterSheetOpen = true; notify(); }}
+    <Pressable trackFrom="Home" accessibilityRole="search" accessibilityLabel={t.searchStart} onPress={() => { S.filterSheetOpen = true; notify(); }}
       className="min-h-[60px] w-full flex-row items-center justify-center gap-2.5 rounded-full border border-border bg-card active:opacity-90"
       style={SHADOW.pill}>
       <Icon name="search" size={19} color={pal.ink} strokeWidth={2.4} />

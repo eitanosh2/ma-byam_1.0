@@ -21,5 +21,5 @@ export function FollowButton({ userId, isPrivate, relationship, onChange, fromSu
     } finally { lock.current = false; setBusy(false); onChange?.(); }
   };
   const label = relationship === "accepted" ? t.followingBtn : relationship === "pending" ? t.requestedBtn : t.followBtn;
-  return <Button size="sm" disabled={busy} onPress={run} variant={relationship ? "outline" : "default"} label={label} />;
+  return <Button trackFrom="FollowButton" size="sm" disabled={busy} onPress={run} variant={relationship ? "outline" : "default"} label={label} />;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { searchUsers } from "@/lib/app";
 import { recommendedUsers } from "@/lib/social";
 import { displayNameOf } from "@/lib/format";
@@ -46,7 +47,7 @@ export function FriendPicker({ friends, sel, toggle, exclude = [] }: {
   const row = (u: any) => {
     const on = sel.has(u.id);
     return (
-      <Pressable key={u.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(u.id)}
+      <Pressable trackFrom="FriendPicker" key={u.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(u.id)}
         className={"flex-row items-center gap-3 rounded-xl border px-3 py-2 " + (on ? "border-primary bg-accent" : "border-border bg-card")}>
         <UserAvatar u={u} size={36} />
         <View className="flex-1"><Text weight="700">{displayNameOf(u)}</Text><Text size={12.5} className="text-ink-soft">@{u.username}</Text></View>

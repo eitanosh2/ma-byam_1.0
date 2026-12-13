@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Keyboard, ScrollView, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import {
   S, useApp, L as getT, isRtl, back, openDetail, passesPF, pfActive, pfOrigin, pfPlaceList,
   pfToggle, pfSetRadius, pfClear, notify, requestLocation, distanceText, MAP_RADII, logUserEvent, ensureLocation, allowLocation, logAction
@@ -48,12 +49,12 @@ export function PfDistSection() {
           <Chip on={pf.radius === null} label={t.chipAll} onPress={() => pfSetRadius(null)} />
           {MAP_RADII.map(r => <Chip key={r} on={pf.radius === r} label={t.mapKm(r)} onPress={() => pfSetRadius(r)} />)}
         </View>
-      ) : S.locStatus === "denied" ? <MapNote text={t.locDenied} btn={<Button size="sm" label={t.permAllow} onPress={allowLocation} />} />
-        : S.locStatus === "off" ? <MapNote text={t.locOffMap} btn={<Button size="sm" label={t.permAllow} onPress={allowLocation} />} />
+      ) : S.locStatus === "denied" ? <MapNote text={t.locDenied} btn={<Button trackFrom="MapScreen" size="sm" label={t.permAllow} onPress={allowLocation} />} />
+        : S.locStatus === "off" ? <MapNote text={t.locOffMap} btn={<Button trackFrom="MapScreen" size="sm" label={t.permAllow} onPress={allowLocation} />} />
         : S.locStatus === "asking" ? <MapNote text={t.locAsking} />
-        : S.locStatus === "unavailable" ? <MapNote text={t.locUnavailable} btn={<Button size="sm" label={t.locRetry} onPress={requestLocation} />} />
-        : <MapNote text={t.locNeededForRadius} btn={<Button size="sm" label={t.locAllow} onPress={requestLocation} />} />}
-      {pf.anchor ? <Button variant="ghost" size="sm" label={t.mapClearAddress} onPress={() => { pf.anchor = null; pf.originMode = "me"; notify(); }} /> : null}
+        : S.locStatus === "unavailable" ? <MapNote text={t.locUnavailable} btn={<Button trackFrom="MapScreen" size="sm" label={t.locRetry} onPress={requestLocation} />} />
+        : <MapNote text={t.locNeededForRadius} btn={<Button trackFrom="MapScreen" size="sm" label={t.locAllow} onPress={requestLocation} />} />}
+      {pf.anchor ? <Button trackFrom="MapScreen" variant="ghost" size="sm" label={t.mapClearAddress} onPress={() => { pf.anchor = null; pf.originMode = "me"; notify(); }} /> : null}
     </View>
   );
 }
@@ -154,7 +155,7 @@ export default function MapScreen() {
           {results.length > 0 && <>
             <Text display weight="700" size={12} className="text-ink-faint">{t.mapAddressesFound}</Text>
             {results.map((r, i) => (
-              <Pressable key={i} accessibilityRole="button" className="flex-row items-center gap-2.5 rounded-xl px-2 py-2.5 active:bg-secondary"
+              <Pressable trackFrom="MapScreen" key={i} accessibilityRole="button" className="flex-row items-center gap-2.5 rounded-xl px-2 py-2.5 active:bg-secondary"
                 onPress={() => {
                   pf.anchor = { lat: r.lat, lng: r.lng, label: r.label };
                   pf.originMode = "anchor";
@@ -166,7 +167,7 @@ export default function MapScreen() {
           </>}
           {err ? <MapNote text={err} /> : null}
           {!qq ? <Text display weight="700" size={12} className="text-ink-faint">{t.mapSearchHint}</Text>
-            : !loading && !results.length && !err ? <Button size="sm" label={t.mapSearchAddress} onPress={() => geocode(qq)} /> : null}
+            : !loading && !results.length && !err ? <Button trackFrom="MapScreen" size="sm" label={t.mapSearchAddress} onPress={() => geocode(qq)} /> : null}
         </View>
       );
     }
@@ -182,7 +183,7 @@ export default function MapScreen() {
               <Chip key={p} on={pf.places.includes(p)} label={p} onPress={() => pfToggle("places", p)} />))}
           </View>
         )}
-        {pfActive() > 0 ? <Button variant="ghost" size="sm" label={t.filterClear} onPress={pfClear} /> : null}
+        {pfActive() > 0 ? <Button trackFrom="MapScreen" variant="ghost" size="sm" label={t.filterClear} onPress={pfClear} /> : null}
       </View>
     );
   }
@@ -199,9 +200,9 @@ export default function MapScreen() {
         <View key={i} className="gap-1 rounded-2xl border border-border bg-card p-3">
           <View className="flex-row items-center justify-between gap-2">
             <Text weight="700" className="flex-1">{items[0].location_name || items[0].neighborhood || ""}</Text>
-            <Button size="sm" label={t.mapNavigate} onPress={() => openUrl(googleDirectionsUrl(items[0].lat, items[0].lng))} />
+            <Button trackFrom="MapScreen" size="sm" label={t.mapNavigate} onPress={() => openUrl(googleDirectionsUrl(items[0].lat, items[0].lng))} />
           </View>
-          {items.map(a => <Pressable key={a.id} onPress={() => openDetail(a.id)}><Text size={13.5} className="text-ink-soft">{a.title}</Text></Pressable>)}
+          {items.map(a => <Pressable trackFrom="MapScreen" key={a.id} onPress={() => openDetail(a.id)}><Text size={13.5} className="text-ink-soft">{a.title}</Text></Pressable>)}
         </View>))}
     </ScrollView>
   );
@@ -209,7 +210,7 @@ export default function MapScreen() {
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-3">
-        <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => back("home")}
+        <Pressable trackFrom="MapScreen" accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={() => back("home")}
           className="size-10 items-center justify-center rounded-full border border-border bg-card">
           <Icon name={rtl ? "chevronBack" : "chevron"} color={pal.ink} />
         </Pressable>
@@ -227,12 +228,12 @@ export default function MapScreen() {
               onChangeText={v => { setQ(v); setResults([]); setErr(""); seq.current++; setLoading(false); setPanel("search"); }}
               onSubmitEditing={() => { setPanel("search"); geocode(q.trim()); }}
               className="min-h-11 flex-1 border-0 bg-transparent px-0" />
-            <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setPanel("search"); geocode(q.trim()); Keyboard.dismiss(); }}
+            <Pressable trackFrom="MapScreen" accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setPanel("search"); geocode(q.trim()); Keyboard.dismiss(); }}
               className="size-9 items-center justify-center rounded-full bg-primary"><Icon name="search" size={16} color={pal["accent-ink"]} /></Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pb-0.5">
             {chips.map(([k, label, n]) => (
-              <Pressable key={k} accessibilityRole="button" accessibilityState={{ expanded: panel === k }} onPress={() => setPanel(panel === k ? null : k)}
+              <Pressable trackFrom="MapScreen" key={k} accessibilityRole="button" accessibilityState={{ expanded: panel === k }} onPress={() => setPanel(panel === k ? null : k)}
                 className={cn("flex-row items-center gap-1 rounded-full border py-2 ps-3.5 pe-2.5", n ? "border-primary bg-primary" : "border-input bg-card")} style={{ elevation: 3 }}>
                 <Text display weight="700" size={13} className={n ? "text-primary-foreground" : "text-ink"}>{label}{k !== "dist" && n ? ` · ${n}` : ""}</Text>
                 <View style={{ transform: [{ rotate: panel === k ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={16} color={n ? pal["accent-ink"] : pal.ink} strokeWidth={2.1} /></View>
@@ -247,7 +248,7 @@ export default function MapScreen() {
         {list.length === 0 && !panel ? (
           <View style={{ position: "absolute", top: 110, start: 14, end: 14 }} className="items-center gap-1 rounded-2xl bg-card px-3.5 py-3"><Scene name="map" height={64} /><Text size={13} className="text-center text-ink-soft">{t.mapEmpty}</Text></View>) : null}
 
-        <Pressable accessibilityRole="button" accessibilityLabel={t.locMe}
+        <Pressable trackFrom="MapScreen" accessibilityRole="button" accessibilityLabel={t.locMe}
           onPress={() => { if (S.userLoc) setFly({ lat: S.userLoc.lat, lng: S.userLoc.lng, zoom: 14, nonce: Date.now() }); allowLocation(); }}
           style={{ position: "absolute", bottom: selItems ? 190 : 24, end: 12, elevation: 4 }} className="size-11 items-center justify-center rounded-full border border-border bg-card">
           <Icon name="locate" size={22} color={pal.accent} />
@@ -258,10 +259,10 @@ export default function MapScreen() {
             <View className="flex-row items-center gap-1.5">
               <Icon name="pin" size={15} color={pal["ink-faint"]} />
               <Text display weight="700" size={12} className="flex-1 text-ink-faint">{selItems[0].location_name || selItems[0].neighborhood || ""}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={() => setSel(null)} hitSlop={8}><Icon name="x" size={16} color={pal["ink-faint"]} /></Pressable>
+              <Pressable trackFrom="MapScreen" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={() => setSel(null)} hitSlop={8}><Icon name="x" size={16} color={pal["ink-faint"]} /></Pressable>
             </View>
             {selItems.slice(0, 6).map(a => (
-              <Pressable key={a.id} accessibilityRole="button" onPress={() => openDetail(a.id)} className="flex-row items-center gap-2.5 rounded-xl px-1.5 py-2 active:bg-secondary">
+              <Pressable trackFrom="MapScreen" key={a.id} accessibilityRole="button" onPress={() => openDetail(a.id)} className="flex-row items-center gap-2.5 rounded-xl px-1.5 py-2 active:bg-secondary">
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: CATEGORY_COLOR[a.category] || "#0A8FBF" }} />
                 <View className="min-w-0 flex-1">
                   <Text display weight="700" size={13.5} numberOfLines={1}>{a.title}</Text>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, View } from "react-native";
+import { Animated, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useT, goRoot, logUserEvent, awardAchievements, baseFavorites, categoryOrder, topicsForCategory,
   matchesQuery, sortFavorites } from "@/lib/app";
 import { CATEGORY_COLOR } from "@/lib/format";
@@ -73,7 +74,7 @@ export default function Favorites() {
 
       {!all.length ? (
         <EmptyState scene="favorites" height={130} title={t.favEmptyTitle} body={t.favEmptyNoFavoritesMsg}>
-          <Pressable accessibilityRole="button" onPress={() => goRoot("home")} className="min-h-[54px] w-[260px] items-center justify-center rounded-full bg-primary px-[22px] py-3.5 active:opacity-90">
+          <Pressable trackFrom="Favorites" accessibilityRole="button" onPress={() => goRoot("home")} className="min-h-[54px] w-[260px] items-center justify-center rounded-full bg-primary px-[22px] py-3.5 active:opacity-90">
             <Text display weight="700" size={16} className="text-primary-foreground">{t.favEmptyNoFavoritesCta}</Text>
           </Pressable>
         </EmptyState>
@@ -101,7 +102,7 @@ export default function Favorites() {
             <View className="w-full" style={{ zIndex: 20 }}>
               <View className="flex-row items-center justify-between">
                 <Text size={13} weight="600" className="text-ink-soft">{t.sxPlaceCount(visible.length)}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={t.favSortLabel} accessibilityState={{ expanded: sortOpen }} onPress={() => setSortOpen(o => !o)}
+                <Pressable trackFrom="Favorites" accessibilityRole="button" accessibilityLabel={t.favSortLabel} accessibilityState={{ expanded: sortOpen }} onPress={() => setSortOpen(o => !o)}
                   className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3.5 active:opacity-80" style={{ height: 36 }}>
                   <Icon name="sort" size={15} color={pal.ink} strokeWidth={2.2} />
                   <Text size={13} weight="700" className="text-ink">{(sorts.find(([v]) => v === favState.sort) || sorts[0])[1]}</Text>
@@ -111,7 +112,7 @@ export default function Favorites() {
               {sortOpen && (
                 <View className="rounded-2xl border border-border bg-card p-1.5" style={[SHADOW.card, { marginTop: 8, alignSelf: "flex-end", width: 240 }]}>
                   {sorts.map(([v, label], i) => (
-                    <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: favState.sort === v }}
+                    <Pressable trackFrom="Favorites" key={v} accessibilityRole="button" accessibilityState={{ selected: favState.sort === v }}
                       onPress={() => { favState.sort = v; setSortOpen(false); rerender(); }}
                       className="flex-row items-center justify-between gap-3 rounded-xl px-3 py-2.5 active:opacity-70" style={favState.sort === v ? { backgroundColor: pal["accent-wash"] } : undefined}>
                       <Text size={14} weight={favState.sort === v ? "700" : "400"} className={favState.sort === v ? "text-primary" : "text-ink"}>{label}</Text>
@@ -124,7 +125,7 @@ export default function Favorites() {
           </View>
           {!visible.length && !ghosts.length ? (
             <EmptyState scene="noResults" body={t.emptyStateMsg}>
-              <Pressable accessibilityRole="button" onPress={clear} className="min-h-[50px] w-[220px] items-center justify-center rounded-full bg-accent px-[22px] py-3 active:opacity-80">
+              <Pressable trackFrom="Favorites" accessibilityRole="button" onPress={clear} className="min-h-[50px] w-[220px] items-center justify-center rounded-full bg-accent px-[22px] py-3 active:opacity-80">
                 <Text display weight="700" size={16} className="text-primary">{t.clearFiltersBtn}</Text>
               </Pressable>
             </EmptyState>

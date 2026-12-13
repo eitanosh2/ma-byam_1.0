@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { SvgXml } from "react-native-svg";
 import { S, useT, back, openDetail, getRelationship, canViewProfile, loadFavoritesFor } from "@/lib/app";
 import { sb } from "@/lib/supabase";
@@ -63,7 +64,7 @@ export default function OtherProfileScreen() {
   // a flex-row overlay (justify-start follows the direction on web and native; absolute start: does not on web)
   const backBtn = (
     <View style={{ position: "absolute", top: 12, left: 0, right: 0, zIndex: 10 }} className="flex-row px-3" pointerEvents="box-none">
-      <Pressable accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={goBack}
+      <Pressable trackFrom="OtherProfile" accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={goBack}
         className="size-10 items-center justify-center rounded-full bg-background/85">
         <Icon name={rtl ? "chevronBack" : "chevron"} color={pal.ink} />
       </Pressable>

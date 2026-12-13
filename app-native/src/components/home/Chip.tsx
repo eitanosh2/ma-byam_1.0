@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { Icon } from "@/components/shared/Svg";
 import { EmojiTile } from "@/components/ui/emoji-tile";
 import { CATEGORY_EMOJI, Emoji, useEmojiPlay, type EmojiName } from "@/components/ui/emoji";
@@ -23,7 +24,7 @@ export function Chip({ on, label, onClick, small, cat, color, emoji, icon, fill,
   if (pic) return <EmojiTile pic={pic} label={label} on={on} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
   if (icon && !fill) return <EmojiTile glyph={<Icon name={icon} size={small ? 16 : 19} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} />} label={label} on={on} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
+    <Pressable trackFrom="Chip" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
       className={(fill ? "pe-1 gap-1 flex-1 justify-center" : small ? "pe-[11px]" : "pe-[13px]") + " flex-row items-center gap-2 active:opacity-80"}
       style={{ backgroundColor: bg, borderColor: border, borderWidth: 1.5, paddingStart: fill ? 4 : small ? 11 : 13, height: small ? 34 : 40, borderRadius: small ? 10 : 12, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={D - 4} play={play} />

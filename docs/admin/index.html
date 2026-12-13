@@ -1,0 +1,758 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>מה בי״ם · לוח ניהול</title>
+<style>
+  :root { --bg:#fbf6e4; --ink:#111; --line:#d9d2b4; --muted:#6b6650; --accent:#0a8fb5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); direction:rtl; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  button { font:inherit; border:1px solid var(--ink); background:var(--ink); color:#fff; padding:8px 14px; border-radius:6px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  input { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:6px; width:100%; background:#fff; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .hidden { display:none !important; }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .msg { color:#b3261e; font-size:14px; min-height:20px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .big { font-size:28px; font-weight:700; }
+  .panels { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .panel-empty { border:1px dashed var(--line); border-radius:10px; padding:24px; text-align:center; color:var(--muted); grid-column:1/-1; }
+  .tabs { border-bottom:1px solid var(--line); margin-bottom:16px; }
+  button.tab { background:transparent; color:var(--ink); border-color:transparent; border-bottom:2px solid transparent; border-radius:0; padding:8px 4px; margin-left:14px; }
+  button.tab.on { border-bottom-color:var(--accent); font-weight:700; }
+  .subtabs { display:flex; gap:4px; margin-bottom:14px; }
+  button.subtab { background:#fff; color:var(--ink); border:1px solid var(--line); padding:5px 12px; font-size:13px; border-radius:6px; }
+  button.subtab.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .table-outer { position:relative; }
+  .table-wrap { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .scroll-bar { position:sticky; top:8px; height:0; z-index:5; }
+  .scroll-arrow { position:absolute; top:8px; z-index:2; width:36px; height:36px; border-radius:50%; padding:0; font-size:20px; line-height:1; background:rgba(17,17,17,.85); color:#fff; border:none; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+  .scroll-arrow.hidden { display:none; }
+  .scroll-arrow.left { left:8px; }
+  .scroll-arrow.right { right:8px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top; white-space:nowrap; }
+  th { background:#f3eed6; position:sticky; top:0; font-weight:600; }
+  td.wrap { white-space:normal; min-width:160px; }
+  .tag { display:inline-block; background:#eef6f9; border-radius:4px; padding:1px 6px; margin:1px; }
+  .ach-icons { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+  .ach-tile { text-align:center; padding:10px 6px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  .ach-ico svg { display:block; margin:0 auto 6px; }
+  .ach-name { font-weight:600; font-size:13px; margin-bottom:2px; }
+  .ach-tiers { font-size:12px; color:var(--muted); margin-top:6px; border-top:1px solid var(--line); padding-top:6px; }
+  .ach-n { font-weight:700; font-size:18px; }
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; }
+  .stat-card h2 { font-size:15px; margin:0 0 10px; }
+  .seg-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .seg-head h2 { margin:0; }
+  .mode { display:flex; gap:4px; }
+  .mode button { background:#fff; color:var(--ink); border:1px solid var(--line); padding:4px 10px; font-size:12px; border-radius:6px; }
+  .mode button.on { background:var(--ink); color:#fff; }
+  .bar-row { display:grid; grid-template-columns:110px 1fr 70px; gap:8px; align-items:center; font-size:13px; margin-bottom:6px; }
+  .bar-track { background:#f3eed6; border-radius:4px; height:10px; overflow:hidden; }
+  .bar-fill { background:var(--accent); height:100%; }
+  .bar-val { color:var(--muted); text-align:left; white-space:nowrap; }
+  .pie-wrap { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .pie-wrap svg { width:170px; height:170px; flex:none; }
+  .legend { flex:1; min-width:150px; font-size:13px; }
+  .legend div { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+  .sw { width:12px; height:12px; border-radius:3px; flex:none; }
+</style>
+</head>
+<body>
+
+<header><h1>מה בי״ם · לוח ניהול</h1></header>
+
+<main>
+  <!-- Shared password gate -->
+  <section id="gate" class="card" style="max-width:380px;margin:40px auto;">
+    <div class="field">
+      <label for="pw">סיסמת הלוח</label>
+      <input id="pw" type="password" autocomplete="off">
+    </div>
+    <div class="msg" id="gateMsg"></div>
+    <button id="enterBtn" style="width:100%">כניסה</button>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dash" class="hidden">
+    <div class="tabs">
+      <button class="tab on" data-tab="overview">סקירה</button>
+      <button class="tab" data-tab="users">משתמשים</button>
+      <button class="tab" data-tab="ach">הישגים</button>
+      <button class="tab" data-tab="press">לחיצות</button>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div class="muted" id="stamp">—</div>
+      <button id="refreshBtn">רענון</button>
+    </div>
+    <div class="msg" id="dashMsg"></div>
+
+    <!-- Overview: raw / statistics -->
+    <div id="tab-overview">
+      <div class="subtabs" data-scope="overview">
+        <button class="subtab on" data-sub="raw">נתונים גולמיים</button>
+        <button class="subtab" data-sub="stats">סטטיסטיקה</button>
+      </div>
+      <div id="overview-raw">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>מדד</th><th>ערך</th></tr></thead>
+            <tbody id="overviewRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="overview-stats" class="hidden">
+        <div class="panels" id="panels"></div>
+      </div>
+    </div>
+
+    <!-- Users: raw / statistics -->
+    <div id="tab-users" class="hidden">
+      <div class="subtabs" data-scope="users">
+        <button class="subtab on" data-sub="raw">נתונים גולמיים</button>
+        <button class="subtab" data-sub="stats">סטטיסטיקה</button>
+      </div>
+
+      <div id="users-raw">
+        <div class="field"><input id="userSearch" type="search" placeholder="חיפוש לפי שם, שם משתמש, בית ספר או אזור"></div>
+        <div class="muted" id="userCount" style="margin-bottom:8px;"></div>
+        <div class="table-outer">
+          <div class="scroll-bar">
+            <button class="scroll-arrow left hidden" id="scrollLeftBtn" aria-label="גלילה שמאלה">‹</button>
+            <button class="scroll-arrow right hidden" id="scrollRightBtn" aria-label="גלילה ימינה">›</button>
+          </div>
+          <div class="table-wrap" id="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>שם תצוגה</th><th>שם משתמש</th><th>שם פרטי</th><th>שם משפחה</th>
+                  <th>גיל</th><th>כיתה</th><th>בית ספר</th><th>אזור</th>
+                  <th>סוגי פעילות</th><th>תחומי עניין</th><th>נשמר לאחרונה</th>
+                  <th>הצטרף</th><th>תפקיד</th><th>פרופיל</th>
+                </tr>
+              </thead>
+              <tbody id="userRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="users-stats" class="hidden">
+        <div class="panels" id="statTotals" style="margin-bottom:14px;"></div>
+        <div class="stat-grid" id="statSegments"></div>
+      </div>
+    </div>
+
+    <!-- Achievements: raw / statistics -->
+    <div id="tab-ach" class="hidden">
+      <div class="subtabs" data-scope="ach">
+        <button class="subtab on" data-sub="raw">נתונים גולמיים</button>
+        <button class="subtab" data-sub="stats">סטטיסטיקה</button>
+      </div>
+      <div id="ach-raw">
+        <div class="field"><input id="achSearch" type="search" placeholder="חיפוש לפי שם משתמש או הישג"></div>
+        <div class="muted" id="achCount" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>שם תצוגה</th><th>שם משתמש</th><th>הישג</th><th>הושג בתאריך</th></tr></thead>
+            <tbody id="achRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="ach-stats" class="hidden">
+        <div class="panels" id="achTotals" style="margin-bottom:14px;"></div>
+        <div class="stat-grid" id="achSegments"></div>
+      </div>
+    </div>
+
+    <!-- Button presses: raw / statistics -->
+    <div id="tab-press" class="hidden">
+      <div class="subtabs" data-scope="press">
+        <button class="subtab on" data-sub="raw">נתונים גולמיים</button>
+        <button class="subtab" data-sub="stats">סטטיסטיקה</button>
+      </div>
+      <div id="press-raw">
+        <div class="field"><input id="pressSearch" type="search" placeholder="חיפוש לפי משתמש, כפתור או מסך"></div>
+        <div class="muted" id="pressCount" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>זמן</th><th>שם תצוגה</th><th>שם משתמש</th><th>מסך</th><th>כפתור</th><th>קובץ</th></tr></thead>
+            <tbody id="pressRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="press-stats" class="hidden">
+        <div class="panels" id="pressTotals" style="margin-bottom:14px;"></div>
+        <div class="stat-grid" id="pressSegments"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Generated from app-native/src/art/achBadge.ts and app-native/src/lib/achDefs.ts. Re-generate when either changes.
+const HEART = "M12 20.6C5.2 16.2 3 12.7 3 9.6 3 6.9 5.1 5 7.5 5c1.9 0 3.4 1 4.5 2.6C13.1 6 14.6 5 16.5 5 18.9 5 21 6.9 21 9.6c0 3.1-2.2 6.6-9 11z";
+const STAR = "M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z";
+const rays = (cx, cy, r1, r2, n, a, w = 2) =>
+  Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
+    const f = (r) => `${(cx + Math.cos(t) * r).toFixed(1)} ${(cy + Math.sin(t) * r).toFixed(1)}`;
+    return `<path d="M${f(r1)}L${f(r2)}" stroke="${a}" stroke-width="${w}" stroke-linecap="round"/>`;
+  }).join("");
+
+const ACH_GLYPHS = {
+  heart: (a, b) => `<path d="${HEART}" fill="${a}"/><path d="M7.6 8.2c-1 .3-1.6 1.1-1.7 2.2" stroke="${b}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`,
+  tag: (a, b) => `<path d="M3.5 11.6V4.8c0-.7.6-1.3 1.3-1.3h6.8c.4 0 .7.1.9.4l8 8c.5.5.5 1.4 0 1.9l-6.7 6.7c-.5.5-1.4.5-1.9 0l-8-8c-.3-.2-.4-.5-.4-.9z" fill="${a}"/><circle cx="8" cy="8" r="1.8" fill="${b}"/>`,
+  calendar: (a, b) => `<rect x="3.5" y="5" width="17" height="15.5" rx="2.6" fill="${a}"/><rect x="3.5" y="5" width="17" height="4.6" rx="2" fill="${b}"/><path d="M8 3v4M16 3v4" stroke="${a}" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="14.4" r="1.3" fill="${b}"/><circle cx="12" cy="14.4" r="1.3" fill="${b}"/><circle cx="15.5" cy="14.4" r="1.3" fill="${b}"/>`,
+  compass: (a, b) => `<circle cx="12" cy="12" r="8.6" fill="${a}"/><path d="M15.8 8.2l-2.5 5.1-5.1 2.5 2.5-5.1z" fill="${b}"/><circle cx="12" cy="12" r="1.3" fill="${a}"/>`,
+  pin: (a, b) => `<path d="M12 21.5s-6.8-6.2-6.8-11.6a6.8 6.8 0 0 1 13.6 0c0 5.4-6.8 11.6-6.8 11.6z" fill="${a}"/><circle cx="12" cy="9.9" r="2.6" fill="${b}"/>`,
+  map: (a, b) => `<path d="M3.5 6.2l5.5-2.2 6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2z" fill="${a}"/><path d="M9 4v13.8M15 6.2V20" stroke="${b}" stroke-width="1.6"/>`,
+  layers: (a, b) => `<path d="M12 3.5l8.5 4.6-8.5 4.6-8.5-4.6z" fill="${a}"/><path d="M4.6 11.8l7.4 4 7.4-4 1.1.6-8.5 4.6-8.5-4.6z" fill="${b}"/><path d="M4.6 15.6l7.4 4 7.4-4 1.1.6-8.5 4.6-8.5-4.6z" fill="${a}"/>`,
+  steps: (a, b) => `<ellipse cx="8" cy="7.4" rx="2.8" ry="4.2" fill="${a}" transform="rotate(-10 8 7.4)"/><circle cx="8.8" cy="14" r="2" fill="${b}"/><ellipse cx="16" cy="11.4" rx="2.8" ry="4.2" fill="${a}" transform="rotate(10 16 11.4)"/><circle cx="15.2" cy="18" r="2" fill="${b}"/>`,
+  search: (a, b) => `<circle cx="10.5" cy="10.5" r="6.5" fill="${a}"/><circle cx="10.5" cy="10.5" r="3.6" fill="${b}"/><path d="M15.4 15.4l5 5" stroke="${a}" stroke-width="3" stroke-linecap="round"/>`,
+  flame: (a, b) => `<path d="M12 21c-4 0-6.6-2.7-6.6-6.2 0-3.6 2.6-5.6 3.6-8.8.8 1.6 1.6 2.5 2.6 3 .2-2.6 1.4-4.6 3-6 .4 3.6 4 5.8 4 10.4 0 4.3-2.7 7.6-6.6 7.6z" fill="${a}"/><path d="M12 21c-1.8 0-3-1.2-3-2.9 0-2 1.6-2.7 2.3-4.6.9 1.3 3.7 2.3 3.7 4.6 0 1.7-1.2 2.9-3 2.9z" fill="${b}"/>`,
+  repeat: (a, b) => `<path d="M5 12a7 7 0 0 1 11.9-5M19 12a7 7 0 0 1-11.9 5" stroke="${a}" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="M18.4 2.6l.2 5.6-5.4-1z" fill="${a}"/><path d="M5.6 21.4l-.2-5.6 5.4 1z" fill="${a}"/><circle cx="12" cy="12" r="2.2" fill="${b}"/>`,
+  sun: (a, b) => `<circle cx="12" cy="12" r="4.8" fill="${a}"/>${rays(12, 12, 7.4, 9.8, 8, a, 2.2)}<path d="M9.4 11.4h5.2" stroke="${b}" stroke-width="2" stroke-linecap="round"/>`,
+  userPlus: (a, b) => `<circle cx="10" cy="8" r="3.8" fill="${a}"/><path d="M3 20c.3-4 3.2-6.4 7-6.4s6.7 2.4 7 6.4z" fill="${a}"/><path d="M18.5 6.6v6M15.5 9.6h6" stroke="${a}" stroke-width="2.4" stroke-linecap="round"/><circle cx="10" cy="8" r="1.4" fill="${b}"/>`,
+  people: (a, b) => `<circle cx="9" cy="8.4" r="3.6" fill="${a}"/><path d="M2.6 19.6c.3-3.8 2.9-6 6.4-6s6.1 2.2 6.4 6z" fill="${a}"/><circle cx="16.6" cy="9.2" r="2.8" fill="${b}"/><path d="M14.6 13.9c.6-.2 1.3-.3 2-.3 2.7 0 4.6 1.8 4.8 5h-4.3c-.3-1.9-1.2-3.5-2.5-4.7z" fill="${b}"/>`,
+  checklist: (a, b) => `<rect x="4.5" y="3.5" width="15" height="17.5" rx="2.6" fill="${a}"/><path d="M8 9l1.4 1.4L12 7.8M8 15l1.4 1.4L12 13.8M14 9h2.4M14 15h2.4" stroke="${b}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+  bubbles: (a, b) => `<path d="M17.4 8.4h1.4c1 0 1.8.8 1.8 1.8v5.2c0 1-.8 1.8-1.8 1.8v2.6l-3.2-2.6h-4.4c-1 0-1.8-.8-1.8-1.8z" fill="${b}"/><path d="M3.5 6.4c0-1.3 1-2.4 2.4-2.4h8.8c1.3 0 2.4 1 2.4 2.4v5.2c0 1.3-1 2.4-2.4 2.4H9l-3.6 3v-3c-1.1-.2-1.9-1.1-1.9-2.4z" fill="${a}"/>`,
+  megaphone: (a, b) => `<path d="M4 9.6v4.8c0 .6.4 1 1 1h2.4l7.8 4.2c.7.4 1.6-.1 1.6-.9V5.3c0-.8-.9-1.3-1.6-.9L7.4 8.6H5c-.6 0-1 .4-1 1z" fill="${a}"/><path d="M19.4 9a4 4 0 0 1 0 6" stroke="${a}" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M7.4 9v6" stroke="${b}" stroke-width="1.6"/>`,
+  gift: (a, b) => `<path d="M12 8.2c-1.6-3.6-5.6-4-5.6-1.6 0 1.4 2.2 1.6 5.6 1.6zM12 8.2c1.6-3.6 5.6-4 5.6-1.6 0 1.4-2.2 1.6-5.6 1.6z" fill="${a}"/><rect x="3.5" y="8.4" width="17" height="4.4" rx="1.2" fill="${a}"/><rect x="5" y="12.8" width="14" height="8" rx="1.4" fill="${a}"/><path d="M12 8.4v12.4M3.5 12.8h17" stroke="${b}" stroke-width="2"/>`,
+  door: (a, b) => `<path d="M6 21V4.6c0-.6.4-1.1 1-1.2l8.6-1.2c.7-.1 1.4.5 1.4 1.2V21z" fill="${a}"/><circle cx="13.6" cy="12.4" r="1.4" fill="${b}"/><path d="M4 21h16" stroke="${a}" stroke-width="2" stroke-linecap="round"/>`,
+  orbit: (a, b) => `<ellipse cx="12" cy="12" rx="9.4" ry="4.2" stroke="${a}" stroke-width="2" fill="none" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="4" fill="${a}"/><circle cx="19.8" cy="8.4" r="2" fill="${a}"/><circle cx="12" cy="12" r="1.6" fill="${b}"/>`,
+  globe: (a, b) => `<circle cx="12" cy="12" r="8.6" fill="${a}"/><path d="M3.6 12h16.8M12 3.4c2.6 2.4 3.8 5.4 3.8 8.6s-1.2 6.2-3.8 8.6c-2.6-2.4-3.8-5.4-3.8-8.6S9.4 5.8 12 3.4z" stroke="${b}" stroke-width="1.5" fill="none"/>`,
+  wave: (a, b) => `<path d="M2.6 12c2.1-4.2 4.2-4.2 6.3 0s4.2 4.2 6.3 0 4.2-4.2 6.2 0" stroke="${a}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="5.6" cy="5.4" r="2.4" fill="${a}"/><circle cx="18.4" cy="18.6" r="2.4" fill="${a}"/><circle cx="5.6" cy="5.4" r="1" fill="${b}"/><circle cx="18.4" cy="18.6" r="1" fill="${b}"/>`,
+  flag: (a, b) => `<path d="M6 21V3.8" stroke="${a}" stroke-width="2.4" stroke-linecap="round"/><path d="M7 4.2h12l-2.8 4.2L19 12.6H7z" fill="${a}"/><circle cx="11.4" cy="8.4" r="1.6" fill="${b}"/>`,
+  star: (a, b) => `<path d="${STAR}" fill="${a}"/><path d="M12 6.8l1.4 2.9" stroke="${b}" stroke-width="1.6" stroke-linecap="round"/>`,
+  mic: (a, b) => `<rect x="8.6" y="2.8" width="6.8" height="11.4" rx="3.4" fill="${a}"/><path d="M5.6 11a6.4 6.4 0 0 0 12.8 0" stroke="${a}" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M12 17.4v3.4M8.6 21h6.8" stroke="${a}" stroke-width="2" stroke-linecap="round"/><path d="M10.2 6.4h3.6M10.2 9.2h3.6" stroke="${b}" stroke-width="1.5" stroke-linecap="round"/>`,
+  ticket: (a, b) => `<path d="M3.4 8.2V6.4c0-.8.6-1.4 1.4-1.4h14.4c.8 0 1.4.6 1.4 1.4v1.8a3.8 3.8 0 0 0 0 7.6v1.8c0 .8-.6 1.4-1.4 1.4H4.8c-.8 0-1.4-.6-1.4-1.4v-1.8a3.8 3.8 0 0 0 0-7.6z" fill="${a}"/><path d="M12.6 7.6v1.6M12.6 11.2v1.6M12.6 14.8v1.6" stroke="${b}" stroke-width="1.6" stroke-linecap="round"/>`,
+  icecream: (a, b) => `<path d="M7.4 11.8h9.2L12 21.6z" fill="${a}"/><path d="M9.4 14.4l3.4 3M10.6 12.4l4 3.4" stroke="${b}" stroke-width="1.2"/><circle cx="9.4" cy="9" r="3.4" fill="${a}"/><circle cx="14.6" cy="9" r="3.4" fill="${a}"/><circle cx="12" cy="5.6" r="3.2" fill="${a}"/><circle cx="12" cy="5.6" r="1.4" fill="${b}"/>`,
+  group: (a, b) => `<circle cx="5.4" cy="9.4" r="2.4" fill="${b}"/><path d="M1.6 18.6c.2-2.8 1.7-4.4 3.8-4.4 1 0 1.9.3 2.5.9-.9 1-1.5 2.3-1.7 3.5z" fill="${b}"/><circle cx="18.6" cy="9.4" r="2.4" fill="${b}"/><path d="M22.4 18.6c-.2-2.8-1.7-4.4-3.8-4.4-1 0-1.9.3-2.5.9.9 1 1.5 2.3 1.7 3.5z" fill="${b}"/><circle cx="12" cy="7.4" r="3.2" fill="${a}"/><path d="M6.8 18.8c.2-3.4 2.3-5.6 5.2-5.6s5 2.2 5.2 5.6z" fill="${a}"/>`,
+  pencil: (a, b) => `<path d="M4 20l1-4.6L15.6 4.8c.8-.8 2-.8 2.8 0l.8.8c.8.8.8 2 0 2.8L8.6 19z" fill="${a}"/><path d="M13.8 6.6l3.6 3.6" stroke="${b}" stroke-width="1.8"/><path d="M4 20l1-4.6 3.6 3.6z" fill="${b}"/>`,
+  camera: (a, b) => `<path d="M3.2 8.6c0-.8.6-1.4 1.4-1.4h2.6l1.5-2.4h6.6l1.5 2.4h2.6c.8 0 1.4.6 1.4 1.4v9.2c0 .8-.6 1.4-1.4 1.4H4.6c-.8 0-1.4-.6-1.4-1.4z" fill="${a}"/><circle cx="12" cy="13" r="3.6" fill="${b}"/>`,
+  idcard: (a, b) => `<rect x="2.8" y="5" width="18.4" height="14" rx="2.6" fill="${a}"/><circle cx="8.6" cy="10.6" r="2.4" fill="${b}"/><path d="M5.2 16.4c.4-1.8 1.7-2.8 3.4-2.8s3 1 3.4 2.8z" fill="${b}"/><path d="M14 10h4.4M14 13.4h3" stroke="${b}" stroke-width="1.6" stroke-linecap="round"/>`,
+  moon: (a, b) => `<path d="M19.4 14.6A8 8 0 0 1 9.4 4.6a8 8 0 1 0 10 10z" fill="${a}"/><circle cx="17" cy="5" r="1.3" fill="${a}"/><circle cx="20.4" cy="9" r="1" fill="${a}"/><circle cx="10" cy="14.4" r="1.4" fill="${b}"/>`,
+  sunrise: (a, b) => `<path d="M5.6 16.4a6.4 6.4 0 0 1 12.8 0z" fill="${a}"/><path d="M3 19.6h18M12 4.4v2.6M5.4 7.4l1.8 1.8M18.6 7.4l-1.8 1.8M2.8 13h2.4M18.8 13h2.4" stroke="${a}" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14.4" r="1.6" fill="${b}"/>`,
+  hourglass: (a, b) => `<path d="M6.4 3h11.2M6.4 21h11.2" stroke="${a}" stroke-width="2.2" stroke-linecap="round"/><path d="M7.6 3.4h8.8c0 4-4.4 5.6-4.4 8.6 0 3 4.4 4.6 4.4 8.6H7.6c0-4 4.4-5.6 4.4-8.6 0-3-4.4-4.6-4.4-8.6z" fill="${a}"/><path d="M9.4 19.4c.6-1.8 2.6-2.6 2.6-3.8 0 1.2 2 2 2.6 3.8z" fill="${b}"/>`,
+  bolt: (a, b) => `<path d="M13.4 2.6L5 13.4h5.8l-1.6 8 8.8-11h-6z" fill="${a}"/><path d="M12.2 6.4l-2.4 3.4" stroke="${b}" stroke-width="1.5" stroke-linecap="round"/>`,
+  sort: (a, b) => `<rect x="4" y="5" width="16" height="3.2" rx="1.6" fill="${a}"/><rect x="4" y="10.4" width="11" height="3.2" rx="1.6" fill="${a}"/><rect x="4" y="15.8" width="6" height="3.2" rx="1.6" fill="${b}"/>`,
+  lock: (a, b) => `<rect x="5" y="10.2" width="14" height="10" rx="2.6" fill="${a}"/><path d="M8.4 10.2V8a3.6 3.6 0 0 1 7.2 0v2.2" stroke="${a}" stroke-width="2.2" fill="none"/><circle cx="12" cy="15" r="1.5" fill="${b}"/>`,
+  question: (a, _b) => `<path d="M8.8 8.8a3.3 3.3 0 1 1 4.6 3c-.9.4-1.4 1.1-1.4 2v.6" stroke="${a}" stroke-width="2.8" stroke-linecap="round" fill="none"/><circle cx="12" cy="18.6" r="1.8" fill="${a}"/>`,
+  trophy: (a, b) => `<path d="M7 3.5h10v5.4a5 5 0 0 1-10 0z" fill="${a}"/><path d="M7 5.4H4.4c0 2.8 1.2 4.4 3.2 4.8M17 5.4h2.6c0 2.8-1.2 4.4-3.2 4.8" stroke="${a}" stroke-width="1.8" fill="none"/><path d="M10.6 13.4h2.8l.6 3.6h-4z" fill="${a}"/><rect x="7.4" y="17" width="9.2" height="3.6" rx="1.2" fill="${a}"/><path d="M10 6.4v2.4" stroke="${b}" stroke-width="1.6" stroke-linecap="round"/>`
+};
+const ACHIEVEMENTS = [
+  { key: "collector", cat: "save", glyph: "heart", levels: [1, 10, 30], bronzeKey: "first_save" },
+  { key: "bargain", cat: "save", glyph: "tag", levels: [3, 8, 15] },
+  { key: "three_in_week", cat: "save", glyph: "calendar" },
+
+  { key: "curious", cat: "explore", glyph: "compass", levels: [3, 6, 10] },
+  { key: "city_walk", cat: "explore", glyph: "pin", levels: [3, 6, 10] },
+  { key: "map_explorer", cat: "explore", glyph: "map", levels: [3, 10, 25] },
+  { key: "deep_dive", cat: "explore", glyph: "layers" },
+  { key: "outside_comfort", cat: "explore", glyph: "steps" },
+  { key: "know_place", cat: "explore", glyph: "search" },
+
+  { key: "streak", cat: "regular", glyph: "flame", levels: [3, 7, 30] },
+  { key: "weekly", cat: "regular", glyph: "repeat", levels: [4, 8, 16] },
+  { key: "weekend_plan", cat: "regular", glyph: "sun" },
+
+  { key: "not_alone", cat: "friends", glyph: "userPlus", levels: [1, 10, 25] },
+  { key: "crew", cat: "friends", glyph: "people", levels: [3, 10, 25] },
+  { key: "crew_plan", cat: "friends", glyph: "checklist", levels: [1, 5, 15] },
+  { key: "chatter", cat: "friends", glyph: "bubbles", levels: [10, 50, 200] },
+  { key: "sharer", cat: "friends", glyph: "megaphone", levels: [1, 5, 20] },
+  { key: "inviter", cat: "friends", glyph: "gift", levels: [1, 3, 10] },
+  { key: "open_door", cat: "friends", glyph: "door" },
+  { key: "widen_circle", cat: "friends", glyph: "orbit" },
+  { key: "beyond_bubble", cat: "friends", glyph: "globe" },
+  { key: "same_mind", cat: "friends", glyph: "wave" },
+  { key: "crew_founder", cat: "friends", glyph: "flag" },
+
+  { key: "reviewer", cat: "voice", glyph: "star", levels: [1, 5, 15] },
+  { key: "first_voice", cat: "voice", glyph: "mic" },
+
+  { key: "went", cat: "irl", glyph: "ticket", levels: [1, 5, 15] },
+  { key: "went_variety", cat: "irl", glyph: "icecream" },
+  { key: "went_crew", cat: "irl", glyph: "group" },
+  { key: "went_review", cat: "irl", glyph: "pencil" },
+
+  { key: "face_to_name", cat: "me", glyph: "camera" },
+  { key: "full_picture", cat: "me", glyph: "idcard" },
+
+  { key: "night_owl", cat: "secret", glyph: "moon", secret: true },
+  { key: "early_bird", cat: "secret", glyph: "sunrise", secret: true },
+  { key: "last_minute", cat: "secret", glyph: "hourglass", secret: true },
+  { key: "quick", cat: "secret", glyph: "bolt", secret: true },
+
+  { key: "changed", cat: "classic", glyph: "repeat", retired: true },
+  { key: "organized", cat: "classic", glyph: "sort", retired: true },
+  { key: "daily", cat: "classic", glyph: "sun", retired: true }
+];
+window.ACH = { glyphs: ACH_GLYPHS, defs: ACHIEVEMENTS };
+window.ACH.names = { "collector": "אוסף לבבות", "bargain": "ציד מציאות", "three_in_week": "שבוע עמוס", "curious": "סקרנות", "city_walk": "סיבוב בעיר", "map_explorer": "מפה בכיס", "deep_dive": "לעומק", "outside_comfort": "צעד החוצה", "know_place": "חיפוש חכם", "streak": "על הגל", "weekly": "שגרה שמחה", "weekend_plan": "תוכנית לסופ״ש", "not_alone": "חברים חדשים", "crew": "המעגל שלי", "crew_plan": "מתכננים יחד", "chatter": "דיבורים", "sharer": "שגרירות", "inviter": "מביאים חברים", "open_door": "דלת פתוחה", "widen_circle": "מעגל רחב", "beyond_bubble": "מחוץ לבועה", "same_mind": "ראש אחד", "crew_founder": "מקימים חבורה", "reviewer": "קול בקהל", "first_voice": "פותחים את הבמה", "went": "יצאתי!", "went_variety": "טעימות", "went_crew": "יוצאים ביחד", "went_review": "חוזרים לספר", "face_to_name": "פנים לשם", "full_picture": "התמונה המלאה", "night_owl": "ינשוף לילה", "early_bird": "ציפור בוקר", "last_minute": "ברגע האחרון", "quick": "זריזות", "changed": "השתניתי", "organized": "עושים סדר", "daily": "יום יומי" };
+window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', friends: '#9C3D54', voice: '#B8912A', irl: '#2E6B3A', me: '#13817A', secret: '#3F5568', classic: '#6A6A6A' };
+
+
+</script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://soncpzmasqcjxcawhqqw.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_Js1OgoSr1x7INhSfR_hfwQ_0aTH1vIW";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  const $ = (id) => document.getElementById(id);
+  // Held in memory only: closing the page forgets it, nothing is stored on the device.
+  let password = "";
+  let users = [];
+  let achievements = [];
+  let presses = [];
+  let pressStats = null;
+  let summary = { panels: [] };
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  const fmtDate = (v) => (v ? new Date(v).toLocaleDateString("he-IL") : "");
+  const tags = (arr) => (Array.isArray(arr) && arr.length ? arr.map((x) => `<span class="tag">${esc(x)}</span>`).join("") : "");
+
+  function gateOut(message) {
+    password = "";
+    $("dash").classList.add("hidden");
+    $("gate").classList.remove("hidden");
+    $("gateMsg").textContent = message;
+  }
+
+  async function callRpc(name) {
+    const { data, error } = await sb.rpc(name, { p_password: password });
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadAll() {
+    const btn = $("refreshBtn");
+    btn.disabled = true;
+    $("dashMsg").textContent = "";
+    try {
+      const [s, list] = await Promise.all([callRpc("admin_dashboard_summary"), callRpc("admin_users_list")]);
+      // Achievements load separately, so a missing or failing achievements feed never blocks the other tabs.
+      let achs = [];
+      try { achs = await callRpc("admin_achievements_list"); } catch (err) { achs = []; }
+      // Button presses load the same way: a failure leaves only this tab empty.
+      try {
+        const [pl, ps] = await Promise.all([callRpc("admin_button_presses_list"), callRpc("admin_button_presses_stats")]);
+        presses = Array.isArray(pl) ? pl : [];
+        pressStats = ps;
+      } catch (err) { presses = []; pressStats = null; }
+      summary = s;
+      $("gate").classList.add("hidden");
+      $("dash").classList.remove("hidden");
+      $("stamp").textContent = "עודכן: " + new Date(s.generated_at).toLocaleString("he-IL");
+      users = Array.isArray(list) ? list : [];
+      achievements = Array.isArray(achs) ? achs : [];
+      renderOverview();
+      renderUsers();
+      renderAchRaw();
+      if (!$("users-stats").classList.contains("hidden")) renderStats();
+      if (!$("ach-stats").classList.contains("hidden")) renderAchStats();
+      renderPressRaw();
+      if (!$("press-stats").classList.contains("hidden")) renderPressStats();
+    } catch (e) {
+      if (e && e.code === "42501") return gateOut("הסיסמה שגויה.");
+      $("dashMsg").textContent = "טעינת הנתונים נכשלה. נסו לרענן.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---- Overview ----
+  function renderOverview() {
+    const panels = Array.isArray(summary.panels) ? summary.panels : [];
+    $("overviewRows").innerHTML = panels.length
+      ? panels.map((p) => `<tr><td>${esc(p.title)}</td><td>${esc(p.value)}</td></tr>`).join("")
+      : `<tr><td colspan="2" class="muted">אין עדיין נתונים גולמיים להצגה.</td></tr>`;
+    $("panels").innerHTML = panels.length
+      ? panels.map((p) => `<div class="card"><div class="muted">${esc(p.title)}</div><div class="big">${esc(p.value)}</div></div>`).join("")
+      : `<div class="panel-empty">אין עדיין נתונים להצגה. הפאנלים יתווספו בשלב הבא.</div>`;
+  }
+
+  // ---- Users: raw table ----
+  function renderUsers() {
+    const q = $("userSearch").value.trim().toLowerCase();
+    const rows = users.filter((u) => {
+      if (!q) return true;
+      return [u.display_name, u.username, u.first_name, u.last_name, u.school, u.area]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+    $("userCount").textContent = `${rows.length} מתוך ${users.length} משתמשים`;
+    $("userRows").innerHTML = rows.map((u) => `
+      <tr>
+        <td>${esc(u.display_name)}</td>
+        <td>${esc(u.username)}</td>
+        <td>${esc(u.first_name)}</td>
+        <td>${esc(u.last_name)}</td>
+        <td>${esc(u.age_range)}</td>
+        <td>${esc(u.grade)}</td>
+        <td>${esc(u.school)}</td>
+        <td>${esc(u.area)}</td>
+        <td class="wrap">${tags(u.activity_types)}</td>
+        <td class="wrap">${tags(u.interest_topics)}${u.interest_other ? `<div class="muted">${esc(u.interest_other)}</div>` : ""}</td>
+        <td>${fmtDate(u.completed_at)}</td>
+        <td>${fmtDate(u.created_at)}</td>
+        <td>${esc(u.role)}</td>
+        <td>${u.is_private ? "פרטי" : "ציבורי"}</td>
+      </tr>`).join("") || `<tr><td colspan="14" class="muted">אין משתמשים תואמים.</td></tr>`;
+  }
+
+  // ---- Users: statistics ----
+  // Computed in the browser from the same rows as the raw table.
+  // Names, usernames and emails are never counted or shown here.
+  const SEGMENTS = [
+    { key: "age_range", title: "גיל" },
+    { key: "grade", title: "כיתה", label: (v) => (v === "not_studying" ? "לא לומד/ת" : v) },
+    { key: "area", title: "אזור" },
+    { key: "school", title: "בית ספר" },
+    { key: "activity_types", title: "סוגי פעילות", multi: true },
+    { key: "interest_topics", title: "תחומי עניין", multi: true },
+    { key: "role", title: "תפקיד" },
+    { key: "is_private", title: "סוג פרופיל", label: (v) => (v ? "פרטי" : "ציבורי") },
+  ];
+  // Chart type per segment, chosen with the small buttons on each card.
+  const chartMode = new Map();
+  const PIE_COLORS = ["#0a8fb5", "#2e7d32", "#c9a227", "#b3261e", "#6a1b9a", "#00695c", "#ef6c00", "#5d4037", "#1565c0", "#8d6e63", "#7cb342"];
+
+  function pieHtml(items) {
+    const sum = items.reduce((s, it) => s + it.n, 0);
+    if (!sum) return `<div class="muted">אין נתונים.</div>`;
+    let a = -Math.PI / 2;
+    let i = 0;
+    const slices = items.map((it) => {
+      const color = it.missing ? "#bdbdbd" : PIE_COLORS[i++ % PIE_COLORS.length];
+      const span = (it.n / sum) * 2 * Math.PI;
+      const mid = a + span / 2;
+      const pct = Math.round((it.n / sum) * 100);
+      const single = items.length === 1;
+      const lx = single ? 100 : 100 + 58 * Math.cos(mid);
+      const ly = single ? 100 : 100 + 58 * Math.sin(mid);
+      const short = it.name.length > 10 ? it.name.slice(0, 9) + "…" : it.name;
+      const labelStyle = `text-anchor="middle" dominant-baseline="middle" fill="#fff" stroke="rgba(0,0,0,.45)" stroke-width="3" paint-order="stroke" font-weight="700"`;
+      const label = pct >= 6
+        ? `<text x="${lx}" y="${ly - 7}" font-size="11" ${labelStyle}>${esc(short)}</text><text x="${lx}" y="${ly + 8}" font-size="12" ${labelStyle}>${pct}%</text>`
+        : "";
+      let shape;
+      if (single) {
+        shape = `<circle cx="100" cy="100" r="90" fill="${color}"/>`;
+      } else {
+        const a1 = a + span;
+        const x0 = 100 + 90 * Math.cos(a), y0 = 100 + 90 * Math.sin(a);
+        const x1 = 100 + 90 * Math.cos(a1), y1 = 100 + 90 * Math.sin(a1);
+        shape = `<path d="M100,100 L${x0},${y0} A90,90 0 ${span > Math.PI ? 1 : 0} 1 ${x1},${y1} Z" fill="${color}"/>`;
+        a = a1;
+      }
+      return { color, shape, label, it };
+    });
+    return `<div class="pie-wrap">
+      <svg viewBox="0 0 200 200" role="img" aria-label="תרשים עוגה">${slices.map((s) => s.shape + s.label).join("")}</svg>
+      <div class="legend">${slices.map((s) => `<div><span class="sw" style="background:${s.color}"></span>${esc(s.it.name)} · ${s.it.n} (${Math.round((s.it.n / sum) * 100)}%)</div>`).join("")}</div>
+    </div>`;
+  }
+
+  function renderStats() {
+    const total = users.length;
+    const answered = users.filter((u) => u.completed_at).length;
+    const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+    $("statTotals").innerHTML = `
+      <div class="card"><div class="muted">משתמשים</div><div class="big">${total}</div></div>
+      <div class="card"><div class="muted">מילאו את השאלון</div><div class="big">${answered}</div><div class="muted">${pct(answered, total)}%</div></div>`;
+
+    $("statSegments").innerHTML = SEGMENTS.map((seg) => {
+      const counts = new Map();
+      let missing = 0;
+      for (const u of users) {
+        const raw = u[seg.key];
+        const values = seg.multi ? (Array.isArray(raw) ? raw : []) : [raw];
+        const clean = values.filter((v) => v !== null && v !== undefined && String(v).trim() !== "");
+        if (!clean.length) { missing++; continue; }
+        for (const v of clean) counts.set(v, (counts.get(v) || 0) + 1);
+      }
+      const label = (v) => (seg.label ? seg.label(v) : String(v));
+      const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+      const shown = rows.slice(0, 10);
+      const hiddenMore = rows.length - shown.length;
+      const max = Math.max(1, ...shown.map((r) => r[1]), missing);
+      const mode = chartMode.get(seg.key) || "bar";
+      const toggle = `<div class="mode">${["bar", "pie"].map((m) => `<button data-seg="${seg.key}" data-mode="${m}" class="${m === mode ? "on" : ""}">${m === "bar" ? "עמודות" : "עוגה"}</button>`).join("")}</div>`;
+      const items = shown.map(([v, n]) => ({ name: label(v), n }));
+      const rest = rows.slice(10).reduce((s, r) => s + r[1], 0);
+      if (rest) items.push({ name: "אחרים", n: rest });
+      if (missing) items.push({ name: "לא מולא", n: missing, missing: true });
+      const bar = (name, n) => `
+        <div class="bar-row">
+          <div>${esc(name)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((n / max) * 100)}%"></div></div>
+          <div class="bar-val">${n} · ${pct(n, total)}%</div>
+        </div>`;
+      const body = () => mode === "pie"
+        ? pieHtml(items)
+        : `${shown.map(([v, n]) => bar(label(v), n)).join("")}
+          ${hiddenMore > 0 ? `<div class="muted">ועוד ${hiddenMore} ערכים נוספים</div>` : ""}
+          ${missing ? bar("לא מולא", missing) : ""}`;
+      return `
+        <div class="card stat-card">
+          <div class="seg-head"><h2>${esc(seg.title)}</h2>${toggle}</div>
+          ${body()}
+        </div>`;
+    }).join("");
+  }
+
+  // ---- Achievements ----
+  function renderAchRaw() {
+    const q = $("achSearch").value.trim().toLowerCase();
+    const rows = achievements.filter((a) => !q || [a.display_name, a.username, a.key]
+      .some((v) => String(v || "").toLowerCase().includes(q)));
+    $("achCount").textContent = `${rows.length} מתוך ${achievements.length} הישגים שנרשמו`;
+    $("achRows").innerHTML = rows.map((a) => `
+      <tr><td>${esc(a.display_name)}</td><td>${esc(a.username)}</td><td>${esc(a.key)}</td><td>${fmtDate(a.earned_at)}</td></tr>`).join("")
+      || `<tr><td colspan="4" class="muted">אין הישגים תואמים.</td></tr>`;
+  }
+
+  // The achievement's own icon (drawn in ach-icons.js from the app's badge art).
+  // Stored level keys (collector_silver, first_save…) map back to their achievement.
+  function achDefFor(key) {
+    if (!window.ACH) return null;
+    const defs = window.ACH.defs;
+    const exact = defs.find((d) => d.key === key || d.bronzeKey === key);
+    if (exact) return exact;
+    const base = key.replace(/_(silver|gold)$/, "");
+    return defs.find((d) => d.key === base) || null;
+  }
+  const LEVEL_NAMES = { bronze: "ארד", silver: "כסף", gold: "זהב" };
+  function achIconSvg(key, color) {
+    const def = achDefFor(key);
+    const draw = def && window.ACH && window.ACH.glyphs[def.glyph];
+    const glyph = draw ? draw(color, "#fbf6e4") : "";
+    return `<svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true">${glyph}</svg>`;
+  }
+  function achIconTile(key, n, p) {
+    const def = achDefFor(key);
+    const baseKey = def ? def.key : key;
+    const name = (window.ACH && window.ACH.names[baseKey]) || baseKey;
+    const color = (def && window.ACH && window.ACH.cat[def.cat]) || "#0077B6";
+    const levelMatch = key.match(/_(silver|gold)$/);
+    const level = def && def.levels ? (levelMatch ? LEVEL_NAMES[levelMatch[1]] : LEVEL_NAMES.bronze) : "";
+    return `<div class="ach-tile" title="${esc(key)}">
+      <div class="ach-ico">${achIconSvg(key, color)}</div>
+      <div class="ach-name">${esc(name)}${level ? ` · ${level}` : ""}</div>
+      <div class="ach-n">${n}</div>
+      <div class="muted">${p}% מהמשתמשים</div>
+    </div>`;
+  }
+
+  // One group per achievement: every level of it together, so the combined count is users who hold any level.
+  function tierOfKey(key) {
+    const m = key.match(/_(silver|gold)$/);
+    return m ? m[1] : "bronze";
+  }
+  function groupAchievements() {
+    const map = new Map();
+    for (const a of achievements) {
+      const def = achDefFor(a.key);
+      const base = def ? def.key : a.key;
+      if (!map.has(base)) map.set(base, { base, def, users: new Set(), tiers: new Map(), best: new Map() });
+      const g = map.get(base);
+      g.users.add(a.username);
+      const tier = def && def.levels ? tierOfKey(a.key) : "one";
+      const rank = { one: 1, bronze: 1, silver: 2, gold: 3 }[tier];
+      // Each person counts once, at the highest level they hold: silver is not also counted as bronze.
+      const best = g.best.get(a.username);
+      if (!best || rank > best.rank) g.best.set(a.username, { tier, rank });
+    }
+    for (const g of map.values()) {
+      for (const { tier } of g.best.values()) g.tiers.set(tier, (g.tiers.get(tier) || 0) + 1);
+    }
+    return [...map.values()].sort((x, y) => y.users.size - x.users.size);
+  }
+  function groupTileHtml(g, total) {
+    const name = (window.ACH && window.ACH.names[g.base]) || g.base;
+    const color = (g.def && window.ACH && window.ACH.cat[g.def.cat]) || "#0077B6";
+    const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+    const levelled = g.def && g.def.levels;
+    const tierLines = levelled
+      ? `<div class="ach-tiers"><div class="muted">לפי דרגה</div>${["bronze", "silver", "gold"].map((t) => {
+          const n = g.tiers.get(t) || 0;
+          return `<div>${LEVEL_NAMES[t]}: ${n} · ${pct(n, total)}%</div>`;
+        }).join("")}</div>`
+      : "";
+    return `<div class="ach-tile" title="${esc(g.base)}">
+      <div class="ach-ico">${achIconSvg(g.base, color)}</div>
+      <div class="ach-name">${esc(name)}</div>
+      <div class="muted">סך הכל, כל הדרגות</div>
+      <div class="ach-n">${g.users.size}</div>
+      <div class="muted">${pct(g.users.size, total)}% מהמשתמשים</div>
+      ${tierLines}
+    </div>`;
+  }
+
+  function renderAchStats() {
+    const total = users.length;
+    const holders = new Set(achievements.map((a) => a.username));
+    const byKey = new Map();
+    for (const a of achievements) byKey.set(a.key, (byKey.get(a.key) || 0) + 1);
+    const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+    const avg = holders.size ? (achievements.length / holders.size).toFixed(1) : "0";
+    $("achTotals").innerHTML = `
+      <div class="card"><div class="muted">הישגים שנרשמו</div><div class="big">${achievements.length}</div></div>
+      <div class="card"><div class="muted">משתמשים עם לפחות הישג אחד</div><div class="big">${holders.size}</div><div class="muted">${pct(holders.size, total)}% מהמשתמשים</div></div>
+      <div class="card"><div class="muted">ממוצע הישגים למשתמש עם הישג</div><div class="big">${avg}</div></div>`;
+
+    const groups = groupAchievements();
+    $("achSegments").innerHTML = `
+      <div class="card stat-card" style="grid-column:1/-1">
+        <div class="seg-head"><h2>כמה משתמשים השיגו כל הישג</h2></div>
+        <div class="ach-icons">${groups.map((g) => groupTileHtml(g, total)).join("")}</div>
+      </div>`;
+  }
+
+  // ---- Button presses ----
+  const SCREEN_NAMES = {
+    welcome: "פתיחה", auth: "התחברות", quiz: "שאלון", home: "בית", archive: "ארכיון", favorites: "מועדפים",
+    social: "חברתי", profile: "פרופיל", settings: "הגדרות", otherProfile: "פרופיל של משתמש אחר",
+    followList: "רשימת עוקבים", map: "מפה", crew: "חבורה", chat: "צ׳אט", notifications: "התראות", detail: "פרטי פעילות",
+  };
+  const screenName = (s) => SCREEN_NAMES[s] || s || "";
+  const buttonName = (label) => label || "(כפתור ללא טקסט)";
+
+  function renderPressRaw() {
+    const q = $("pressSearch").value.trim().toLowerCase();
+    const rows = presses.filter((p) => !q || [p.display_name, p.username, p.label, p.source, p.screen, screenName(p.screen)]
+      .some((v) => String(v || "").toLowerCase().includes(q)));
+    $("pressCount").textContent = `${rows.length} מתוך ${presses.length} הלחיצות האחרונות`;
+    $("pressRows").innerHTML = rows.map((p) => `
+      <tr>
+        <td>${esc(new Date(p.pressed_at).toLocaleString("he-IL"))}</td>
+        <td>${esc(p.display_name)}</td>
+        <td>${esc(p.username)}</td>
+        <td>${esc(screenName(p.screen))}</td>
+        <td class="wrap">${esc(buttonName(p.label))}</td>
+        <td class="muted">${esc(p.source)}</td>
+      </tr>`).join("") || `<tr><td colspan="6" class="muted">עדיין לא נרשמו לחיצות.</td></tr>`;
+  }
+
+  function renderPressStats() {
+    const st = pressStats;
+    if (!st) {
+      $("pressTotals").innerHTML = "";
+      $("pressSegments").innerHTML = `<div class="panel-empty">אין עדיין נתוני לחיצות.</div>`;
+      return;
+    }
+    const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+    $("pressTotals").innerHTML = `
+      <div class="card"><div class="muted">לחיצות שנרשמו</div><div class="big">${st.total}</div></div>
+      <div class="card"><div class="muted">משתמשים שלחצו</div><div class="big">${st.users}</div><div class="muted">${pct(st.users, users.length)}% מהמשתמשים</div></div>
+      <div class="card"><div class="muted">לחיצות היום</div><div class="big">${st.today}</div></div>`;
+
+    const barCard = (title, items) => {
+      const max = Math.max(1, ...items.map((i) => i.n));
+      return `<div class="card stat-card">
+        <div class="seg-head"><h2>${esc(title)}</h2></div>
+        ${items.length ? items.map((i) => `
+          <div class="bar-row">
+            <div>${esc(i.name)}${i.sub ? `<div class="muted">${esc(i.sub)}</div>` : ""}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((i.n / max) * 100)}%"></div></div>
+            <div class="bar-val">${i.n}${i.tail ? ` · ${esc(i.tail)}` : ""}</div>
+          </div>`).join("") : `<div class="muted">אין נתונים.</div>`}
+      </div>`;
+    };
+    const buttons = (st.buttons || []).slice(0, 20).map((b) => ({ name: buttonName(b.label), sub: b.source, n: b.n, tail: `${b.users} משתמשים` }));
+    const screens = (st.screens || []).map((s) => ({ name: screenName(s.screen), n: s.n, tail: `${pct(s.n, st.total)}%` }));
+    const days = (st.days || []).map((d) => ({ name: new Date(d.day + "T00:00:00").toLocaleDateString("he-IL"), n: d.n }));
+    $("pressSegments").innerHTML =
+      barCard("הכפתורים שנלחצו הכי הרבה", buttons) +
+      barCard("לחיצות לפי מסך", screens) +
+      barCard("לחיצות ב־30 הימים האחרונים", days);
+  }
+
+  // ---- Navigation ----
+  function showTab(name) {
+    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    $("tab-overview").classList.toggle("hidden", name !== "overview");
+    $("tab-users").classList.toggle("hidden", name !== "users");
+    $("tab-ach").classList.toggle("hidden", name !== "ach");
+    $("tab-press").classList.toggle("hidden", name !== "press");
+    if (name === "users") requestAnimationFrame(() => wrap.dispatchEvent(new Event("scroll")));
+  }
+
+  // Sub-tabs: each top tab has "raw" and "stats" views. scope = "overview" | "users".
+  function showSub(scope, sub) {
+    document.querySelectorAll(`.subtabs[data-scope="${scope}"] .subtab`).forEach((b) => b.classList.toggle("on", b.dataset.sub === sub));
+    $(`${scope}-raw`).classList.toggle("hidden", sub !== "raw");
+    $(`${scope}-stats`).classList.toggle("hidden", sub !== "stats");
+    if (scope === "users" && sub === "stats") renderStats();
+    if (scope === "ach" && sub === "stats") renderAchStats();
+    if (scope === "press" && sub === "stats") renderPressStats();
+    if (scope === "users" && sub === "raw") requestAnimationFrame(() => wrap.dispatchEvent(new Event("scroll")));
+  }
+
+  async function enter() {
+    const value = $("pw").value;
+    if (!value) { $("gateMsg").textContent = "נא להזין סיסמה."; return; }
+    password = value;
+    $("pw").value = "";
+    $("gateMsg").textContent = "";
+    $("enterBtn").disabled = true;
+    await loadAll();
+    $("enterBtn").disabled = false;
+  }
+
+  // Side arrows for the users table, shown only when the table is wider than its box.
+  const wrap = $("tableWrap");
+  function updateArrows() {
+    const max = wrap.scrollWidth - wrap.clientWidth;
+    const overflow = max > 1;
+    const rtl = getComputedStyle(wrap).direction === "rtl";
+    // In RTL browsers scrollLeft is 0 at the start (right) and goes negative toward the left.
+    const pos = Math.abs(wrap.scrollLeft);
+    const canLeft = overflow && (rtl ? pos < max - 1 : wrap.scrollLeft > 1);
+    const canRight = overflow && (rtl ? pos > 1 : wrap.scrollLeft < max - 1);
+    $("scrollLeftBtn").classList.toggle("hidden", !canLeft);
+    $("scrollRightBtn").classList.toggle("hidden", !canRight);
+  }
+  const step = () => Math.max(200, Math.round(wrap.clientWidth * 0.7));
+  $("scrollLeftBtn").addEventListener("click", () => wrap.scrollBy({ left: -step(), behavior: "smooth" }));
+  $("scrollRightBtn").addEventListener("click", () => wrap.scrollBy({ left: step(), behavior: "smooth" }));
+  wrap.addEventListener("scroll", updateArrows, { passive: true });
+  window.addEventListener("resize", updateArrows);
+  new MutationObserver(updateArrows).observe($("userRows"), { childList: true });
+
+  $("enterBtn").addEventListener("click", enter);
+  $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") enter(); });
+  $("refreshBtn").addEventListener("click", loadAll);
+  $("userSearch").addEventListener("input", renderUsers);
+  $("achSearch").addEventListener("input", renderAchRaw);
+  $("pressSearch").addEventListener("input", renderPressRaw);
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  document.querySelectorAll(".subtab").forEach((b) => b.addEventListener("click", () => showSub(b.parentElement.dataset.scope, b.dataset.sub)));
+  $("statSegments").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b) return;
+    chartMode.set(b.dataset.seg, b.dataset.mode);
+    renderStats();
+  });
+})();
+</script>
+</body>
+</html>
+
+

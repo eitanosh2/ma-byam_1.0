@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { S, useT, goRoot } from "@/lib/app";
 import { AGE_VALUES } from "@/lib/strings";
 import { isleArtSvg, QUIZ_ISLES } from "@/art/art";
@@ -43,15 +44,15 @@ export default function QuizScreen() {
   const skip = async () => { await persist(); enter(); };
 
   const Skip = () => (
-    <Pressable accessibilityRole="button" onPress={skip} className="items-center py-2">
+    <Pressable trackFrom="Quiz" accessibilityRole="button" onPress={skip} className="items-center py-2">
       <Text size={14} weight="600" className="text-ink-soft underline">{t.skipLink}</Text>
     </Pressable>
   );
   const Nav = ({ next, onNext }: { next: string; onNext: () => void }) => (
     <>
       <View className="flex-row gap-3">
-        <Button variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} onPress={() => set({ step: s - 1 })} />
-        <Button variant="plate" className="flex-[2]" disabled={busy} label={next} onPress={onNext} />
+        <Button trackFrom="Quiz" variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} onPress={() => set({ step: s - 1 })} />
+        <Button trackFrom="Quiz" variant="plate" className="flex-[2]" disabled={busy} label={next} onPress={onNext} />
       </View>
       <Skip />
     </>
@@ -72,7 +73,7 @@ export default function QuizScreen() {
         <Text size={13} className="text-ink-faint">{t.quizIntroSkipNote}</Text>
       </View>
     );
-    foot = <><Button variant="plate" label={t.startBtn} onPress={() => set({ step: 1 })} /><Skip /></>;
+    foot = <><Button trackFrom="Quiz" variant="plate" label={t.startBtn} onPress={() => set({ step: 1 })} /><Skip /></>;
   } else if (s === 1) {
     main = (
       <View className="gap-4">
@@ -125,7 +126,7 @@ export default function QuizScreen() {
         <Text className="text-ink-soft">{t.outroSubtitle}</Text>
       </View>
     );
-    foot = <Button variant="plate" label={t.enterAppBtn} onPress={enter} />;
+    foot = <Button trackFrom="Quiz" variant="plate" label={t.enterAppBtn} onPress={enter} />;
   }
 
   return (

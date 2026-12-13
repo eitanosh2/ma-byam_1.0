@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useT, notify, pfActive, pfToggle, pfSetPrice, pfClear, go } from "@/lib/app";
 import { Icon } from "@/components/shared/Svg";
@@ -13,7 +14,7 @@ export function FilterButton() {
   const t = useT(); const pal = useCol();
   const n = pfActive();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t.filterBtn} accessibilityState={{ selected: n > 0 }}
+    <Pressable trackFrom="PfBar" accessibilityRole="button" accessibilityLabel={t.filterBtn} accessibilityState={{ selected: n > 0 }}
       onPress={() => { S.filterSheetOpen = true; notify(); }}
       className="size-[50px] items-center justify-center rounded-full border bg-card" style={[SHADOW.card, { borderColor: n ? pal.ink : pal.field }]}>
       <Icon name="filter" size={20} color={pal.ink} />
@@ -43,12 +44,12 @@ export function PfTags() {
   return (
     <View className="flex-row flex-wrap gap-2">
       {tags.map(([label, rm], i) => (
-        <Pressable key={i} accessibilityRole="button" onPress={rm} className="flex-row items-center gap-1.5 rounded-full bg-accent py-1.5 pe-2 ps-3">
+        <Pressable trackFrom="PfBar" key={i} accessibilityRole="button" onPress={rm} className="flex-row items-center gap-1.5 rounded-full bg-accent py-1.5 pe-2 ps-3">
           <Text weight="700" size={12.5} style={{ color: pal.accent }}>{label}</Text><Icon name="x" size={14} color={pal.accent} />
         </Pressable>
       ))}
       {tags.length > 1 && (
-        <Pressable accessibilityRole="button" onPress={clear} className="px-2 py-1.5">
+        <Pressable trackFrom="PfBar" accessibilityRole="button" onPress={clear} className="px-2 py-1.5">
           <Text weight="700" size={12.5} className="text-ink underline">{t.filterClear}</Text>
         </Pressable>
       )}
@@ -61,7 +62,7 @@ export function MapFab() {
   const t = useT(); const pal = useCol(); const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", start: 0, end: 0, bottom: 78 + insets.bottom, alignItems: "center" }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.homeMapBtn} onPress={() => go("map")}
+      <Pressable trackFrom="PfBar" accessibilityRole="button" accessibilityLabel={t.homeMapBtn} onPress={() => go("map")}
         className="flex-row items-center gap-2 rounded-full px-5 py-3.5 active:scale-95" style={[SHADOW.float, { backgroundColor: pal.accent }]}>
         <Text weight="700" size={14} style={{ color: pal["accent-ink"] }}>{t.mapTab}</Text>
         <Icon name="map" size={18} color={pal["accent-ink"]} />
@@ -74,7 +75,7 @@ export function MapFab() {
 export function MapButton() {
   const t = useT(); const pal = useCol();
   return (
-    <Pressable accessibilityRole="button" onPress={() => go("map")} className="w-full flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+    <Pressable trackFrom="PfBar" accessibilityRole="button" onPress={() => go("map")} className="w-full flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
       <Icon name="map" size={26} color={pal.accent} />
       <View className="min-w-0 flex-1 gap-0.5">
         <Text weight="700" size={15} className="text-ink">{t.homeMapBtn}</Text>

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/pressable";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 
@@ -10,7 +11,7 @@ export function Seg<T extends string>({ value, onChange, options }: { value: T; 
       {options.map(o => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.value)}
+          <Pressable trackFrom="Seg" key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.value)}
             className={cn("min-h-[42px] flex-1 flex-row items-center justify-center gap-1.5 rounded-md px-2", on ? "bg-card" : "bg-transparent")} style={on ? { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : undefined}>
             {o.icon}
             <Text display weight="700" size={13.5} className={on ? "text-primary" : "text-ink-soft"}>{o.label}</Text>
