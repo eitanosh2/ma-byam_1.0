@@ -58,6 +58,11 @@
     "newArchEnabled": true,
     "experiments": {
       "baseUrl": "/ma-byam_1.0"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0560de48-ae0f-49db-9aab-70c824a7d01c"
+      }
     }
   }
 }
