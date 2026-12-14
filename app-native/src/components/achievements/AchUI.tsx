@@ -19,7 +19,7 @@ const trophy = (c: string) => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org
  * The title under a name (2026-12-11): a gold pill with the title and points; on your own profile also a thin
  * bar and how many points the next title is. Titles are the "boomer to GOAT" ladder in the strings.
  */
-export function RankPill({ earned, own, onPress }: { earned: Earned; own?: boolean; onPress?: () => void }) {
+export function RankPill({ trackAs, earned, own, onPress }: { trackAs?: string; earned: Earned; own?: boolean; onPress?: () => void }) {
   const t = useT(); const pal = useCol();
   const points = pointsOf(earned.keys());
   const r = rankOf(points);
@@ -31,7 +31,7 @@ export function RankPill({ earned, own, onPress }: { earned: Earned; own?: boole
   );
   return (
     <View className="items-center gap-1.5">
-      {onPress ? <Pressable trackFrom="AchUI" accessibilityRole="button" onPress={onPress} className="active:opacity-80">{pill}</Pressable> : pill}
+      {onPress ? <Pressable trackFrom="AchUI" accessibilityRole="button" trackAs={trackAs || "rank"} onPress={onPress} className="active:opacity-80">{pill}</Pressable> : pill}
       {own ? (
         <>
           <View className="h-[7px] w-40 overflow-hidden rounded-full" style={{ backgroundColor: tint(pal.gold, 0.18) }}>
@@ -53,7 +53,7 @@ export function AchShelf({ earned, title, empty, other }: { earned: Earned; titl
       <Text display weight="700" size={17}>{title}</Text>
       {shown.length
         ? <View className="flex-row flex-wrap" style={{ rowGap: 12 }}>{shown.map(({ d, tier }) => (
-            <Pressable trackFrom="AchUI" key={d.key} accessibilityRole="button" accessibilityLabel={t.achievements[d.key][0]} onPress={() => openAchievement(d.key, tier, other)}
+            <Pressable trackFrom="AchUI" key={d.key} accessibilityRole="button" accessibilityLabel={t.achievements[d.key][0]} trackAs="achievement" onPress={() => openAchievement(d.key, tier, other)}
               className="items-center gap-1 active:opacity-70" style={{ width: "25%" }}>
               <AchBadge def={d} tier={tier} size={40} />
               <Text size={11} weight="600" className="text-center" numberOfLines={2}>{t.achievements[d.key][0]}</Text>
@@ -126,7 +126,7 @@ function BoardBadge({ d, tier }: { d: AchDef; tier: number }) {
   const hidden = d.secret && !tier;
   const name = hidden ? t.achSecretName : t.achievements[d.key][0];
   return (
-    <Pressable trackFrom="AchUI" accessibilityRole="button" accessibilityLabel={name} onPress={() => openAchievement(d.key, tier)}
+    <Pressable trackFrom="AchUI" accessibilityRole="button" accessibilityLabel={name} trackAs="achievement" onPress={() => openAchievement(d.key, tier)}
       className="items-center gap-1 px-1 active:opacity-70" style={{ width: "25%" }}>
       <AchBadge def={d} tier={tier} size={50} />
       <Text size={11} weight="700" numberOfLines={2} className="text-center" style={{ color: tier ? pal.ink : pal["ink-faint"] }}>{name}</Text>

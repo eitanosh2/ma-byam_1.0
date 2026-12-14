@@ -18,7 +18,7 @@ export function DetailMap({ a }: { a: any }) {
   const d = distanceText(a);
   const pts: [number, number][] = loc ? [[a.lat, a.lng], [loc.lat, loc.lng]] : [[a.lat, a.lng]];
   return (
-    <Pressable trackFrom="DetailMap" accessibilityRole="button" accessibilityLabel={t.mapExpandLabel} onPress={() => openMapSheet(a.id)}
+    <Pressable trackFrom="DetailMap" accessibilityRole="button" accessibilityLabel={t.mapExpandLabel} trackAs="open_map" onPress={() => openMapSheet(a.id)}
       className="overflow-hidden rounded-2xl border border-border">
       <View style={{ height: 150 }} pointerEvents="none">
         <ActivityMap pins={[{ key: a.id, lat: a.lat, lng: a.lng, color: catInk(pal, a.category) }]} userLoc={loc}

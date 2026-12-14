@@ -62,7 +62,7 @@ export default function MapSheet() {
           fallback={<View className="flex-1 items-center justify-center gap-2 bg-secondary px-6"><Text className="text-center text-ink-soft">{t.mapLoadFail}</Text><Text weight="700">{place}</Text></View>} />
       </Animated.View>
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 12, end: 12, flexDirection: "row" }}>
-        <RoundBtn onPress={closeMapSheet} label={t.mapClose}><Icon name={isRtl() ? "chevronBack" : "chevron"} color="#111111" /></RoundBtn>
+        <RoundBtn trackAs="close" onPress={closeMapSheet} label={t.mapClose}><Icon name={isRtl() ? "chevronBack" : "chevron"} color="#111111" /></RoundBtn>
       </View>
       <View className="gap-2 rounded-t-3xl border-t border-border bg-card px-[18px] pt-4" style={{ paddingBottom: 18 + insets.bottom }}>
         <Text display weight="700" size={12} className="text-ink-faint">{t.categories[a.category] || a.category}</Text>
@@ -71,8 +71,8 @@ export default function MapSheet() {
         {d ? <Text display weight="800" size={20} className="text-primary">{t.distAway(d)}</Text>
           : <Text size={14} className="text-ink-soft">{S.locStatus === "denied" ? t.locDenied : S.locStatus === "asking" ? t.locAsking : t.mapNoDistance}</Text>}
         <View className="mt-1 flex-row flex-wrap justify-end gap-2">
-          {!(S.userLoc || S.locStatus === "denied" || S.locStatus === "asking") && <Button trackFrom="MapSheet" variant="ghost" size="sm" label={t.mapShowDistance} onPress={requestLocation} />}
-          <Button trackFrom="MapSheet" size="sm" label={t.mapNavigate} onPress={() => openUrl(nav)} />
+          {!(S.userLoc || S.locStatus === "denied" || S.locStatus === "asking") && <Button trackFrom="MapSheet" variant="ghost" size="sm" label={t.mapShowDistance} trackAs="show_distance" onPress={requestLocation} />}
+          <Button trackFrom="MapSheet" size="sm" label={t.mapNavigate} trackAs="navigate" onPress={() => openUrl(nav)} />
         </View>
       </View>
     </Animated.View>

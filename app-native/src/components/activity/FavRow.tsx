@@ -19,7 +19,7 @@ export function FavRow({ a, readOnly }: { a: any; readOnly?: boolean }) {
   const st = activityStatusInfo(a);
   const place = (a.neighborhood || a.location_name || "") + distSuffix(a);
   return (
-    <Squish trackFrom="FavRow" role="article" onPress={() => openDetail(a.id)} outerStyle={{ width: "100%" }} style={lift} className={cn(LIFTED, "w-full flex-row items-stretch gap-3.5 p-2.5")} scaleTo={0.98}>
+    <Squish trackFrom="FavRow" role="article" trackAs="activity_row" onPress={() => openDetail(a.id)} outerStyle={{ width: "100%" }} style={lift} className={cn(LIFTED, "w-full flex-row items-stretch gap-3.5 p-2.5")} scaleTo={0.98}>
       <PlateImage a={a} className="size-[92px] rounded-xl" />
       <View className="min-w-0 flex-1 justify-center gap-0.5">
         {st.status !== "open" ? <Text size={12} weight="700" numberOfLines={1} style={{ color: pal.danger }}>{st.label}</Text> : null}

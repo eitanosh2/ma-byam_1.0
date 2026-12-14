@@ -44,15 +44,15 @@ export default function QuizScreen() {
   const skip = async () => { await persist(); enter(); };
 
   const Skip = () => (
-    <Pressable trackFrom="Quiz" accessibilityRole="button" onPress={skip} className="items-center py-2">
+    <Pressable trackFrom="Quiz" accessibilityRole="button" trackAs="skip" onPress={skip} className="items-center py-2">
       <Text size={14} weight="600" className="text-ink-soft underline">{t.skipLink}</Text>
     </Pressable>
   );
   const Nav = ({ next, onNext }: { next: string; onNext: () => void }) => (
     <>
       <View className="flex-row gap-3">
-        <Button trackFrom="Quiz" variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} onPress={() => set({ step: s - 1 })} />
-        <Button trackFrom="Quiz" variant="plate" className="flex-[2]" disabled={busy} label={next} onPress={onNext} />
+        <Button trackFrom="Quiz" variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} trackAs="back" onPress={() => set({ step: s - 1 })} />
+        <Button trackFrom="Quiz" variant="plate" className="flex-[2]" disabled={busy} label={next} trackAs="next" onPress={onNext} />
       </View>
       <Skip />
     </>
@@ -73,7 +73,7 @@ export default function QuizScreen() {
         <Text size={13} className="text-ink-faint">{t.quizIntroSkipNote}</Text>
       </View>
     );
-    foot = <><Button trackFrom="Quiz" variant="plate" label={t.startBtn} onPress={() => set({ step: 1 })} /><Skip /></>;
+    foot = <><Button trackFrom="Quiz" variant="plate" label={t.startBtn} trackAs="start" onPress={() => set({ step: 1 })} /><Skip /></>;
   } else if (s === 1) {
     main = (
       <View className="gap-4">
@@ -93,11 +93,11 @@ export default function QuizScreen() {
         <Text display weight="800" size={26}>{t.demoTitle}</Text>
         <Text className="text-ink-soft">{t.demoSubtitle}</Text>
         <View className="gap-3.5">
-          <SelectField className="flex-none" label={t.ageQLabel} options={AGE_VALUES} value={q.ageRange} onChange={v => set({ ageRange: v || null })} />
+          <SelectField trackAs="age" className="flex-none" label={t.ageQLabel} options={AGE_VALUES} value={q.ageRange} onChange={v => set({ ageRange: v || null })} />
           <TextField className="flex-none" label={t.schoolQLabel} value={q.school} maxLength={60} onChange={v => set({ school: v })} />
-          <SelectField className="flex-none" label={t.gradeQLabel} options={t.gradeOptions.map((g: any) => g[1])} value={q.gradeLabel}
+          <SelectField trackAs="grade" className="flex-none" label={t.gradeQLabel} options={t.gradeOptions.map((g: any) => g[1])} value={q.gradeLabel}
             onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ gradeLabel: v, grade: m ? m[0] : null }); }} />
-          <SelectField className="flex-none" label={t.areaQLabel} options={t.areaOptions} value={q.area} onChange={v => set({ area: v || null })} />
+          <SelectField trackAs="area" className="flex-none" label={t.areaQLabel} options={t.areaOptions} value={q.area} onChange={v => set({ area: v || null })} />
         </View>
       </View>
     );
@@ -110,9 +110,9 @@ export default function QuizScreen() {
         <Text display weight="800" size={26}>{t.topicsTitle}</Text>
         <Text className="text-ink-soft">{t.topicsSubtitle}</Text>
         <View className="gap-3.5">
-          <Chips topics options={t.topicOptions} selected={q.interestTopics} onToggle={toggle} />
-          <CustomChips presetOptions={t.topicOptions} selected={q.interestTopics} onRemove={toggle} />
-          <AddTopic topics={q.interestTopics} onAdd={v => set({ interestTopics: [...q.interestTopics, v] })} />
+          <Chips trackAs="interest" topics options={t.topicOptions} selected={q.interestTopics} onToggle={toggle} />
+          <CustomChips trackAs="custom_interest" presetOptions={t.topicOptions} selected={q.interestTopics} onRemove={toggle} />
+          <AddTopic trackAs="custom_interest" topics={q.interestTopics} onAdd={v => set({ interestTopics: [...q.interestTopics, v] })} />
         </View>
       </View>
     );
@@ -126,7 +126,7 @@ export default function QuizScreen() {
         <Text className="text-ink-soft">{t.outroSubtitle}</Text>
       </View>
     );
-    foot = <Button trackFrom="Quiz" variant="plate" label={t.enterAppBtn} onPress={enter} />;
+    foot = <Button trackFrom="Quiz" variant="plate" label={t.enterAppBtn} trackAs="enter_app" onPress={enter} />;
   }
 
   return (

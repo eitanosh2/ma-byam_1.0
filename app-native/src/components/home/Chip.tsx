@@ -12,7 +12,7 @@ import { tint } from "@/lib/colors";
  * Any other chip is a light blue pill with blue text, solid blue when chosen. Text stays dark on the tint so it reads at 12px.
  * `color` is an explicit ink for older callers.
  */
-export function Chip({ on, label, onClick, small, cat, color, emoji, icon, fill, grid }: { fill?: boolean; grid?: boolean; on: boolean; label: string; color?: string; cat?: string; emoji?: EmojiName; icon?: string; onClick: () => void; small?: boolean }) {
+export function Chip({ trackAs, on, label, onClick, small, cat, color, emoji, icon, fill, grid }: { trackAs?: string; fill?: boolean; grid?: boolean; on: boolean; label: string; color?: string; cat?: string; emoji?: EmojiName; icon?: string; onClick: () => void; small?: boolean }) {
   const { play, bump } = useEmojiPlay();
   const D = fill ? 20 : small ? 30 : 34;
   const pic = emoji || (cat ? CATEGORY_EMOJI[cat] : undefined);
@@ -21,10 +21,10 @@ export function Chip({ on, label, onClick, small, cat, color, emoji, icon, fill,
   const bg = on ? (ink || pal.accent) : ink ? tint(ink, 0.12) : pal["accent-wash"];
   const border = on ? (ink || pal.accent) : ink || pal["accent-wash"];
   const fg = on ? pal["accent-ink"] : ink ? pal.ink : pal.accent;
-  if (pic) return <EmojiTile pic={pic} label={label} on={on} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
-  if (icon && !fill) return <EmojiTile glyph={<Icon name={icon} size={small ? 16 : 19} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} />} label={label} on={on} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
+  if (pic) return <EmojiTile pic={pic} label={label} on={on} trackAs={trackAs} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
+  if (icon && !fill) return <EmojiTile glyph={<Icon name={icon} size={small ? 16 : 19} color={on ? pal["accent-ink"] : ink || pal.accent} strokeWidth={2.2} />} label={label} on={on} trackAs={trackAs} onPress={onClick} ink={ink || pal.accent} bg={bg} fg={fg} grid={grid} small={small} />;
   return (
-    <Pressable trackFrom="Chip" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
+    <Pressable trackFrom="Chip" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs={trackAs} onPress={() => { bump(); onClick(); }} onHoverIn={bump}
       className={(fill ? "pe-1 gap-1 flex-1 justify-center" : small ? "pe-[11px]" : "pe-[13px]") + " flex-row items-center gap-2 active:opacity-80"}
       style={{ backgroundColor: bg, borderColor: border, borderWidth: 1.5, paddingStart: fill ? 4 : small ? 11 : 13, height: small ? 34 : 40, borderRadius: small ? 10 : 12, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={D - 4} play={play} />

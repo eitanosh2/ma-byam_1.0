@@ -26,7 +26,7 @@ export default function NoticeBanner() {
   return (
     <>
       {n && (
-        <Pressable trackFrom="NoticeBanner" onPress={dismissNotice} style={{ position: "absolute", top: 12 + insets.top, start: 12, end: 12, zIndex: 300, borderWidth: n.achKey ? 2 : 0, borderColor: pal.gold }} className="flex-row items-center gap-3 rounded-2xl bg-primary px-4 py-3">
+        <Pressable trackFrom="NoticeBanner" trackAs="notice_dismiss" onPress={dismissNotice} style={{ position: "absolute", top: 12 + insets.top, start: 12, end: 12, zIndex: 300, borderWidth: n.achKey ? 2 : 0, borderColor: pal.gold }} className="flex-row items-center gap-3 rounded-2xl bg-primary px-4 py-3">
           {n.achKey && ACH_KEY_INDEX[n.achKey] ? <AchBadgeKey k={n.achKey} size={34} /> : null}
           <View className="flex-1">
             <Text weight="700" className="text-primary-foreground">{n.title}</Text>

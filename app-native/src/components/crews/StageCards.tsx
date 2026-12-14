@@ -60,7 +60,7 @@ function AnswerRows<K extends string>({ options, mine, who, onPick, total }: { o
         const ms = who(k); const on = mine === k;
         const pct = total ? Math.round(ms.length / total * 100) : 0;
         return (
-          <Pressable trackFrom="StageCards" key={k} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !onPick }} disabled={!onPick} onPress={() => onPick?.(k)}
+          <Pressable trackFrom="StageCards" key={k} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !onPick }} disabled={!onPick} trackAs="vote_option" onPress={() => onPick?.(k)}
             className={"flex-row items-center gap-3 rounded-xl border px-3 py-2.5 " + (on ? "border-primary bg-accent" : "border-border bg-card")}>
             <View className={"size-6 items-center justify-center rounded-full border-2 " + (on ? "border-primary bg-primary" : "border-input")}>
               {on ? <Icon name="check" size={13} color={pal["accent-ink"]} strokeWidth={2.8} /> : null}
@@ -94,7 +94,7 @@ function PollBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean
       {a ? <ActivityMini a={a} /> : null}
       <Text size={13} className="text-ink-soft">{live ? "מגיעים? בחירת תשובה אחת, אפשר לשנות." : "ההצבעה נסגרה"} · {answered} מתוך {c.members.length} ענו</Text>
       <AnswerRows options={POLL_OPTS} mine={rsvp[meId()] ?? null} who={k => by(k)} total={answered} onPick={live ? k => answer(ev, k) : undefined} />
-      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="מעבר לתיאום פגישה" onPress={() => startMeet(c, ev)}><Icon name="clock" size={16} color={pal.ink} /></Button> : null}
+      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="מעבר לתיאום פגישה" trackAs="go_to_meet" onPress={() => startMeet(c, ev)}><Icon name="clock" size={16} color={pal.ink} /></Button> : null}
     </View>
   );
 }
@@ -111,7 +111,7 @@ function MeetBody({ c, ev, msg, live, snap }: { c: Crew; ev: CrewEvent; msg: Sta
     return (
       <View className="gap-3">
         <Text className="text-ink-soft">{isSender(ev) ? "בחרו מקום ושעה, ואז כולם יאשרו." : `${nameOf(c, ev.senderId || "")} בוחר מקום ושעה…`}</Text>
-        {live && isSender(ev) ? <Button trackFrom="StageCards" label="בחירת מקום ושעה" onPress={openEditor}><Icon name="pin" size={16} color={pal["accent-ink"]} /></Button> : null}
+        {live && isSender(ev) ? <Button trackFrom="StageCards" label="בחירת מקום ושעה" trackAs="pick_place_time" onPress={openEditor}><Icon name="pin" size={16} color={pal["accent-ink"]} /></Button> : null}
       </View>
     );
   }
@@ -124,7 +124,7 @@ function MeetBody({ c, ev, msg, live, snap }: { c: Crew; ev: CrewEvent; msg: Sta
         <ActivityMap pins={[{ key: "meet", lat: ctr.lat, lng: ctr.lng, color: pal.accent }]} fitPoints={[[ctr.lat, ctr.lng]]} fitKey={`m-${msg.at}`} maxZoom={16} interactive={false} accessibilityLabel="נקודת המפגש" />
       </View>
       <AnswerRows options={MEET_OPTS} mine={mine} who={by} total={coming.length} onPick={live && coming.some(x => x.id === meId()) ? k => answerMeet(ev, k) : undefined} />
-      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="שינוי מקום או שעה" onPress={openEditor}><Icon name="pencil" size={15} color={pal.ink} /></Button> : null}
+      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="שינוי מקום או שעה" trackAs="change_place_time" onPress={openEditor}><Icon name="pencil" size={15} color={pal.ink} /></Button> : null}
     </View>
   );
 }
@@ -158,11 +158,11 @@ function GoBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean; 
           </View>
           <Text size={12.5} className="text-ink-soft">{Object.keys(locs).filter(id => who.some(m => m.id === id)).length} מתוך {who.length} משתפים מיקום. המיקום נראה רק למי שאישר הגעה, ורק כשמשתפים.</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button trackFrom="StageCards" size="sm" variant={sharing ? "default" : "outline"} label={sharing ? "המיקום שלי משותף" : "שיתוף המיקום שלי"} onPress={toggle}><Icon name="locate" size={15} color={sharing ? pal["accent-ink"] : pal.ink} /></Button>
-            <Button trackFrom="StageCards" size="sm" variant="outline" label="Google Maps" onPress={() => openUrl(googleDirectionsUrl(ctr.lat, ctr.lng))}><Icon name="map" size={15} color={pal.ink} /></Button>
-            <Button trackFrom="StageCards" size="sm" variant="outline" label="Moovit" onPress={() => openUrl(moovitUrl(ctr.lat, ctr.lng, ev.meet.place || eventTitle(ev)))}><Icon name="send" size={15} color={pal.ink} /></Button>
+            <Button trackFrom="StageCards" size="sm" variant={sharing ? "default" : "outline"} label={sharing ? "המיקום שלי משותף" : "שיתוף המיקום שלי"} trackAs="share_location" onPress={toggle}><Icon name="locate" size={15} color={sharing ? pal["accent-ink"] : pal.ink} /></Button>
+            <Button trackFrom="StageCards" size="sm" variant="outline" label="Google Maps" trackAs="google_maps" onPress={() => openUrl(googleDirectionsUrl(ctr.lat, ctr.lng))}><Icon name="map" size={15} color={pal.ink} /></Button>
+            <Button trackFrom="StageCards" size="sm" variant="outline" label="Moovit" trackAs="moovit" onPress={() => openUrl(moovitUrl(ctr.lat, ctr.lng, ev.meet.place || eventTitle(ev)))}><Icon name="send" size={15} color={pal.ink} /></Button>
           </View>
-          {isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="סיום האירוע" onPress={() => startRate(c, ev)}><Icon name="check" size={16} color={pal.ink} /></Button> : null}
+          {isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="סיום האירוע" trackAs="end_event" onPress={() => startRate(c, ev)}><Icon name="check" size={16} color={pal.ink} /></Button> : null}
         </>
       ) : null}
       <View className="flex-row items-center gap-2"><Faces ms={who} /><Text size={12.5} className="text-ink-soft">{who.length} אישרו הגעה</Text></View>
@@ -185,12 +185,12 @@ function RateBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean
           <Text className="text-ink-soft">מי שהגיע יכול לדרג. הדירוג והתגובה יופיעו בדף הפעילות, לא בחבורה.</Text>
           <View accessibilityRole="radiogroup" className="flex-row gap-1.5">
             {[1, 2, 3, 4, 5].map(n => (
-              <Pressable trackFrom="StageCards" key={n} accessibilityRole="radio" accessibilityLabel={`${n}`} accessibilityState={{ checked: stars === n }} onPress={() => setStars(n)} hitSlop={4}>
+              <Pressable trackFrom="StageCards" key={n} accessibilityRole="radio" accessibilityLabel={`${n}`} accessibilityState={{ checked: stars === n }} trackAs={"rate_" + n} onPress={() => setStars(n)} hitSlop={4}>
                 <Icon name="star" size={34} color={n <= stars ? pal.gold || pal.accent : pal["ink-faint"]} strokeWidth={2} />
               </Pressable>))}
           </View>
           <Input value={text} onChangeText={setText} maxLength={100} placeholder="תגובה (לא חובה)" />
-          <Button trackFrom="StageCards" disabled={!stars} label="פרסום הדירוג" onPress={() => submitReview(ev, stars, text)}><Icon name="check" size={16} color={pal["accent-ink"]} /></Button>
+          <Button trackFrom="StageCards" disabled={!stars} label="פרסום הדירוג" trackAs="publish_rating" onPress={() => submitReview(ev, stars, text)}><Icon name="check" size={16} color={pal["accent-ink"]} /></Button>
         </View>
       ) : canRate ? <Text className="text-ink-soft">תודה, הדירוג שלך נוסף לדף הפעילות.</Text> : <Text className="text-ink-soft">{live ? "רק מי שאישר הגעה יכול לדרג." : "הדירוג נסגר."}</Text>}
       {Object.entries(reviews).map(([id, r]) => (
@@ -216,7 +216,7 @@ export function StageCard({ c, ev, msg }: { c: Crew; ev: CrewEvent; msg: StageMs
   return (
     <View className="w-full rounded-2xl border bg-card" style={{ borderColor: live ? pal.accent : pal.line, opacity: live ? 1 : 0.62, padding: live ? 14 : 10 }}>
       <View className="flex-row items-center gap-2.5">
-      <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityState={{ expanded: showBody }} disabled={live} onPress={() => setOpen(o => !o)} className="min-w-0 flex-1 flex-row items-center gap-2.5">
+      <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityState={{ expanded: showBody }} disabled={live} trackAs="event_toggle" onPress={() => setOpen(o => !o)} className="min-w-0 flex-1 flex-row items-center gap-2.5">
         <View className="items-center justify-center rounded-full" style={{ width: live ? 34 : 26, height: live ? 34 : 26, backgroundColor: live ? pal.accent : pal["chip-bg"] }}>
           <Icon name={STAGE_ICON[msg.stage]} size={live ? 17 : 13} color={live ? pal["accent-ink"] : pal["ink-soft"]} />
         </View>
@@ -227,7 +227,7 @@ export function StageCard({ c, ev, msg }: { c: Crew; ev: CrewEvent; msg: StageMs
         {!live ? <Icon name={open ? "chevronDown" : isRtl() ? "chevronBack" : "chevron"} size={14} color={pal["ink-faint"]} /> : null}
         <Text size={11} className="text-ink-faint">{time}</Text>
       </Pressable>
-      {live ? <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityLabel="דף הפעילות" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })} hitSlop={8}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} /></Pressable> : null}
+      {live ? <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityLabel="דף הפעילות" trackAs="event_page" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })} hitSlop={8}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} /></Pressable> : null}
       </View>
       {showBody ? (
         <View className="mt-3">

@@ -12,7 +12,7 @@ export function NotifBell() {
   if (S.isGuest || !S.currentUserId) return null;
   const n = unreadCount();
   return (
-    <Pressable trackFrom="NotifBell" accessibilityRole="button" accessibilityLabel={n ? `התראות, ${n} שלא נקראו` : "התראות"} onPress={() => go("notifications")} hitSlop={6}
+    <Pressable trackFrom="NotifBell" accessibilityRole="button" accessibilityLabel={n ? `התראות, ${n} שלא נקראו` : "התראות"} trackAs="notifications" onPress={() => go("notifications")} hitSlop={6}
       className="size-11 items-center justify-center rounded-full bg-card active:opacity-70" style={{ borderWidth: 1, borderColor: pal.line }}>
       <Icon name="bell" size={22} color={pal.ink} />
       {n > 0 ? (

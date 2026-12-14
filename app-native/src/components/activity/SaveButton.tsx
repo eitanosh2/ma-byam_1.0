@@ -24,7 +24,7 @@ export function SaveButton({ a, className, variant = "row" }: { a: any; classNam
   const xml = `<svg viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="${onPic ? 2 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${(ICONS as any).heart}</svg>`;
   return (
     <Pressable trackFrom="SaveButton" accessibilityRole="button" accessibilityState={{ selected: isFav }} accessibilityLabel={isFav ? t.unfavoriteLabel : t.favoriteLabel}
-      onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} hitSlop={8}
+      trackAs={isFav ? "unsave" : "save"} onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} hitSlop={8}
       className={cn("size-[38px] items-center justify-center active:scale-90", onPic ? "absolute end-[8px] top-[8px] z-[4]" : "self-start", className)}>
       <Burst trigger={isFav} color={pal.stamp} />
       <Pop trigger={isFav}><SvgXml xml={xml} width={size} height={size} /></Pop>

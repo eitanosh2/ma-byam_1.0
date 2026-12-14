@@ -9,6 +9,7 @@ import {
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
 import { useColors, openUrl, splitSavedBy, shareActivity } from "@/lib/detail";
+import { trackActivity } from "@/lib/track";
 import { Icon } from "@/components/shared/Svg";
 import { UserRowAvatars } from "@/components/detail/friends";
 import { DetailMap } from "@/components/detail/DetailMap";
@@ -50,7 +51,7 @@ function DetailFriends({ activityId }: { activityId: string }) {
   );
   if (users.length === 1) {
     return (
-      <Pressable trackFrom="ActivityDetail" accessibilityRole="button" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5 active:opacity-80">
+      <Pressable trackFrom="ActivityDetail" accessibilityRole="button" trackAs="friend_profile" onPress={() => open(users[0].id)} className="flex-row items-center gap-3 rounded-xl border border-border px-[15px] py-3.5 active:opacity-80">
         <UserRowAvatars users={users} />
         {sentence}
         <Icon name={isRtl() ? "chevron" : "chevronBack"} size={16} color={pal["ink-faint"]} />
@@ -163,7 +164,7 @@ export default function ActivityDetail() {
               </View> : null}
               {a.short_description ? <Text className="text-ink-soft" style={dirStyle()}>{a.short_description}</Text> : null}
               {a.description && (descLong || moreOpen || a.description.length > 220) ? (
-                <Pressable trackFrom="ActivityDetail" accessibilityRole="button" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-accent py-3 active:opacity-80">
+                <Pressable trackFrom="ActivityDetail" accessibilityRole="button" trackAs="more" onPress={() => setMoreOpen(v => !v)} className="items-center rounded-md bg-accent py-3 active:opacity-80">
                   <Text weight="700" size={14} className="text-primary">{moreOpen ? t.showLess : t.showMore}</Text>
                 </Pressable>) : null}
             </View>) : null}
@@ -182,16 +183,16 @@ export default function ActivityDetail() {
       </ScrollView>
 
       <View pointerEvents="box-none" style={{ position: "absolute", top: 12 + insets.top, start: 14, end: 14, flexDirection: "row", justifyContent: "space-between" }}>
-        <RoundBtn onPress={closeDetail} label={t.backLabel}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={24} color="#111111" strokeWidth={1.8} /></RoundBtn>
+        <RoundBtn trackAs="back" onPress={closeDetail} label={t.backLabel}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={24} color="#111111" strokeWidth={1.8} /></RoundBtn>
         <View pointerEvents="box-none" style={{ flexDirection: "row", gap: 10 }}>
-          {a.id ? <RoundBtn onPress={() => openSendSheet(a.id)} label={t.sendLabel}>
+          {a.id ? <RoundBtn trackAs="send" onPress={() => openSendSheet(a.id)} label={t.sendLabel}>
             <FillIcon name="send" size={22} stroke="#111111" strokeWidth={2} />
           </RoundBtn> : null}
-          <RoundBtn onPress={() => { shareActivity(a, t.shareMessage(a.title)); if (a.id) logAction("share", a.id); }} label={t.shareLabel}>
+          <RoundBtn trackAs="share" onPress={() => { shareActivity(a, t.shareMessage(a.title)); if (a.id) { logAction("share", a.id); trackActivity("share_external", a.id); } }} label={t.shareLabel}>
             <FillIcon name="share" size={22} stroke="#111111" fill="#111111" strokeWidth={2} />
           </RoundBtn>
           {canSave ? (
-            <RoundBtn onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
+            <RoundBtn trackAs={isFav ? "unsave" : "save"} onPress={() => (S.isGuest ? goRoot("favorites") : toggleFavorite(a.id))} selected={isFav} label={isFav ? t.unfavoriteLabel : t.favoriteLabel}>
               <FillIcon name="heart" size={24} stroke={isFav ? pal.stamp : "#111111"} fill={isFav ? pal.stamp : undefined} strokeWidth={1.8} />
             </RoundBtn>) : null}
         </View>
@@ -205,7 +206,7 @@ export default function ActivityDetail() {
           </View>
           {cta.hidden ? null : cta.disabled
             ? <View className="min-h-[50px] items-center justify-center rounded-md bg-secondary px-6 py-3"><Text display weight="700" size={15} className="text-ink-faint">{cta.label}</Text></View>
-            : <Pressable trackFrom="ActivityDetail" accessibilityRole="link" onPress={() => openUrl(cta.href!)}
+            : <Pressable trackFrom="ActivityDetail" accessibilityRole="link" trackAs="register" onPress={() => { trackActivity("register", a.id); openUrl(cta.href!); }}
                 className="min-h-[50px] flex-row items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 active:opacity-85">
                 {cta.icon ? <Icon name={cta.icon} color={pal["accent-ink"]} /> : null}
                 <Text display weight="700" size={16} className="text-primary-foreground">{cta.label}</Text>
@@ -221,7 +222,7 @@ function WentPill({ id }: { id: string }) {
   const t = getT(); const pal = useColors();
   const on = hasWent(id);
   return (
-    <Pressable trackFrom="ActivityDetail" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggleWent(id)}
+    <Pressable trackFrom="ActivityDetail" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs="went" onPress={() => toggleWent(id)}
       className="flex-row items-center gap-2 self-start rounded-full px-4 py-2.5 active:opacity-80"
       style={{ backgroundColor: on ? pal.forest : "transparent", borderWidth: 1.5, borderColor: pal.forest }}>
       <Icon name={on ? "check" : "pin"} size={16} color={on ? "#FFFFFF" : pal.forest} strokeWidth={2.2} />

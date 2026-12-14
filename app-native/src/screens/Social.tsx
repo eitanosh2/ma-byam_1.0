@@ -62,7 +62,7 @@ export default function SocialScreen() {
         <SearchField value={q} onChangeText={onType} placeholder="חיפוש אנשים, חבורות וצ׳אטים…" returnKeyType="search" className="flex-1" />
         {S.userProfile?.username ? (
           <Pressable trackFrom="Social" accessibilityRole="button" accessibilityLabel={t.inviteBtn}
-            onPress={() => shareUrl(t.inviteBtn, t.inviteMsg, inviteLink(S.userProfile.username))}
+            trackAs="invite" onPress={() => shareUrl(t.inviteBtn, t.inviteMsg, inviteLink(S.userProfile.username))}
             className="size-12 items-center justify-center rounded-full bg-primary active:opacity-80">
             <InviteIcon name="userPlus" size={20} color="#FFFFFF" strokeWidth={2.1} />
           </Pressable>) : null}
@@ -88,7 +88,7 @@ export default function SocialScreen() {
           </View>
         );
       })() : <>
-        <CrewsList empty={"עוד אין חבורה? זה הזמן להקים אחת עם החבר׳ה."} end={<NewCrewToggle open={newCrew} onPress={() => setNewCrew(!newCrew)} />} />
+        <CrewsList empty={"עוד אין חבורה? זה הזמן להקים אחת עם החבר׳ה."} end={<NewCrewToggle open={newCrew} trackAs="new_crew" onPress={() => setNewCrew(!newCrew)} />} />
         <ChatsSection canCreate empty="שקט פה. אולי לשלוח למישהו היי? רק מי שבצ׳אט רואה אותו." />
       </>}
 
@@ -100,8 +100,8 @@ export default function SocialScreen() {
           </View>
           <View className="gap-2">{requests.map(u => (
             <UserRow key={u.id} u={u} subline={t.wantsToFollow} action={<>
-              <Button trackFrom="Social" size="sm" label={t.approveBtn} onPress={async () => { await approveRequest(u.id); loadRequests(); }} />
-              <Button trackFrom="Social" size="sm" variant="outline" label={t.denyBtn} labelClassName="text-destructive" onPress={async () => { await denyOrRemove(u.id); loadRequests(); }} />
+              <Button trackFrom="Social" size="sm" label={t.approveBtn} trackAs="request_approve" onPress={async () => { await approveRequest(u.id); loadRequests(); }} />
+              <Button trackFrom="Social" size="sm" variant="outline" label={t.denyBtn} labelClassName="text-destructive" trackAs="request_deny" onPress={async () => { await denyOrRemove(u.id); loadRequests(); }} />
             </>} />))}</View>
         </View>
       )}
@@ -116,7 +116,7 @@ export default function SocialScreen() {
                 <FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={null} fromSuggestions
                   onChange={() => { loadRecs(); if (q.trim()) runSearch(q.trim()); }} />
                 <Pressable trackFrom="Social" accessibilityRole="button" accessibilityLabel={t.dismissBtn} className="size-8 items-center justify-center rounded-full active:bg-accent"
-                  onPress={() => { S.dismissedRecommendedUsers.add(u.id); loadRecs(); }}><Icon name="x" size={16} color={pal["ink-faint"]} /></Pressable>
+                  trackAs="suggestion_dismiss" onPress={() => { S.dismissedRecommendedUsers.add(u.id); loadRecs(); }}><Icon name="x" size={16} color={pal["ink-faint"]} /></Pressable>
               </>} />))}</View>}
       </View>
     </View>

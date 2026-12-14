@@ -8,10 +8,10 @@ import { Text } from "@/components/ui/text";
  * A choice with a picture: a softly squared chip (one height everywhere), the emoji or icon at the start, the label after it.
  * `ink` is the colour of the edge; chosen = solid ink, white text. (`grid`/`small` are kept for callers and change nothing.)
  */
-export function EmojiTile({ pic, glyph, label, on, onPress, ink, bg, fg, grid, small }: { pic?: EmojiName; glyph?: ReactNode; label: string; on: boolean; onPress?: () => void; ink: string; bg: string; fg: string; grid?: boolean; small?: boolean }) {
+export function EmojiTile({ trackAs, pic, glyph, label, on, onPress, ink, bg, fg, grid, small }: { trackAs?: string; pic?: EmojiName; glyph?: ReactNode; label: string; on: boolean; onPress?: () => void; ink: string; bg: string; fg: string; grid?: boolean; small?: boolean }) {
   const { play, bump } = useEmojiPlay();
   return (
-    <Pressable trackFrom="emoji-tile" accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { bump(); onPress?.(); }} onHoverIn={bump}
+    <Pressable trackFrom="emoji-tile" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs={trackAs} onPress={() => { bump(); onPress?.(); }} onHoverIn={bump}
       className="flex-row items-center active:opacity-80"
       style={{ height: small ? 34 : 40, borderRadius: small ? 10 : 12, borderWidth: 1.5, borderColor: ink, backgroundColor: bg, paddingStart: small ? 6 : 8, paddingEnd: small ? 11 : 13, gap: 6, overflow: "hidden" }}>
       <View style={{ height: small ? 22 : 26, width: small ? 22 : 26, alignItems: "center", justifyContent: "center" }}>

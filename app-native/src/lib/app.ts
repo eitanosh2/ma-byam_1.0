@@ -17,6 +17,7 @@ import { STRINGS, LANG_DIR, type Lang, type Dict } from "./strings";
 import { ACHIEVEMENTS, ACH_BY_KEY, ACH_KEY_INDEX, levelKey, pointsOf, pointsOfKey, rankOf, type AchDef } from "./achDefs";
 import { achCondText } from "./achStrings";
 import { playAchievementSound } from "./sound";
+import { trackActivity } from "./track";
 import {
   cleanActivity, hasCoords, placeOf, detailKind, activityTimestamp, haversineKm, localISODate,
   PASSWORD_RE, PASSWORD_CHARS_RE, USERNAME_RE, usernameToEmail
@@ -173,7 +174,11 @@ export function goRoot(screen: Screen, params: any = {}) {
   S.stack = []; S.screen = screen; S.params = params; S.detailId = null;
   notify();
 }
-export function openDetail(id: string) { S.detailId = id; notify(); }
+/** `count: false` reopens an activity the user is returning to (not a new view for the dashboard). */
+export function openDetail(id: string, opts: { count?: boolean } = {}) {
+  S.detailId = id; notify();
+  if (opts.count !== false) trackActivity("open", id);
+}
 export function closeDetail() { S.detailId = null; notify(); }
 
 // ---------------------------------------------------------------- look & language
@@ -484,6 +489,7 @@ export async function toggleFavorite(activityId: string) {
       : await sb.from("favorites").insert({ user_id: S.currentUserId, activity_id: activityId });
     if (error) throw error;
     if (!wasFav) {
+      trackActivity("favorite", activityId);
       if (S.favoriteIds.size === 1) { const t = L(); celebrate({ kind: "first_save", title: t.firstSaveTitle, body: t.firstSaveBody }); }
       checkAchievements();
     }

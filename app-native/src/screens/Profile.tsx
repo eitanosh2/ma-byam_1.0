@@ -67,10 +67,10 @@ export default function ProfileScreen() {
   );
 }
 
-function Stat({ n, label, onPress }: { n: number; label: string; onPress?: () => void }) {
+function Stat({ trackAs, n, label, onPress }: { trackAs?: string; n: number; label: string; onPress?: () => void }) {
   const inner = <><CountUp value={n} display weight="800" size={20} /><Text size={12} className="text-ink-soft">{label}</Text></>;
   return onPress
-    ? <Pressable trackFrom="Profile" accessibilityRole="button" onPress={onPress} className="items-center px-4 py-1">{inner}</Pressable>
+    ? <Pressable trackFrom="Profile" accessibilityRole="button" trackAs={trackAs} onPress={onPress} className="items-center px-4 py-1">{inner}</Pressable>
     : <View className="items-center px-4 py-1">{inner}</View>;
 }
 
@@ -79,11 +79,11 @@ export function ProfileStats({ counts, own, userId }: { counts: { followers: num
   const t = useT();
   return (
     <View className="flex-row items-center justify-center">
-      <Stat n={counts.followers} label={t.followersLabel} onPress={own ? () => go("followList", { kind: "followers", userId: userId || S.currentUserId }) : undefined} />
+      <Stat n={counts.followers} label={t.followersLabel} trackAs="followers" onPress={own ? () => go("followList", { kind: "followers", userId: userId || S.currentUserId }) : undefined} />
       <View className="h-7 w-px bg-border" />
-      <Stat n={counts.following} label={t.followingLabel} onPress={own ? () => go("followList", { kind: "following", userId: userId || S.currentUserId }) : undefined} />
+      <Stat n={counts.following} label={t.followingLabel} trackAs="following" onPress={own ? () => go("followList", { kind: "following", userId: userId || S.currentUserId }) : undefined} />
       <View className="h-7 w-px bg-border" />
-      <Stat n={counts.saved} label={t.pinnedLabel} onPress={own ? () => goRoot("favorites") : undefined} />
+      <Stat n={counts.saved} label={t.pinnedLabel} trackAs="saved" onPress={own ? () => goRoot("favorites") : undefined} />
     </View>
   );
 }
@@ -95,7 +95,7 @@ function ProfileView({ ps, counts, onMode }: { ps: ProfileState; counts: any; on
     <>
       <View>
         <ProfileBanner seed={up?.username || ""} url={up?.banner_url} />
-        <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={t.settingsBtn} onPress={() => go("settings")}
+        <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={t.settingsBtn} trackAs="settings" onPress={() => go("settings")}
           style={{ position: "absolute", top: 10, end: 10 }} className="size-10 items-center justify-center rounded-full bg-glass">
           <Ic name="gear" />
         </Pressable>
@@ -104,18 +104,18 @@ function ProfileView({ ps, counts, onMode }: { ps: ProfileState; counts: any; on
         <ProfileAvatar u={up} size={96} />
         <ScreenTitle center className="mt-2.5">{displayNameOf(up)}</ScreenTitle>
         <Text size={14} className="text-ink-soft" style={{ writingDirection: "ltr" }}>@{up?.username || ""}</Text>
-        <View className="mb-1 mt-1"><RankPill earned={S.earnedAchievements} own onPress={() => onMode("achievements")} /></View>
+        <View className="mb-1 mt-1"><RankPill earned={S.earnedAchievements} own trackAs="rank" onPress={() => onMode("achievements")} /></View>
         <ProfileStats own counts={{ followers: counts.followers, following: counts.following, saved: S.favoriteIds.size }} />
-        <Pressable trackFrom="Profile" accessibilityRole="button" onPress={() => onMode("details")} className="mt-1 rounded-full bg-accent px-5 py-2 active:opacity-80">
+        <Pressable trackFrom="Profile" accessibilityRole="button" trackAs="details" onPress={() => onMode("details")} className="mt-1 rounded-full bg-accent px-5 py-2 active:opacity-80">
           <Text size={14} weight="700" className="text-primary">{t.detailsBtn}</Text>
         </Pressable>
       </View>
       <TagsBlock title={t.interestsHeading} values={ps.interestTopics} empty={t.noInterestsYet} />
-      <Pressable trackFrom="Profile" accessibilityRole="button" onPress={() => goRoot("favorites")} className="min-h-[54px] flex-row items-center gap-3 rounded-full border border-input px-5">
+      <Pressable trackFrom="Profile" accessibilityRole="button" trackAs="favorites" onPress={() => goRoot("favorites")} className="min-h-[54px] flex-row items-center gap-3 rounded-full border border-input px-5">
         <Ic name="heart" /><Text weight="700" className="flex-1">{t.favoritesBtn}</Text><Text weight="700" className="text-ink-soft">{S.favoriteIds.size}</Text>
       </Pressable>
       <AchShelf earned={S.earnedAchievements} title={t.myAchievementsTitle} empty={t.noAchievementsYet} />
-      <Button trackFrom="Profile" variant="plate" onPress={() => onMode("achievements")}><Ic name="trophy" tone="onAccent" /><Text weight="700" className="text-primary-foreground">{t.achievementsBtn}</Text></Button>
+      <Button trackFrom="Profile" variant="plate" trackAs="achievements" onPress={() => onMode("achievements")}><Ic name="trophy" tone="onAccent" /><Text weight="700" className="text-primary-foreground">{t.achievementsBtn}</Text></Button>
     </>
   );
 }
@@ -131,11 +131,11 @@ export function TagsBlock({ title, values, empty }: { title: string; values: str
   );
 }
 
-function BackRow({ onBack, children }: { onBack: () => void; children?: React.ReactNode }) {
+function BackRow({ trackAs, onBack, children }: { trackAs?: string; onBack: () => void; children?: React.ReactNode }) {
   const t = useT();
   return (
     <View className="flex-row items-center justify-between">
-      <Pressable trackFrom="Profile" accessibilityRole="button" onPress={onBack} className="min-h-10 flex-row items-center gap-1.5">
+      <Pressable trackFrom="Profile" accessibilityRole="button" trackAs={trackAs} onPress={onBack} className="min-h-10 flex-row items-center gap-1.5">
         <Ic name={isRtl() ? "chevronBack" : "chevron"} /><Text weight="700">{t.profileTitle}</Text>
       </Pressable>
       {children}
@@ -168,8 +168,8 @@ function ProfileDetails({ ps, onMode, onEdit }: { ps: ProfileState; onMode: (m: 
     : <Text size={14} className="text-ink-faint">{t.noneYet}</Text>;
   return (
     <>
-      <BackRow onBack={() => onMode("view")}>
-        <Pressable trackFrom="Profile" accessibilityRole="button" onPress={onEdit} className="min-h-10 flex-row items-center gap-1.5 rounded-full bg-accent px-4 active:opacity-80"><Ic name="pencil" size={16} /><Text size={14} weight="700" className="text-primary">{t.editBtnShort}</Text></Pressable>
+      <BackRow trackAs="details_back" onBack={() => onMode("view")}>
+        <Pressable trackFrom="Profile" accessibilityRole="button" trackAs="details_edit" onPress={onEdit} className="min-h-10 flex-row items-center gap-1.5 rounded-full bg-accent px-4 active:opacity-80"><Ic name="pencil" size={16} /><Text size={14} weight="700" className="text-primary">{t.editBtnShort}</Text></Pressable>
       </BackRow>
       <Svg xml={isleArtSvg(DETAILS_ISLE)} height={150} preserve="xMidYMid meet" />
       <View className="items-center gap-0.5">
@@ -201,7 +201,7 @@ function AchievementsPage({ onBack }: { onBack: () => void }) {
   const t = useT();
   return (
     <>
-      <BackRow onBack={onBack} />
+      <BackRow trackAs="achievements_back" onBack={onBack} />
       <Svg xml={achievementsArtSvg()} height={110} preserve="xMidYMid slice" />
       <ScreenTitle center>{t.achievementsTitle}</ScreenTitle>
       <AchievementsBoard />
@@ -260,7 +260,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
   };
 
   const SaveBtn = () => (
-    <Pressable trackFrom="Profile" accessibilityRole="button" disabled={!dirty || busy === "saving"} onPress={save}
+    <Pressable trackFrom="Profile" accessibilityRole="button" disabled={!dirty || busy === "saving"} trackAs="edit_save" onPress={save}
       className={cn("min-h-10 flex-row items-center gap-1.5 rounded-full px-5", busy === "saved" ? "bg-forest" : "bg-primary", (!dirty && busy !== "saved") && "opacity-40")}>
       {busy === "saved" ? <Ic name="check" tone="onAccent" size={16} /> : null}
       <Text size={14} weight="700" className="text-primary-foreground">{busy === "saving" ? t.savingBtn : busy === "saved" ? t.savedMsg : t.saveBtn}</Text>
@@ -271,18 +271,18 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
     <>
       {/* The web edit bar sticks to the top while scrolling; inside the shared ScrollView it scrolls away, so Save is repeated at the foot. */}
       <View className="flex-row items-center justify-between">
-        <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={t.cancelBtn} onPress={cancel} className="size-10 items-center justify-center"><Ic name="x" /></Pressable>
+        <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={t.cancelBtn} trackAs="edit_close" onPress={cancel} className="size-10 items-center justify-center"><Ic name="x" /></Pressable>
         <Text display weight="700" size={17}>{t.editProfileTitle}</Text>
         <SaveBtn />
       </View>
 
       <View>
         <ProfileBanner seed={up?.username || ""} url={up?.banner_url} />
-        <Pressable trackFrom="Profile" accessibilityRole="button" onPress={() => pick("banner")} style={{ position: "absolute", top: 10, end: 10 }}
+        <Pressable trackFrom="Profile" accessibilityRole="button" trackAs="edit_banner" onPress={() => pick("banner")} style={{ position: "absolute", top: 10, end: 10 }}
           className="min-h-9 flex-row items-center gap-1.5 rounded-full bg-background/90 px-3.5"><Ic name="camera" size={16} /><Text size={13} weight="700">{t.bannerChange}</Text></Pressable>
         <View style={{ marginTop: -44, alignSelf: "flex-start", marginStart: 14 }}>
           <ProfileAvatar u={up} size={88} />
-          <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={t.avatarChange} onPress={() => pick("avatar")}
+          <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={t.avatarChange} trackAs="edit_avatar" onPress={() => pick("avatar")}
             style={{ position: "absolute", bottom: -2, end: -2 }} className="size-9 items-center justify-center rounded-full bg-primary"><Ic name="camera" tone="onAccent" size={17} /></Pressable>
         </View>
       </View>
@@ -308,12 +308,12 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
           <TextField label={t.lastNameShort} value={ps.lastName} onChange={v => set({ lastName: v })} />
         </View>
         <View className="flex-row gap-3">
-          <SelectField label={t.ageShort} options={AGE_VALUES} value={ps.ageRange} onChange={v => set({ ageRange: v })} />
-          <SelectField label={t.gradeLabelShort} options={t.gradeOptions.map((g: any) => g[1])} value={ps.gradeLabel}
+          <SelectField trackAs="edit_age" label={t.ageShort} options={AGE_VALUES} value={ps.ageRange} onChange={v => set({ ageRange: v })} />
+          <SelectField trackAs="edit_grade" label={t.gradeLabelShort} options={t.gradeOptions.map((g: any) => g[1])} value={ps.gradeLabel}
             onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ grade: m ? m[0] : null, gradeLabel: v }); }} />
         </View>
         <TextField className="flex-none" label={t.schoolLabelShort} value={ps.school} maxLength={60} onChange={v => set({ school: v })} />
-        <SelectField className="flex-none" label={t.areaShort} options={t.areaOptions} value={ps.area} onChange={v => set({ area: v })} />
+        <SelectField trackAs="edit_area" className="flex-none" label={t.areaShort} options={t.areaOptions} value={ps.area} onChange={v => set({ area: v })} />
       </View>
 
       <View className="gap-1.5">
@@ -322,7 +322,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
           {[{ priv: true, icon: "lock", label: t.privateOn }, { priv: false, icon: "users", label: t.privateOff }].map(o => {
             const on = ps.isPrivate === o.priv;
             return (
-              <Pressable trackFrom="Profile" key={String(o.priv)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => set({ isPrivate: o.priv })}
+              <Pressable trackFrom="Profile" key={String(o.priv)} accessibilityRole="button" accessibilityState={{ selected: on }} trackAs={o.priv ? "edit_private" : "edit_public"} onPress={() => set({ isPrivate: o.priv })}
                 className={cn("min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full", on && "bg-primary")}>
                 <Ic name={o.icon} size={16} tone={on ? "onAccent" : "soft"} /><Text size={14} weight="700" className={on ? "text-primary-foreground" : "text-ink-soft"}>{o.label}</Text>
               </Pressable>
@@ -333,14 +333,14 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
 
       <View className="gap-3">
         <SecHead count={ps.interestTopics.length}>{t.interestsHeading}</SecHead>
-        <Chips topics options={t.topicOptions} selected={ps.interestTopics} onToggle={v => toggle("interestTopics", v)} />
-        <CustomChips presetOptions={t.topicOptions} selected={ps.interestTopics} onRemove={v => toggle("interestTopics", v)} />
-        <AddTopic topics={ps.interestTopics} label={t.addTopicLabel} onAdd={v => set({ interestTopics: [...ps.interestTopics, v] })} />
+        <Chips trackAs="edit_interest" topics options={t.topicOptions} selected={ps.interestTopics} onToggle={v => toggle("interestTopics", v)} />
+        <CustomChips trackAs="edit_custom_interest" presetOptions={t.topicOptions} selected={ps.interestTopics} onRemove={v => toggle("interestTopics", v)} />
+        <AddTopic trackAs="edit_custom_interest" topics={ps.interestTopics} label={t.addTopicLabel} onAdd={v => set({ interestTopics: [...ps.interestTopics, v] })} />
       </View>
 
       <View className="gap-3">
         <SecHead count={ps.activityTypes.length}>{t.activityTypesHeading}</SecHead>
-        <Chips options={t.activityTypeOptions} selected={ps.activityTypes} onToggle={v => toggle("activityTypes", v)} />
+        <Chips trackAs="edit_activity_type" options={t.activityTypeOptions} selected={ps.activityTypes} onToggle={v => toggle("activityTypes", v)} />
       </View>
 
       <View className="gap-2">
@@ -350,7 +350,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
           <Input value={password} onChangeText={v => { setPassword(v); setPassMsg(""); }} placeholder={t.newPasswordPlaceholder} accessibilityLabel={t.newPasswordPlaceholder}
             maxLength={20} secureTextEntry={!showPass} autoCapitalize="none" autoCorrect={false} invalid={!!passMsg}
             style={{ writingDirection: "ltr", textAlign: "left", paddingEnd: 48 }} />
-          <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={showPass ? t.hidePasswordLabel : t.showPasswordLabel} onPress={() => setShowPass(!showPass)}
+          <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={showPass ? t.hidePasswordLabel : t.showPasswordLabel} trackAs="edit_show_password" onPress={() => setShowPass(!showPass)}
             style={{ position: "absolute", end: 6 }} className="size-10 items-center justify-center"><Ic name={showPass ? "eyeOff" : "eye"} tone="soft" /></Pressable>
         </View>
         <Text size={12} className="text-ink-faint">{t.passwordHint}</Text>
@@ -359,7 +359,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
 
       <View className="items-center gap-3 pt-2">
         <SaveBtn />
-        <Pressable trackFrom="Profile" accessibilityRole="button" onPress={cancel} className="py-2"><Text size={14} weight="600" className="text-ink-soft underline">{t.discardBtn}</Text></Pressable>
+        <Pressable trackFrom="Profile" accessibilityRole="button" trackAs="edit_discard" onPress={cancel} className="py-2"><Text size={14} weight="600" className="text-ink-soft underline">{t.discardBtn}</Text></Pressable>
       </View>
     </>
   );

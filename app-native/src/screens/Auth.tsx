@@ -67,7 +67,7 @@ export default function AuthScreen() {
     <View className="w-full items-stretch pb-6 pt-1">
       <View className="min-h-12 items-center justify-center">
         <Mark size={40} />
-        <Pressable trackFrom="Auth" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={() => goRoot("welcome")}
+        <Pressable trackFrom="Auth" accessibilityRole="button" accessibilityLabel={t.mapClose} trackAs="close" onPress={() => goRoot("welcome")}
           className="absolute size-[38px] items-center justify-center rounded-xl border border-border bg-card" style={{ [isRtl() ? "right" : "left"]: 0, top: 5 }}>
           <Icon name="x" size={18} color={pal.ink} strokeWidth={2.1} />
         </Pressable>
@@ -98,9 +98,9 @@ export default function AuthScreen() {
             <Text size={13.5} weight="600" className="flex-1 text-destructive">{error}</Text>
           </View>
         ) : null}
-        <PlateBtn label={signup ? t.signupSubmit : t.loginSubmit} disabled={busy} onPress={submit} />
+        <PlateBtn label={signup ? t.signupSubmit : t.loginSubmit} disabled={busy} trackAs={signup ? "signup" : "login"} onPress={submit} />
       </View>
-      <TextLink className="mt-3.5 self-center" html={signup ? t.switchToLogin : t.switchToSignup} onPress={switchMode} />
+      <TextLink className="mt-3.5 self-center" html={signup ? t.switchToLogin : t.switchToSignup} trackAs={signup ? "switch_to_login" : "switch_to_signup"} onPress={switchMode} />
     </View>
   );
 }

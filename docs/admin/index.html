@@ -55,9 +55,20 @@
   .mode { display:flex; gap:4px; }
   .mode button { background:#fff; color:var(--ink); border:1px solid var(--line); padding:4px 10px; font-size:12px; border-radius:6px; }
   .mode button.on { background:var(--ink); color:#fff; }
-  .bar-row { display:grid; grid-template-columns:110px 1fr 70px; gap:8px; align-items:center; font-size:13px; margin-bottom:6px; }
+  .bar-row { display:grid; grid-template-columns:110px 1fr auto; gap:8px; align-items:center; font-size:13px; margin-bottom:6px; }
   .bar-track { background:#f3eed6; border-radius:4px; height:10px; overflow:hidden; }
   .bar-fill { background:var(--accent); height:100%; }
+  th.sortable { cursor:pointer; user-select:none; }
+  th.sortable.on::after { content:" ▼"; font-size:10px; }
+  td.num, th.num { text-align:center; }
+  td.zero { color:#bbb; }
+  .shot-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:14px; }
+  .shot-card h2 { font-size:15px; margin:0 0 8px; }
+  .shot-strip { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; }
+  .shot-strip img { height:420px; border:1px solid var(--line); border-radius:8px; flex:none; cursor:zoom-in; }
+  .shot-names { margin-top:8px; direction:ltr; text-align:right; }
+  .shot-names .tag { font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+  .shot-names .tag.hit { background:#e0115f; color:#fff; }
   .bar-val { color:var(--muted); text-align:left; white-space:nowrap; }
   .pie-wrap { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
   .pie-wrap svg { width:170px; height:170px; flex:none; }
@@ -88,6 +99,9 @@
       <button class="tab" data-tab="users">משתמשים</button>
       <button class="tab" data-tab="ach">הישגים</button>
       <button class="tab" data-tab="press">לחיצות</button>
+      <button class="tab" data-tab="act">פעילויות</button>
+      <button class="tab" data-tab="cat">קטגוריות ותחומי עניין</button>
+      <button class="tab" data-tab="screens">מסכים</button>
     </div>
 
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
@@ -181,11 +195,11 @@
         <button class="subtab" data-sub="stats">סטטיסטיקה</button>
       </div>
       <div id="press-raw">
-        <div class="field"><input id="pressSearch" type="search" placeholder="חיפוש לפי משתמש, כפתור או מסך"></div>
+        <div class="field"><input id="pressSearch" type="search" placeholder="חיפוש לפי משתמש, שם כפתור, טקסט או מסך"></div>
         <div class="muted" id="pressCount" style="margin-bottom:8px;"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>זמן</th><th>שם תצוגה</th><th>שם משתמש</th><th>מסך</th><th>כפתור</th><th>קובץ</th></tr></thead>
+            <thead><tr><th>זמן</th><th>שם תצוגה</th><th>שם משתמש</th><th>שם הכפתור</th><th>מסך</th><th>טקסט הכפתור</th><th>קובץ</th></tr></thead>
             <tbody id="pressRows"></tbody>
           </table>
         </div>
@@ -193,6 +207,64 @@
       <div id="press-stats" class="hidden">
         <div class="panels" id="pressTotals" style="margin-bottom:14px;"></div>
         <div class="stat-grid" id="pressSegments"></div>
+      </div>
+    </div>
+
+    <!-- Activity events: per-activity counts / statistics -->
+    <div id="tab-act" class="hidden">
+      <div class="subtabs" data-scope="act">
+        <button class="subtab on" data-sub="raw">נתונים גולמיים</button>
+        <button class="subtab" data-sub="stats">סטטיסטיקה</button>
+      </div>
+      <div id="act-raw">
+        <div class="field"><input id="actSearch" type="search" placeholder="חיפוש לפי שם פעילות או קטגוריה"></div>
+        <div class="muted" id="actCount" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr id="actHead"></tr></thead>
+            <tbody id="actRows"></tbody>
+          </table>
+        </div>
+        <div class="muted" style="margin-top:8px;">נספרות פעולות של משתמשים רשומים בלבד, מ־14.12.2026. "שמורים עכשיו" הוא מספר המועדפים הנוכחי (כולל שמירות מלפני תחילת הספירה).</div>
+      </div>
+      <div id="act-stats" class="hidden">
+        <div class="panels" id="actTotals" style="margin-bottom:14px;"></div>
+        <div class="stat-grid" id="actSegments"></div>
+      </div>
+    </div>
+
+    <!-- Screens: a screenshot of every screen with each button's recorded name next to it (tools/screen-map.mjs) -->
+    <div id="tab-screens" class="hidden">
+      <div class="field"><input id="screenSearch" type="search" placeholder="חיפוש שם כפתור (למשל welcome_login) או מסך" dir="auto"></div>
+      <div class="muted" id="screenCount" style="margin-bottom:10px;"></div>
+      <div id="screenList"></div>
+    </div>
+
+    <!-- Categories and interests: the activity counts summed per category and per questionnaire interest -->
+    <div id="tab-cat" class="hidden">
+      <div class="subtabs" data-scope="cat">
+        <button class="subtab on" data-sub="raw">נתונים גולמיים</button>
+        <button class="subtab" data-sub="stats">סטטיסטיקה</button>
+      </div>
+      <div id="cat-raw">
+        <h2 style="font-size:16px;margin:0 0 8px;">קטגוריות</h2>
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead><tr id="catHead"></tr></thead>
+            <tbody id="catRows"></tbody>
+          </table>
+        </div>
+        <h2 style="font-size:16px;margin:0 0 8px;">תחומי עניין</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr id="intHead"></tr></thead>
+            <tbody id="intRows"></tbody>
+          </table>
+        </div>
+        <div class="muted" style="margin-top:8px;">קטגוריה היא סוג הפעילות, כמו בעמוד הבית. תחום עניין מהשאלון נספר דרך נושאי הפעילויות שהאפליקציה משייכת לו (למשל "מדעים" = טכנולוגיה ומדע + לימודים והעשרה), ולכן פעילות אחת יכולה להיספר בכמה תחומים. "בחרו בשאלון" הוא מספר המשתמשים שסימנו את התחום. לחיצה על כותרת עמודה ממיינת לפיה.</div>
+      </div>
+      <div id="cat-stats" class="hidden">
+        <div class="stat-grid" id="catSegments"></div>
       </div>
     </div>
   </section>
@@ -320,6 +392,18 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
   let achievements = [];
   let presses = [];
   let pressStats = null;
+  let actStats = null;
+  let actSort = "opens";
+  // Activity event columns: key in the RPC row, header, and (for the stats view) the kind it counts.
+  const ACT_COLS = [
+    { key: "opens", label: "נפתחה", kind: "open", tail: (r) => `${r.open_users} משתמשים` },
+    { key: "favorites", label: "נוספה למועדפים", kind: "favorite" },
+    { key: "saved_now", label: "שמורים עכשיו" },
+    { key: "shares", label: "שיתוף לאפליקציה חיצונית", kind: "share_external" },
+    { key: "chats", label: "נשלחה בצ'אט פרטי", kind: "send_chat" },
+    { key: "crews", label: "נשלחה לחבורה", kind: "send_crew" },
+    { key: "registers", label: "לחיצה על הרשמה", kind: "register", tail: (r) => `${r.register_users} משתמשים` },
+  ];
   let summary = { panels: [] };
 
   function esc(s) {
@@ -356,6 +440,8 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
         presses = Array.isArray(pl) ? pl : [];
         pressStats = ps;
       } catch (err) { presses = []; pressStats = null; }
+      // Activity events load the same way.
+      try { actStats = await callRpc("admin_activity_events_stats"); } catch (err) { actStats = null; }
       summary = s;
       $("gate").classList.add("hidden");
       $("dash").classList.remove("hidden");
@@ -369,6 +455,10 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       if (!$("ach-stats").classList.contains("hidden")) renderAchStats();
       renderPressRaw();
       if (!$("press-stats").classList.contains("hidden")) renderPressStats();
+      renderActRaw();
+      if (!$("act-stats").classList.contains("hidden")) renderActStats();
+      renderCatRaw();
+      if (!$("cat-stats").classList.contains("hidden")) renderCatStats();
     } catch (e) {
       if (e && e.code === "42501") return gateOut("הסיסמה שגויה.");
       $("dashMsg").textContent = "טעינת הנתונים נכשלה. נסו לרענן.";
@@ -630,13 +720,14 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     welcome: "פתיחה", auth: "התחברות", quiz: "שאלון", home: "בית", archive: "ארכיון", favorites: "מועדפים",
     social: "חברתי", profile: "פרופיל", settings: "הגדרות", otherProfile: "פרופיל של משתמש אחר",
     followList: "רשימת עוקבים", map: "מפה", crew: "חבורה", chat: "צ׳אט", notifications: "התראות", detail: "פרטי פעילות",
+    activity: "פרטי פעילות", send: "שליחה לחברים", activity_map: "מפת הפעילות", filters: "מסננים", search: "חיפוש",
   };
   const screenName = (s) => SCREEN_NAMES[s] || s || "";
   const buttonName = (label) => label || "(כפתור ללא טקסט)";
 
   function renderPressRaw() {
     const q = $("pressSearch").value.trim().toLowerCase();
-    const rows = presses.filter((p) => !q || [p.display_name, p.username, p.label, p.source, p.screen, screenName(p.screen)]
+    const rows = presses.filter((p) => !q || [p.display_name, p.username, p.button, p.label, p.source, p.screen, screenName(p.screen)]
       .some((v) => String(v || "").toLowerCase().includes(q)));
     $("pressCount").textContent = `${rows.length} מתוך ${presses.length} הלחיצות האחרונות`;
     $("pressRows").innerHTML = rows.map((p) => `
@@ -644,10 +735,11 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
         <td>${esc(new Date(p.pressed_at).toLocaleString("he-IL"))}</td>
         <td>${esc(p.display_name)}</td>
         <td>${esc(p.username)}</td>
+        <td dir="ltr" style="text-align:right">${p.button ? esc(p.button) : `<span class="muted">—</span>`}</td>
         <td>${esc(screenName(p.screen))}</td>
         <td class="wrap">${esc(buttonName(p.label))}</td>
         <td class="muted">${esc(p.source)}</td>
-      </tr>`).join("") || `<tr><td colspan="6" class="muted">עדיין לא נרשמו לחיצות.</td></tr>`;
+      </tr>`).join("") || `<tr><td colspan="7" class="muted">עדיין לא נרשמו לחיצות.</td></tr>`;
   }
 
   function renderPressStats() {
@@ -675,13 +767,179 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
           </div>`).join("") : `<div class="muted">אין נתונים.</div>`}
       </div>`;
     };
-    const buttons = (st.buttons || []).slice(0, 20).map((b) => ({ name: buttonName(b.label), sub: b.source, n: b.n, tail: `${b.users} משתמשים` }));
+    // Named buttons show their screen_action name with a sample of their text; presses from before names existed show text and file.
+    const buttons = (st.buttons || []).slice(0, 20).map((b) => b.button
+      ? { name: b.button, sub: buttonName(b.label), n: b.n, tail: `${b.users} משתמשים` }
+      : { name: buttonName(b.label), sub: b.source, n: b.n, tail: `${b.users} משתמשים` });
     const screens = (st.screens || []).map((s) => ({ name: screenName(s.screen), n: s.n, tail: `${pct(s.n, st.total)}%` }));
     const days = (st.days || []).map((d) => ({ name: new Date(d.day + "T00:00:00").toLocaleDateString("he-IL"), n: d.n }));
     $("pressSegments").innerHTML =
       barCard("הכפתורים שנלחצו הכי הרבה", buttons) +
       barCard("לחיצות לפי מסך", screens) +
       barCard("לחיצות ב־30 הימים האחרונים", days);
+  }
+
+  // A statistics card with the same עמודות / עוגה switch as the users statistics. `key` remembers the choice.
+  // `pie: false` for a card a pie would not make sense for (days over time).
+  function modeCard(key, title, items, pie = true) {
+    const mode = pie ? (chartMode.get(key) || "bar") : "bar";
+    const toggle = pie ? `<div class="mode">${["bar", "pie"].map((m) => `<button data-seg="${key}" data-mode="${m}" class="${m === mode ? "on" : ""}">${m === "bar" ? "עמודות" : "עוגה"}</button>`).join("")}</div>` : "";
+    const max = Math.max(1, ...items.map((i) => i.n));
+    const body = !items.length ? `<div class="muted">אין נתונים.</div>`
+      : mode === "pie" ? pieHtml(items)
+      : items.map((i) => `
+          <div class="bar-row">
+            <div>${esc(i.name)}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((i.n / max) * 100)}%"></div></div>
+            <div class="bar-val">${i.n}${i.tail ? ` · ${esc(i.tail)}` : ""}</div>
+          </div>`).join("");
+    return `<div class="card stat-card"><div class="seg-head"><h2>${esc(title)}</h2>${toggle}</div>${body}</div>`;
+  }
+
+  // ---- Activities: per-activity counts ----
+  function renderActRaw() {
+    const all = (actStats && actStats.activities) || [];
+    const q = $("actSearch").value.trim().toLowerCase();
+    const rows = all.filter((a) => !q || [a.title, typeGroupName(a), catName(a.category)].some((v) => String(v || "").toLowerCase().includes(q)))
+      .sort((x, y) => (y[actSort] - x[actSort]) || String(x.title).localeCompare(String(y.title), "he"));
+    $("actHead").innerHTML = `<th>פעילות</th><th>קטגוריה</th>` +
+      ACT_COLS.map((c) => `<th class="num sortable${c.key === actSort ? " on" : ""}" data-sort="${c.key}">${esc(c.label)}</th>`).join("");
+    $("actCount").textContent = actStats ? `${rows.length} מתוך ${all.length} פעילויות · לחיצה על כותרת עמודה ממיינת לפיה` : "אין עדיין נתוני פעילויות.";
+    $("actRows").innerHTML = rows.map((a) => `
+      <tr>
+        <td class="wrap">${esc(a.title)}${a.is_published ? "" : ` <span class="tag">לא מפורסמת</span>`}</td>
+        <td>${esc(typeGroupName(a))}<div class="muted">${esc(catName(a.category))}</div></td>
+        ${ACT_COLS.map((c) => `<td class="num${a[c.key] ? "" : " zero"}">${a[c.key]}</td>`).join("")}
+      </tr>`).join("") || `<tr><td colspan="${ACT_COLS.length + 2}" class="muted">אין פעילויות.</td></tr>`;
+  }
+
+  function renderActStats() {
+    const st = actStats;
+    if (!st) {
+      $("actTotals").innerHTML = "";
+      $("actSegments").innerHTML = `<div class="panel-empty">אין עדיין נתוני פעילויות.</div>`;
+      return;
+    }
+    const tot = st.totals || {};
+    $("actTotals").innerHTML = ACT_COLS.filter((c) => c.kind).map((c) =>
+      `<div class="card"><div class="muted">${esc(c.label)}</div><div class="big">${tot[c.kind] || 0}</div></div>`).join("") +
+      `<div class="card"><div class="muted">משתמשים שפעלו</div><div class="big">${st.users}</div></div>`;
+    const acts = st.activities || [];
+    const top = (c) => acts.filter((a) => a[c.key] > 0).sort((x, y) => y[c.key] - x[c.key]).slice(0, 10)
+      .map((a) => ({ name: a.title, n: a[c.key], tail: c.tail ? c.tail(a) : "" }));
+    const byDay = {};
+    (st.days || []).forEach((d) => { byDay[d.day] = (byDay[d.day] || 0) + d.n; });
+    const days = Object.keys(byDay).sort().map((d) => ({ name: new Date(d + "T00:00:00").toLocaleDateString("he-IL"), n: byDay[d] }));
+    $("actSegments").innerHTML =
+      ACT_COLS.filter((c) => c.kind).map((c) => modeCard("act:" + c.key, `הכי הרבה: ${c.label}`, top(c))).join("") +
+      modeCard("act:days", "פעולות ב־30 הימים האחרונים", days, false);
+  }
+
+  // ---- Categories and interests ----
+  // Category names as the app shows them (app-native/src/lib/strings.ts, he.categories).
+  const CAT_NAMES = { sport: "ספורט", tech: "טכנולוגיה ומדע", art: "אומנות ויצירה", music: "מוזיקה", stage: "תיאטרון ומופעים", nature: "טבע וטיולים", volunteer: "התנדבות וקהילה", leadership: "מנהיגות ונוער", learning: "לימודים והעשרה", gaming: "משחקים וגיימינג", wellbeing: "רווחה ותמיכה", jobs: "תעסוקה" };
+  const catName = (c) => CAT_NAMES[c] || c || "ללא קטגוריה";
+  // Activity categories as the app's Home groups them (app-native/src/lib/app.ts, TYPE_GROUPS / typeGroupOf()).
+  const TYPE_GROUPS = [
+    { key: "clubs", name: "חוגים", types: ["club", "course"] },
+    { key: "jobs", name: "תעסוקה", types: ["job"] },
+    { key: "volunteer", name: "התנדבות", types: ["volunteer"] },
+    { key: "shows", name: "הופעות", types: ["show"] },
+    { key: "events", name: "אירועים", types: ["event", "competition"] },
+    { key: "workshops", name: "סדנאות והרצאות", types: ["workshop", "lecture"] },
+    { key: "camps", name: "קייטנות וטיולים", types: ["camp", "tour"] },
+    { key: "other", name: "אחר", types: [] },
+  ];
+  function typeGroupOf(a) {
+    const g = TYPE_GROUPS.find((x) => x.types.includes(a.activity_type));
+    if (g) return g.key;
+    if (!a.activity_type) return a.item_kind === "event" ? "events" : a.schedule_type === "recurring" ? "clubs" : "other";
+    return "other";
+  }
+  const typeGroupName = (a) => TYPE_GROUPS.find((g) => g.key === typeGroupOf(a)).name;
+  // Questionnaire interests, in the order the app lists them in all four languages, and the categories each maps to
+  // (app-native/src/lib/app.ts, TOPIC_CATEGORIES). A user's stored topics may be in any of the four languages.
+  const TOPIC_LANGS = [
+    ["ספורט", "אמנות ועיצוב", "טכנולוגיה", "מוזיקה", "בישול", "מדעים", "קולנוע וצילום", "יזמות ועסקים", "חברה וקהילה"],
+    ["رياضة", "فنون وتصميم", "تكنولوجيا", "موسيقى", "طبخ", "علوم", "سينما وتصوير", "ريادة أعمال", "مجتمع"],
+    ["Sport", "Art & design", "Technology", "Music", "Cooking", "Science", "Film & photography", "Entrepreneurship", "Community"],
+    ["Спорт", "Искусство и дизайн", "Технологии", "Музыка", "Кулинария", "Наука", "Кино и фотография", "Предпринимательство", "Сообщество"],
+  ];
+  const TOPIC_CATEGORIES = [["sport"], ["art"], ["tech"], ["music"], ["learning", "wellbeing"],
+    ["tech", "learning"], ["art", "stage"], ["leadership", "learning"], ["volunteer", "leadership"]];
+  const SUM_COLS = ACT_COLS.map((c) => c.key);
+  let catSort = "opens", intSort = "opens";
+
+  function sumRows(acts) {
+    const out = { activities: acts.length };
+    SUM_COLS.forEach((k) => { out[k] = acts.reduce((n, a) => n + (Number(a[k]) || 0), 0); });
+    return out;
+  }
+  function categoryGroups() {
+    const acts = (actStats && actStats.activities) || [];
+    return TYPE_GROUPS.map((g) => ({ name: g.name, ...sumRows(acts.filter((a) => typeGroupOf(a) === g.key)) }));
+  }
+  function interestGroups() {
+    const acts = (actStats && actStats.activities) || [];
+    return TOPIC_LANGS[0].map((name, i) => {
+      const cats = TOPIC_CATEGORIES[i];
+      const chose = users.filter((u) => (u.interest_topics || []).some((t) => TOPIC_LANGS.some((l) => l[i] === t))).length;
+      return { name, sub: cats.map(catName).join(" + "), chose, ...sumRows(acts.filter((a) => cats.includes(a.category))) };
+    });
+  }
+  function groupTable(headId, rowsId, groups, sortKey, extra) {
+    const cols = [{ key: "activities", label: "פעילויות" }, ...extra, ...ACT_COLS];
+    $(headId).innerHTML = `<th></th>` + cols.map((c) => `<th class="num sortable${c.key === sortKey ? " on" : ""}" data-sort="${c.key}">${esc(c.label)}</th>`).join("");
+    const rows = [...groups].sort((x, y) => (y[sortKey] - x[sortKey]) || x.name.localeCompare(y.name, "he"));
+    $(rowsId).innerHTML = rows.map((g) => `
+      <tr>
+        <td class="wrap">${esc(g.name)}${g.sub ? `<div class="muted">${esc(g.sub)}</div>` : ""}</td>
+        ${cols.map((c) => `<td class="num${g[c.key] ? "" : " zero"}">${g[c.key]}</td>`).join("")}
+      </tr>`).join("") || `<tr><td colspan="${cols.length + 1}" class="muted">אין עדיין נתוני פעילויות.</td></tr>`;
+  }
+  function renderCatRaw() {
+    groupTable("catHead", "catRows", actStats ? categoryGroups() : [], catSort, []);
+    groupTable("intHead", "intRows", actStats ? interestGroups() : [], intSort, [{ key: "chose", label: "בחרו בשאלון" }]);
+  }
+  function renderCatStats() {
+    if (!actStats) { $("catSegments").innerHTML = `<div class="panel-empty">אין עדיין נתוני פעילויות.</div>`; return; }
+    const cats = categoryGroups(), ints = interestGroups();
+    const bars = (groups, key) => groups.filter((g) => g[key] > 0).sort((x, y) => y[key] - x[key])
+      .map((g) => ({ name: g.name, n: g[key], tail: g.activities ? `${(g[key] / g.activities).toFixed(1)} לפעילות` : "" }));
+    const totalUsers = users.length;
+    $("catSegments").innerHTML =
+      modeCard("cat:chose", "תחומי עניין שנבחרו בשאלון", ints.filter((g) => g.chose).sort((x, y) => y.chose - x.chose)
+        .map((g) => ({ name: g.name, n: g.chose, tail: totalUsers ? `${Math.round((g.chose / totalUsers) * 100)}% מהמשתמשים` : "" }))) +
+      ACT_COLS.filter((c) => c.kind).map((c) =>
+        modeCard("cat:" + c.key, `קטגוריות: ${c.label}`, bars(cats, c.key)) +
+        modeCard("int:" + c.key, `תחומי עניין: ${c.label}`, bars(ints, c.key))).join("");
+  }
+
+  // ---- Screens ----
+  // Made by `npm run screen-map` against the local app; static files next to this page.
+  let screensData = null;
+  async function loadScreens() {
+    if (screensData) return renderScreens();
+    try {
+      const r = await fetch("screens/index.json", { cache: "no-store" });
+      screensData = r.ok ? await r.json() : { screens: [] };
+    } catch { screensData = { screens: [] }; }
+    renderScreens();
+  }
+  function renderScreens() {
+    const all = (screensData && screensData.screens) || [];
+    const q = $("screenSearch").value.trim().toLowerCase();
+    const list = all.filter((sc) => !q || sc.title.toLowerCase().includes(q) || sc.id.includes(q) || sc.names.some((n) => n.includes(q)));
+    const when = screensData && screensData.generated_at ? new Date(screensData.generated_at).toLocaleString("he-IL") : "";
+    $("screenCount").textContent = all.length
+      ? `${list.length} מתוך ${all.length} מסכים · צולם ${when} · לחיצה על תמונה פותחת אותה בגודל מלא`
+      : "עדיין אין צילומי מסכים. הם נוצרים בהרצת npm run screen-map.";
+    $("screenList").innerHTML = list.map((sc) => `
+      <div class="shot-card">
+        <h2>${esc(sc.title)} <span class="muted">· ${sc.names.length} כפתורים</span></h2>
+        <div class="shot-strip">${sc.parts.map((f, i) => `<a href="screens/${esc(f)}" target="_blank" rel="noopener"><img loading="lazy" src="screens/${esc(f)}" alt="${esc(sc.title)} ${i + 1}"></a>`).join("")}</div>
+        <div class="shot-names">${sc.names.map((n) => `<span class="tag${q && n.includes(q) ? " hit" : ""}">${esc(n)}</span>`).join("")}</div>
+      </div>`).join("") || `<div class="panel-empty">לא נמצא מסך עם הכפתור הזה.</div>`;
   }
 
   // ---- Navigation ----
@@ -691,6 +949,10 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     $("tab-users").classList.toggle("hidden", name !== "users");
     $("tab-ach").classList.toggle("hidden", name !== "ach");
     $("tab-press").classList.toggle("hidden", name !== "press");
+    $("tab-act").classList.toggle("hidden", name !== "act");
+    $("tab-cat").classList.toggle("hidden", name !== "cat");
+    $("tab-screens").classList.toggle("hidden", name !== "screens");
+    if (name === "screens") loadScreens();
     if (name === "users") requestAnimationFrame(() => wrap.dispatchEvent(new Event("scroll")));
   }
 
@@ -702,6 +964,8 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     if (scope === "users" && sub === "stats") renderStats();
     if (scope === "ach" && sub === "stats") renderAchStats();
     if (scope === "press" && sub === "stats") renderPressStats();
+    if (scope === "act" && sub === "stats") renderActStats();
+    if (scope === "cat" && sub === "stats") renderCatStats();
     if (scope === "users" && sub === "raw") requestAnimationFrame(() => wrap.dispatchEvent(new Event("scroll")));
   }
 
@@ -742,8 +1006,23 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
   $("userSearch").addEventListener("input", renderUsers);
   $("achSearch").addEventListener("input", renderAchRaw);
   $("pressSearch").addEventListener("input", renderPressRaw);
+  $("actSearch").addEventListener("input", renderActRaw);
+  $("screenSearch").addEventListener("input", () => screensData && renderScreens());
+  $("catHead").addEventListener("click", (e) => { const th = e.target.closest("th[data-sort]"); if (th) { catSort = th.dataset.sort; renderCatRaw(); } });
+  $("intHead").addEventListener("click", (e) => { const th = e.target.closest("th[data-sort]"); if (th) { intSort = th.dataset.sort; renderCatRaw(); } });
+  $("actHead").addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-sort]");
+    if (th) { actSort = th.dataset.sort; renderActRaw(); }
+  });
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   document.querySelectorAll(".subtab").forEach((b) => b.addEventListener("click", () => showSub(b.parentElement.dataset.scope, b.dataset.sub)));
+  [["actSegments", () => renderActStats()], ["catSegments", () => renderCatStats()]].forEach(([id, render]) =>
+    $(id).addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mode]");
+      if (!b) return;
+      chartMode.set(b.dataset.seg, b.dataset.mode);
+      render();
+    }));
   $("statSegments").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-mode]");
     if (!b) return;

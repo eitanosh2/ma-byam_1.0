@@ -59,12 +59,12 @@ export default function OtherProfileScreen() {
   const rtl = LANG_DIR[S.lang] === "rtl";
   const goBack = () => {
     back("social");
-    if (reopen) openDetail(reopen);
+    if (reopen) openDetail(reopen, { count: false });
   };
   // a flex-row overlay (justify-start follows the direction on web and native; absolute start: does not on web)
   const backBtn = (
     <View style={{ position: "absolute", top: 12, left: 0, right: 0, zIndex: 10 }} className="flex-row px-3" pointerEvents="box-none">
-      <Pressable trackFrom="OtherProfile" accessibilityRole="button" accessibilityLabel={t.backLabel} onPress={goBack}
+      <Pressable trackFrom="OtherProfile" accessibilityRole="button" accessibilityLabel={t.backLabel} trackAs="back" onPress={goBack}
         className="size-10 items-center justify-center rounded-full bg-background/85">
         <Icon name={rtl ? "chevronBack" : "chevron"} color={pal.ink} />
       </Pressable>

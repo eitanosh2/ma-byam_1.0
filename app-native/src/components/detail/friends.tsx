@@ -15,7 +15,7 @@ export function UserRowAvatars({ users, onOpen, size = 30 }: { users: any[]; onO
         const show = !u?.is_private && u?.avatar_url;
         const name = displayNameOf(u);
         return (
-          <Pressable trackFrom="friends" key={u.id} accessibilityRole={onOpen ? "button" : undefined} accessibilityLabel={onOpen ? name : undefined} onPress={onOpen ? () => onOpen(u.id) : undefined} disabled={!onOpen}
+          <Pressable trackFrom="friends" key={u.id} accessibilityRole={onOpen ? "button" : undefined} accessibilityLabel={onOpen ? name : undefined} trackAs="friend_face" onPress={onOpen ? () => onOpen(u.id) : undefined} disabled={!onOpen}
             style={{ marginStart: i > 0 ? -10 : 0, width: size + 4, height: size + 4, borderRadius: (size + 4) / 2, borderWidth: 2, borderColor: "transparent", backgroundColor: show ? pal["accent-wash"] : personInk(pal, u?.username || u?.id) }}
             className="items-center justify-center overflow-hidden rounded-full">
             {show

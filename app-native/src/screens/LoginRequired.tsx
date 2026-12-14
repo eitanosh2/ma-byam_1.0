@@ -13,8 +13,8 @@ export default function LoginRequired({ kind }: { kind: string }) {
       <Scene name="guestGate" height={130} />
       <Text display weight="800" size={26} className="text-center">{t.lrTitle}</Text>
       <View className="items-center gap-1">{String(body).split("\n").map((l, i) => <Text key={i} size={15} className="text-center text-ink-soft">{l}</Text>)}</View>
-      <Button trackFrom="LoginRequired" variant="plate" label={t.lrBtn} onPress={() => doSignOut()} className="mt-2" />
-      {kind === "profile" ? <Button trackFrom="LoginRequired" variant="outline" label={t.lrSettings} onPress={() => go("settings")} className="w-full" /> : null}
+      <Button trackFrom="LoginRequired" variant="plate" label={t.lrBtn} trackAs="sign_out" onPress={() => doSignOut()} className="mt-2" />
+      {kind === "profile" ? <Button trackFrom="LoginRequired" variant="outline" label={t.lrSettings} trackAs="settings" onPress={() => go("settings")} className="w-full" /> : null}
     </View>
   );
 }

@@ -32,7 +32,7 @@ export default function BottomNav() {
           const on = cur === x.id; const color = on ? pal.accent : pal["ink-soft"];
           const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${on ? 2.3 : 1.8}" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[x.key]}</svg>`;
           return (
-            <Pressable trackFrom="BottomNav" key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }} onPress={() => goRoot(x.id)}
+            <Pressable trackFrom="BottomNav" key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }} trackAs={"tab_" + x.id} onPress={() => goRoot(x.id)}
               className="flex-1 items-center gap-0.5 px-1 pb-1 pt-1">
               <Hop trigger={on}>
                 <View className="items-center justify-center rounded-full" style={{ width: 52, height: 30, backgroundColor: on ? pal["accent-wash"] : "transparent" }}>

@@ -36,7 +36,7 @@ function LangPicker() {
   const pal: any = PALETTE[useScheme()];
   return (
     <View className="min-w-[130px]">
-      <Pressable trackFrom="Settings" accessibilityRole="combobox" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
+      <Pressable trackFrom="Settings" accessibilityRole="combobox" accessibilityState={{ expanded: open }} trackAs="language" onPress={() => setOpen(o => !o)}
         className="h-10 flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card px-3">
         <Text weight="600">{LANG_NAME[S.lang]}</Text>
         <Icon name="chevron" size={14} color={pal.ink} strokeWidth={2.1} />
@@ -44,7 +44,7 @@ function LangPicker() {
       {open && (
         <View className="mt-1 overflow-hidden rounded-xl border border-border bg-popover">
           {(Object.keys(LANG_NAME) as Lang[]).map(l => (
-            <Pressable trackFrom="Settings" key={l} accessibilityRole="menuitem" onPress={() => { setOpen(false); changeLanguage(l); }}
+            <Pressable trackFrom="Settings" key={l} accessibilityRole="menuitem" trackAs={"language_" + l} onPress={() => { setOpen(false); changeLanguage(l); }}
               className={`min-h-10 justify-center px-3 ${l === S.lang ? "bg-accent" : ""}`}>
               <Text weight={l === S.lang ? "700" : "400"}>{LANG_NAME[l]}</Text>
             </Pressable>
@@ -65,7 +65,7 @@ export default function SettingsScreen() {
   return (
     <View className="gap-5">
       {(
-        <Pressable trackFrom="Settings" accessibilityRole="button" onPress={() => back("profile")} className="flex-row items-center gap-1.5 self-start py-1.5">
+        <Pressable trackFrom="Settings" accessibilityRole="button" trackAs="back" onPress={() => back("profile")} className="flex-row items-center gap-1.5 self-start py-1.5">
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal["ink-soft"]} strokeWidth={2.1} />
           <Text weight="700" size={14} className="text-ink-soft">{t.profileTitle}</Text>
         </Pressable>
@@ -75,14 +75,14 @@ export default function SettingsScreen() {
       {loggedIn && (
         <Group label={t.accountGroup}>
           <Row stack title={t.privateProfileLabel} hint={t.privateProfileHint}>
-            <Seg value={isPrivate ? "true" : "false"} onChange={v => saveProfileField("is_private", v === "true")}
+            <Seg trackAs="private" value={isPrivate ? "true" : "false"} onChange={v => saveProfileField("is_private", v === "true")}
               options={[
                 { value: "true", label: t.privateOn, icon: <Icon name="lock" size={16} color={isPrivate ? pal.bg : pal["ink-soft"]} strokeWidth={2.1} /> },
                 { value: "false", label: t.privateOff, icon: <Icon name="users" size={16} color={!isPrivate ? pal.bg : pal["ink-soft"]} strokeWidth={2.1} /> },
               ]} />
           </Row>
           <Row stack title={t.crewAskLabel} hint={t.crewAskHint}>
-            <Seg value={S.userProfile?.crew_join_ask ? "ask" : "auto"} onChange={v => saveProfileField("crew_join_ask", v === "ask")}
+            <Seg trackAs="crew_join" value={S.userProfile?.crew_join_ask ? "ask" : "auto"} onChange={v => saveProfileField("crew_join_ask", v === "ask")}
               options={[{ value: "auto", label: t.crewAskAuto }, { value: "ask", label: t.crewAskAsk }]} />
           </Row>
         </Group>
@@ -93,14 +93,14 @@ export default function SettingsScreen() {
           hint={S.locStatus === "granted" ? t.permLocOn : S.locStatus === "off" ? t.permLocOffApp : S.locStatus === "asking" ? t.locAsking
             : S.locStatus === "denied" ? t.permLocDeniedTap : t.permLocOff}>
           {S.locStatus === "granted"
-            ? <Button trackFrom="Settings" variant="outline" size="sm" label={t.permTurnOff} onPress={() => setLocationEnabled(false)} />
-            : <Button trackFrom="Settings" size="sm" label={S.locStatus === "asking" ? t.locAsking : t.permAllow} disabled={S.locStatus === "asking"} onPress={() => setLocationEnabled(true)} />}
+            ? <Button trackFrom="Settings" variant="outline" size="sm" label={t.permTurnOff} trackAs="location_off" onPress={() => setLocationEnabled(false)} />
+            : <Button trackFrom="Settings" size="sm" label={S.locStatus === "asking" ? t.locAsking : t.permAllow} disabled={S.locStatus === "asking"} trackAs="location_on" onPress={() => setLocationEnabled(true)} />}
         </Row>
       </Group>
 
       <Group label={t.displayGroup}>
         <Row stack title={t.themeLabel}>
-          <Seg value={theme} onChange={changeTheme}
+          <Seg trackAs="theme" value={theme} onChange={changeTheme}
             options={[{ value: "light", label: t.themeLight }, { value: "dark", label: t.themeDark }, { value: "system", label: t.themeSystem }]} />
         </Row>
         <Row title={t.languageLabel}><LangPicker /></Row>
@@ -108,7 +108,7 @@ export default function SettingsScreen() {
 
       <Group label={t.accessibilityLabel}>
         <Row stack title={t.textSizeLabel} hint={t.textSizeHint}>
-          <Seg value={size} onChange={changeTextSize}
+          <Seg trackAs="text_size" value={size} onChange={changeTextSize}
             options={[{ value: "small", label: t.textSizeSmall }, { value: "medium", label: t.textSizeMedium }, { value: "large", label: t.textSizeLarge }]} />
         </Row>
       </Group>
@@ -116,13 +116,13 @@ export default function SettingsScreen() {
       {loggedIn && (
         <Group label={t.soundGroup}>
           <Row stack title={t.soundLabel} hint={t.soundHint}>
-            <Seg value={S.achSound ? "on" : "off"} onChange={v => setAchSound(v === "on")}
+            <Seg trackAs="achievement_sound" value={S.achSound ? "on" : "off"} onChange={v => setAchSound(v === "on")}
               options={[{ value: "on", label: t.soundOn }, { value: "off", label: t.soundOff }]} />
           </Row>
         </Group>
       )}
 
-      <Button trackFrom="Settings" variant="outline" onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
+      <Button trackFrom="Settings" variant="outline" trackAs={loggedIn ? "sign_out" : "exit_guest"} onPress={() => doSignOut()} label={loggedIn ? t.signOut : t.guestExitBtn}
         className="min-h-[52px] w-full border border-destructive" labelClassName="font-display text-destructive" />
     </View>
   );

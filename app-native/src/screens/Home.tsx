@@ -25,7 +25,7 @@ function Section({ title, mode, children }: { title: string; mode: string; child
     <Cascade style={{ width: "100%", gap: 12 }}>
       <View className="flex-row items-center justify-between">
         <SectionTitle numberOfLines={1} className="min-w-0 flex-shrink">{title}</SectionTitle>
-        <Pressable trackFrom="Home" accessibilityRole="button" accessibilityLabel={`${t.seeAll}: ${title}`} onPress={() => go("archive", { mode })} hitSlop={8}
+        <Pressable trackFrom="Home" accessibilityRole="button" accessibilityLabel={`${t.seeAll}: ${title}`} trackAs={"see_all_" + mode.replace(/\W+/g, "_")} onPress={() => go("archive", { mode })} hitSlop={8}
           className="size-9 items-center justify-center rounded-full bg-accent active:opacity-70">
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.accent} strokeWidth={2.4} />
         </Pressable>
@@ -39,7 +39,7 @@ function Section({ title, mode, children }: { title: string; mode: string; child
 function SearchPill() {
   const t = useT(); const pal = useCol();
   return (
-    <Pressable trackFrom="Home" accessibilityRole="search" accessibilityLabel={t.searchStart} onPress={() => { S.filterSheetOpen = true; notify(); }}
+    <Pressable trackFrom="Home" accessibilityRole="search" accessibilityLabel={t.searchStart} trackAs="search" onPress={() => { S.filterSheetOpen = true; notify(); }}
       className="min-h-[60px] w-full flex-row items-center justify-center gap-2.5 rounded-full border border-border bg-card active:opacity-90"
       style={SHADOW.pill}>
       <Icon name="search" size={19} color={pal.ink} strokeWidth={2.4} />
@@ -53,8 +53,8 @@ function BrowseChips() {
   const t = useT();
   return (
     <ChipRow label={t.browseTitle}>
-      <Chip on icon="sparkle" label={t.groupAll} onClick={() => go("archive", { mode: "group:all" })} />
-      {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} emoji={GROUP_EMOJI[g.key]} label={t.groupTitle[g.key]} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
+      <Chip on icon="sparkle" label={t.groupAll} trackAs="type_all" onClick={() => go("archive", { mode: "group:all" })} />
+      {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} emoji={GROUP_EMOJI[g.key]} label={t.groupTitle[g.key]} trackAs={"type_" + g.key} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
     </ChipRow>
   );
 }

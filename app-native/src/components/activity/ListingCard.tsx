@@ -16,7 +16,7 @@ export function ListingCard({ a }: { a: any }) {
   const st = activityStatusInfo(a);
   const place = (a.neighborhood || a.location_name || "") + distSuffix(a);
   return (
-    <Pressable trackFrom="ListingCard" role="article" onPress={() => openDetail(a.id)} className="w-full gap-2.5 active:opacity-90">
+    <Pressable trackFrom="ListingCard" role="article" trackAs="activity_listing" onPress={() => openDetail(a.id)} className="w-full gap-2.5 active:opacity-90">
       <View className="w-full">
         <PlateImage a={a} className="w-full rounded-2xl" style={{ aspectRatio: 20 / 13 }} />
         <SaveButton a={a} variant="plate" className="end-3 top-3" />

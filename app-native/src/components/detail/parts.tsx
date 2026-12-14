@@ -23,9 +23,9 @@ export function FillIcon({ name, size = 20, stroke, fill, strokeWidth = 1.9 }: {
 }
 
 /** Round white button over the picture (back, save). */
-export function RoundBtn({ onPress, label, selected, children }: { onPress: () => void; label: string; selected?: boolean; children: React.ReactNode }) {
+export function RoundBtn({ trackAs, onPress, label, selected, children }: { trackAs?: string; onPress: () => void; label: string; selected?: boolean; children: React.ReactNode }) {
   return (
-    <Pressable trackFrom="parts" onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={selected === undefined ? undefined : { selected }}
+    <Pressable trackFrom="parts" trackAs={trackAs} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={selected === undefined ? undefined : { selected }}
       className="size-10 items-center justify-center rounded-full active:scale-90"
       style={{ backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
       {children}

@@ -116,7 +116,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
   return (
     <View className="border-y border-border py-1">
       {/* The whole summary row is the control: one Pressable, nothing interactive nested inside. */}
-      <Pressable trackFrom="ReviewsBlock" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
+      <Pressable trackFrom="ReviewsBlock" accessibilityRole="button" accessibilityState={{ expanded: open }} trackAs="reviews_toggle" onPress={() => setOpen(o => !o)}
         className="flex-row flex-wrap items-center justify-between gap-3 rounded-2xl py-3.5 active:bg-secondary">
         <View className="flex-row items-center gap-[9px]">
           <Stars value={avg} />
@@ -155,7 +155,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
               <View accessibilityLabel={t.ratingLabel} className="flex-row gap-1">
                 {[1, 2, 3, 4, 5].map(n => (
                   <Pressable trackFrom="ReviewsBlock" key={n} accessibilityRole="button" accessibilityState={{ selected: n <= draft.rating }} accessibilityLabel={t.starsAria(n)}
-                    onPress={() => setDraft(d => ({ ...d, rating: n }))} hitSlop={4} className="active:scale-90">
+                    trackAs={"review_stars_" + n} onPress={() => setDraft(d => ({ ...d, rating: n }))} hitSlop={4} className="active:scale-90">
                     <FillIcon name="star" size={27} stroke={pal.gold} fill={n <= draft.rating ? pal.gold : undefined} strokeWidth={1.8} />
                   </Pressable>))}
               </View>
@@ -164,7 +164,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
                 className="min-h-[74px] rounded-2xl border border-input bg-card px-4 py-3 text-foreground"
                 style={{ fontFamily: "Assistant_400Regular", fontSize: 15 * textScale(), ...dirStyle(), textAlignVertical: "top" }} />
               <View className="flex-row items-center justify-between gap-3">
-                <Pressable trackFrom="ReviewsBlock" accessibilityRole="checkbox" accessibilityState={{ checked: draft.anonymous }} onPress={() => setDraft(d => ({ ...d, anonymous: !d.anonymous }))}
+                <Pressable trackFrom="ReviewsBlock" accessibilityRole="checkbox" accessibilityState={{ checked: draft.anonymous }} trackAs="review_anonymous" onPress={() => setDraft(d => ({ ...d, anonymous: !d.anonymous }))}
                   className="flex-row items-center gap-2">
                   <View className={cn("size-[18px] items-center justify-center rounded-[5px] border", draft.anonymous ? "border-primary bg-primary" : "border-input bg-card")}>
                     {draft.anonymous ? <Icon name="check" size={13} color={pal["accent-ink"]} strokeWidth={3} /> : null}
@@ -174,12 +174,12 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
                 <Text size={12} className="text-ink-faint">{draft.body.length}/{REVIEW_MAX}</Text>
               </View>
               <View className="flex-row gap-2.5">
-                <Pressable trackFrom="ReviewsBlock" accessibilityRole="button" disabled={!draft.rating || saving} onPress={submit}
+                <Pressable trackFrom="ReviewsBlock" accessibilityRole="button" disabled={!draft.rating || saving} trackAs="review_publish" onPress={submit}
                   className={cn("min-h-[46px] flex-1 items-center justify-center rounded-md bg-primary", (!draft.rating || saving) && "opacity-40")}>
                   <Text display weight="700" size={14.5} className="text-primary-foreground">{saving ? t.savingBtn : mine ? t.updateReview : t.submitReview}</Text>
                 </Pressable>
                 {mine && (
-                  <Pressable trackFrom="ReviewsBlock" accessibilityRole="button" onPress={remove} className="min-h-[46px] items-center justify-center rounded-2xl border border-border px-4">
+                  <Pressable trackFrom="ReviewsBlock" accessibilityRole="button" trackAs="review_delete" onPress={remove} className="min-h-[46px] items-center justify-center rounded-2xl border border-border px-4">
                     <Text display weight="700" size={13.5} className="text-destructive">{t.deleteReview}</Text>
                   </Pressable>)}
               </View>

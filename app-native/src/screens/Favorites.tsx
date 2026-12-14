@@ -74,7 +74,7 @@ export default function Favorites() {
 
       {!all.length ? (
         <EmptyState scene="favorites" height={130} title={t.favEmptyTitle} body={t.favEmptyNoFavoritesMsg}>
-          <Pressable trackFrom="Favorites" accessibilityRole="button" onPress={() => goRoot("home")} className="min-h-[54px] w-[260px] items-center justify-center rounded-full bg-primary px-[22px] py-3.5 active:opacity-90">
+          <Pressable trackFrom="Favorites" accessibilityRole="button" trackAs="empty_explore" onPress={() => goRoot("home")} className="min-h-[54px] w-[260px] items-center justify-center rounded-full bg-primary px-[22px] py-3.5 active:opacity-90">
             <Text display weight="700" size={16} className="text-primary-foreground">{t.favEmptyNoFavoritesCta}</Text>
           </Pressable>
         </EmptyState>
@@ -83,18 +83,18 @@ export default function Favorites() {
           <View className="w-full gap-3.5">
             <SearchBar value={favState.q} onChange={v => { favState.q = v; if (v.trim()) logUserEvent("search"); rerender(); }} placeholder={t.searchPlaceholder} label={t.searchPlaceholder} />
             <ChipRow label={t.filterInterest}>
-              <Chip icon="heart" on={favState.category === null} label={`${t.chipAll} (${all.length})`} onClick={() => { favState.category = null; favState.topic = null; rerender(); }} />
+              <Chip icon="heart" on={favState.category === null} label={`${t.chipAll} (${all.length})`} trackAs="category_all" onClick={() => { favState.category = null; favState.topic = null; rerender(); }} />
               {categoryOrder().filter(c => categoriesPresent.has(c)).map(c => (
                 <Chip key={c} on={favState.category === c} label={`${t.categories[c] || c} (${inCat(c).length})`} cat={c}
-                  onClick={() => { favState.category = favState.category === c ? null : c; favState.topic = null; if (favState.category) logUserEvent("filter"); rerender(); }} />
+                  trackAs="category" onClick={() => { favState.category = favState.category === c ? null : c; favState.topic = null; if (favState.category) logUserEvent("filter"); rerender(); }} />
               ))}
             </ChipRow>
             {topics.length > 0 && (
               <ChipRow label={t.topicsAllChip}>
-                <Chip small on={favState.topic === null} label={`${t.topicsAllChip} (${pool.length})`} onClick={() => { favState.topic = null; rerender(); }} />
+                <Chip small on={favState.topic === null} label={`${t.topicsAllChip} (${pool.length})`} trackAs="topic_all" onClick={() => { favState.topic = null; rerender(); }} />
                 {topics.map(x => (
                   <Chip key={x} small on={favState.topic === x} label={`${x} (${pool.filter(a => (a.topics || []).includes(x)).length})`}
-                    onClick={() => { favState.topic = favState.topic === x ? null : x; if (favState.topic) logUserEvent("filter"); rerender(); }} />
+                    trackAs="topic" onClick={() => { favState.topic = favState.topic === x ? null : x; if (favState.topic) logUserEvent("filter"); rerender(); }} />
                 ))}
               </ChipRow>
             )}
@@ -102,7 +102,7 @@ export default function Favorites() {
             <View className="w-full" style={{ zIndex: 20 }}>
               <View className="flex-row items-center justify-between">
                 <Text size={13} weight="600" className="text-ink-soft">{t.sxPlaceCount(visible.length)}</Text>
-                <Pressable trackFrom="Favorites" accessibilityRole="button" accessibilityLabel={t.favSortLabel} accessibilityState={{ expanded: sortOpen }} onPress={() => setSortOpen(o => !o)}
+                <Pressable trackFrom="Favorites" accessibilityRole="button" accessibilityLabel={t.favSortLabel} accessibilityState={{ expanded: sortOpen }} trackAs="sort" onPress={() => setSortOpen(o => !o)}
                   className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3.5 active:opacity-80" style={{ height: 36 }}>
                   <Icon name="sort" size={15} color={pal.ink} strokeWidth={2.2} />
                   <Text size={13} weight="700" className="text-ink">{(sorts.find(([v]) => v === favState.sort) || sorts[0])[1]}</Text>
@@ -113,7 +113,7 @@ export default function Favorites() {
                 <View className="rounded-2xl border border-border bg-card p-1.5" style={[SHADOW.card, { marginTop: 8, alignSelf: "flex-end", width: 240 }]}>
                   {sorts.map(([v, label], i) => (
                     <Pressable trackFrom="Favorites" key={v} accessibilityRole="button" accessibilityState={{ selected: favState.sort === v }}
-                      onPress={() => { favState.sort = v; setSortOpen(false); rerender(); }}
+                      trackAs={"sort_" + v} onPress={() => { favState.sort = v; setSortOpen(false); rerender(); }}
                       className="flex-row items-center justify-between gap-3 rounded-xl px-3 py-2.5 active:opacity-70" style={favState.sort === v ? { backgroundColor: pal["accent-wash"] } : undefined}>
                       <Text size={14} weight={favState.sort === v ? "700" : "400"} className={favState.sort === v ? "text-primary" : "text-ink"}>{label}</Text>
                       {favState.sort === v ? <Icon name="check" size={16} color={pal.accent} strokeWidth={2.6} /> : null}
@@ -125,7 +125,7 @@ export default function Favorites() {
           </View>
           {!visible.length && !ghosts.length ? (
             <EmptyState scene="noResults" body={t.emptyStateMsg}>
-              <Pressable trackFrom="Favorites" accessibilityRole="button" onPress={clear} className="min-h-[50px] w-[220px] items-center justify-center rounded-full bg-accent px-[22px] py-3 active:opacity-80">
+              <Pressable trackFrom="Favorites" accessibilityRole="button" trackAs="clear_filters" onPress={clear} className="min-h-[50px] w-[220px] items-center justify-center rounded-full bg-accent px-[22px] py-3 active:opacity-80">
                 <Text display weight="700" size={16} className="text-primary">{t.clearFiltersBtn}</Text>
               </Pressable>
             </EmptyState>

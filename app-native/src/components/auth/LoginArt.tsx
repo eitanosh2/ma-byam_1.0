@@ -83,7 +83,7 @@ export function LoginArt({ width = 260 }: { width?: number }) {
       </View>
       <View className="flex-row gap-1.5">
         {LOGIN_PLATES.map((p, k) => (
-          <Pressable trackFrom="LoginArt" key={p.key} onPress={() => show(k)} hitSlop={6}
+          <Pressable trackFrom="LoginArt" key={p.key} trackAs="art_dot" onPress={() => show(k)} hitSlop={6}
             style={{ width: k === i ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: k === i ? pal.accent : pal.line }} />
         ))}
       </View>

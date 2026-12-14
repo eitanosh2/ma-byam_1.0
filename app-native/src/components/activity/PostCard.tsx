@@ -14,7 +14,7 @@ export function PostCard({ a, width }: { a: any; width?: number }) {
   const when = whenText(a, S.lang);
   const place = (a.neighborhood || a.location_name || "") + distSuffix(a);
   return (
-    <Squish trackFrom="PostCard" role="article" onPress={() => openDetail(a.id)} outerStyle={width ? { width } : undefined} style={lift} className={LIFTED}>
+    <Squish trackFrom="PostCard" role="article" trackAs="activity_post" onPress={() => openDetail(a.id)} outerStyle={width ? { width } : undefined} style={lift} className={LIFTED}>
       <View className="w-full">
         {/* 15 = the card's 16 minus its 1px edge, so the picture follows the corner */}
         <PlateImage a={a} className="w-full rounded-t-[15px]" style={{ aspectRatio: 1 }} />

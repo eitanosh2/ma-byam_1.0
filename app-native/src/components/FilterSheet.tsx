@@ -19,9 +19,9 @@ import { KIND_KEYS } from "@/components/home/PfBar";
 import { useCol } from "@/lib/home";
 import { SHADOW } from "@/lib/ui";
 
-function SmallBtn({ label, onPress, quiet, className }: { label: string; onPress: () => void; quiet?: boolean; className?: string }) {
+function SmallBtn({ trackAs, label, onPress, quiet, className }: { trackAs?: string; label: string; onPress: () => void; quiet?: boolean; className?: string }) {
   return (
-    <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={onPress} className={(quiet ? "px-2.5 py-1.5 " : "rounded-md bg-primary px-4 py-[9px] ") + "items-center justify-center " + (className || "")}>
+    <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs={trackAs} onPress={onPress} className={(quiet ? "px-2.5 py-1.5 " : "rounded-md bg-primary px-4 py-[9px] ") + "items-center justify-center " + (className || "")}>
       <Text display weight="700" size={13} className={quiet ? "text-ink underline" : "text-primary-foreground"}>{label}</Text>
     </Pressable>
   );
@@ -36,7 +36,7 @@ export function LocNote() {
   return (
     <View className="flex-row items-center gap-2.5 rounded-xl bg-secondary px-3 py-2.5">
       <Icon name="pin" size={22} color={pal.accent} /><Text size={13} className="flex-1 text-ink-soft">{text}</Text>
-      {label && <SmallBtn label={label} onPress={requestLocation} />}
+      {label && <SmallBtn label={label} trackAs="allow_location" onPress={requestLocation} />}
     </View>
   );
 }
@@ -48,17 +48,17 @@ function DistSection() {
     <View className="gap-2.5">
       {S.userLoc && pf.anchor && (
         <View className="flex-row flex-wrap gap-2">
-          <Chip on={pf.originMode === "me"} label={t.mapFromMe} onClick={() => { pf.originMode = "me"; notify(); }} />
-          <Chip on={pf.originMode === "anchor"} label={pf.anchor.label} onClick={() => { pf.originMode = "anchor"; notify(); }} />
+          <Chip on={pf.originMode === "me"} label={t.mapFromMe} trackAs="origin_me" onClick={() => { pf.originMode = "me"; notify(); }} />
+          <Chip on={pf.originMode === "anchor"} label={pf.anchor.label} trackAs="origin_address" onClick={() => { pf.originMode = "anchor"; notify(); }} />
         </View>
       )}
       {pfOrigin()
         ? <View className="flex-row flex-wrap gap-2">
-            <Chip on={pf.radius === null} label={t.chipAll} onClick={() => pfSetRadius(null)} />
-            {MAP_RADII.map(r => <Chip key={r} on={pf.radius === r} label={t.mapKm(r)} onClick={() => pfSetRadius(r)} />)}
+            <Chip on={pf.radius === null} label={t.chipAll} trackAs="radius_all" onClick={() => pfSetRadius(null)} />
+            {MAP_RADII.map(r => <Chip key={r} on={pf.radius === r} label={t.mapKm(r)} trackAs="radius" onClick={() => pfSetRadius(r)} />)}
           </View>
         : <LocNote />}
-      {pf.anchor && <SmallBtn quiet label={t.mapClearAddress} className="self-start" onPress={() => { pf.anchor = null; pf.originMode = "me"; notify(); }} />}
+      {pf.anchor && <SmallBtn quiet label={t.mapClearAddress} className="self-start" trackAs="clear_address" onPress={() => { pf.anchor = null; pf.originMode = "me"; notify(); }} />}
     </View>
   );
 }
@@ -68,11 +68,11 @@ type Step = typeof STEPS[number];
 let sxQuery = ""; // the keyword typed in the search; kept while the app is open
 
 /** A closed step: one white pill with the question at the start and the current answer at the end (Airbnb's "איפה | בקרבת מקום"). */
-function ClosedStep({ label, value, active, onPress }: { label: string; value: string; active: boolean; onPress: () => void }) {
+function ClosedStep({ trackAs, label, value, active, onPress }: { trackAs?: string; label: string; value: string; active: boolean; onPress: () => void }) {
   const pal = useCol();
   return (
     <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.duration(160)}>
-      <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
+      <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs={trackAs} onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
         <Text weight="600" size={14} className="text-ink-soft">{label}</Text>
         <Text weight="700" size={14} numberOfLines={1} className={"min-w-0 flex-shrink " + (active ? "text-ink" : "text-ink-soft")}>{value}</Text>
       </Pressable>
@@ -115,7 +115,7 @@ function PlaceTile({ art, ink, on }: { art: string; ink: string; on?: boolean })
   return <SvgXml width={40} height={40} xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`} />;
 }
 
-function OptionRow({ icon, title, sub, on, onPress, ink, art, glyph }: { glyph?: string; icon: string; title: string; sub?: string; on?: boolean; onPress: () => void; ink?: string; art?: string }) {
+function OptionRow({ trackAs, icon, title, sub, on, onPress, ink, art, glyph }: { trackAs?: string; glyph?: string; icon: string; title: string; sub?: string; on?: boolean; onPress: () => void; ink?: string; art?: string }) {
   const pal = useCol();
   const c = ink || pal.accent;
   const pop = useSharedValue(1);
@@ -123,7 +123,7 @@ function OptionRow({ icon, title, sub, on, onPress, ink, art, glyph }: { glyph?:
   // A small bounce when chosen
   useEffect(() => { if (on) pop.value = withSequence(withTiming(1.14, { duration: 130 }), withSpring(1, { damping: 7 })); }, [on]);
   return (
-    <Pressable trackFrom="FilterSheet" accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
+    <Pressable trackFrom="FilterSheet" accessibilityRole="button" accessibilityState={{ selected: !!on }} trackAs={trackAs} onPress={onPress} className="flex-row items-center gap-3.5 rounded-xl py-1.5 active:opacity-70">
       <Animated.View style={[{ width: 60, height: 60, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, backgroundColor: on ? c : tint(c, 0.2), borderWidth: 1, borderColor: tint(c, 0.35) }, popStyle]}>
         {glyph ? <Text display weight="800" size={17} style={{ color: on ? pal["accent-ink"] : c }}>{glyph}</Text> : art ? <PlaceTile art={art} ink={c} on={on} /> : <Icon name={icon} size={26} color={on ? pal["accent-ink"] : c} strokeWidth={2.1} />}
       </Animated.View>
@@ -144,7 +144,7 @@ export function DayCircles() {
       {[0, 1, 2, 3, 4, 5, 6].map(d => {
         const on = S.pf.days.includes(d);
         return (
-          <Pressable trackFrom="FilterSheet" key={d} accessibilityRole="button" accessibilityLabel={t.dayLong[d]} accessibilityState={{ selected: on }} onPress={() => pfToggleDay(d)}
+          <Pressable trackFrom="FilterSheet" key={d} accessibilityRole="button" accessibilityLabel={t.dayLong[d]} accessibilityState={{ selected: on }} trackAs={"day_" + d} onPress={() => pfToggleDay(d)}
             className="size-11 items-center justify-center rounded-full border" style={{ backgroundColor: on ? pal.accent : "transparent", borderColor: on ? pal.accent : pal.field }}>
             <Text weight="700" size={13} style={{ color: on ? pal["accent-ink"] : pal.ink }}>{t.dayShort[d]}</Text>
           </Pressable>
@@ -212,30 +212,30 @@ export default function FilterSheet() {
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterInterest}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
-          <Chip grid key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} onClick={() => pfToggle("cats", c)} />)}</View>
+          <Chip grid key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} trackAs="category" onClick={() => pfToggle("cats", c)} />)}</View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
-          <Chip grid key={k} emoji={KIND_EMOJI[k]} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} onClick={() => pfToggle("kinds", k)} />)}</View>
+          <Chip grid key={k} emoji={KIND_EMOJI[k]} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} trackAs="type" onClick={() => pfToggle("kinds", k)} />)}</View>
       </OpenStep>
     ),
     where: (
       <OpenStep title={t.sxWhere}>
-        <OptionRow ink={pal["cat-sport"]} icon="send" title={t.sxNearMe} sub={S.locStatus === "denied" ? t.locDenied : t.sxNearMeSub} on={pf.radius != null} onPress={pickNear} />
+        <OptionRow ink={pal["cat-sport"]} icon="send" title={t.sxNearMe} sub={S.locStatus === "denied" ? t.locDenied : t.sxNearMeSub} on={pf.radius != null} trackAs="near_me" onPress={pickNear} />
         {pf.radius != null && pfOrigin() && (
-          <View className="flex-row flex-wrap gap-2">{MAP_RADII.map(r => <Chip key={r} small on={pf.radius === r} label={t.mapKm(r)} onClick={() => pfSetRadius(r)} />)}</View>
+          <View className="flex-row flex-wrap gap-2">{MAP_RADII.map(r => <Chip key={r} small on={pf.radius === r} label={t.mapKm(r)} trackAs="radius" onClick={() => pfSetRadius(r)} />)}</View>
         )}
         <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxPlacesLabel}</Text>
         {pfPlaceList().map((p, i) => (
-          <OptionRow key={p} ink={listInk(pal, i)} icon="pin" art={PLACE_ART[placeArtIndex(p)]} title={p} sub={t.sxPlaceCount(placeCounts.get(p) || 0)} on={pf.places.includes(p)} onPress={() => pickPlace(p)} />
+          <OptionRow key={p} ink={listInk(pal, i)} icon="pin" art={PLACE_ART[placeArtIndex(p)]} title={p} sub={t.sxPlaceCount(placeCounts.get(p) || 0)} on={pf.places.includes(p)} trackAs="place" onPress={() => pickPlace(p)} />
         ))}
       </OpenStep>
     ),
     when: (
       <OpenStep title={t.sxWhen}>
         <View className="flex-row gap-2">
-          <Chip fill icon="calendar" on={!pf.days.length} label={t.sxAnyDay} onClick={() => setDays([])} />
-          <Chip fill icon="clock" on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} onClick={() => setDays([0, 1, 2, 3, 4])} />
-          <Chip fill icon="sun" on={same(pf.days, [5, 6])} label={t.sxWeekend} onClick={() => setDays([5, 6])} />
+          <Chip fill icon="calendar" on={!pf.days.length} label={t.sxAnyDay} trackAs="days_any" onClick={() => setDays([])} />
+          <Chip fill icon="clock" on={same(pf.days, [0, 1, 2, 3, 4])} label={t.sxWeekdays} trackAs="days_weekdays" onClick={() => setDays([0, 1, 2, 3, 4])} />
+          <Chip fill icon="sun" on={same(pf.days, [5, 6])} label={t.sxWeekend} trackAs="days_weekend" onClick={() => setDays([5, 6])} />
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.sxPickDays}</Text>
         <DayCircles />
@@ -243,11 +243,11 @@ export default function FilterSheet() {
     ),
     price: (
       <OpenStep title={t.sxPrice}>
-        <OptionRow ink={pal["cat-tech"]} icon="ticket" title={t.priceAny} on={!pf.free && pf.priceMax == null} onPress={() => pfSetPrice(false, null)} />
-        <OptionRow ink={pal["cat-wellbeing"]} icon="heart" glyph="0₪" title={t.priceFree} on={pf.free} onPress={() => pfSetPrice(true, null)} />
+        <OptionRow ink={pal["cat-tech"]} icon="ticket" title={t.priceAny} on={!pf.free && pf.priceMax == null} trackAs="price_any" onPress={() => pfSetPrice(false, null)} />
+        <OptionRow ink={pal["cat-wellbeing"]} icon="heart" glyph="0₪" title={t.priceFree} on={pf.free} trackAs="price_free" onPress={() => pfSetPrice(true, null)} />
         <Text weight="700" size={13} className="mt-1 text-ink-soft">{t.sxMaxPrice}</Text>
         <View className="flex-row flex-wrap gap-2">
-          {PRICE_STEPS.map(p => <Chip key={p} icon="coin" on={!pf.free && pf.priceMax === p} label={t.priceUpTo(p)} onClick={() => pfSetPrice(false, p)} />)}
+          {PRICE_STEPS.map(p => <Chip key={p} icon="coin" on={!pf.free && pf.priceMax === p} label={t.priceUpTo(p)} trackAs="price_up_to" onClick={() => pfSetPrice(false, p)} />)}
         </View>
         <Text size={12.5} className="text-ink-soft">{t.priceNote}</Text>
       </OpenStep>
@@ -267,7 +267,7 @@ export default function FilterSheet() {
       <View className="flex-1 bg-background" style={{ direction: LANG_DIR[S.lang], paddingTop: insets.top }}>
         <View className="mx-auto w-full flex-1">
           <View className="flex-row items-center px-4 pb-2 pt-3">
-            <Pressable trackFrom="FilterSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close}
+            <Pressable trackFrom="FilterSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} trackAs="close" onPress={close}
               className="size-10 items-center justify-center rounded-full border border-border bg-card" style={SHADOW.card}>
               <Icon name="x" size={18} color={pal.ink} strokeWidth={2.3} />
             </Pressable>
@@ -275,19 +275,19 @@ export default function FilterSheet() {
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 14, paddingBottom: 24, paddingTop: 6 }} keyboardShouldPersistTaps="handled">
             {STEPS.map(s => s === step
               ? <View key={s}>{openBody[s]}</View>
-              : <ClosedStep key={s} label={closed[s][0]} value={closed[s][1]} active={closed[s][2]} onPress={() => setStep(s)} />)}
+              : <ClosedStep key={s} label={closed[s][0]} value={closed[s][1]} active={closed[s][2]} trackAs={"step_" + s} onPress={() => setStep(s)} />)}
           </ScrollView>
           <View className="flex-row items-center justify-between gap-4 border-t border-border bg-background px-5 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
-            <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={clearAll} className="px-1 py-2">
+            <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs="clear_all" onPress={clearAll} className="px-1 py-2">
               <Text display weight="700" size={15} className="text-ink underline">{t.sxClearAll}</Text>
             </Pressable>
             {last ? (
-              <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={search} className="flex-row items-center gap-2 rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
+              <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs="search" onPress={search} className="flex-row items-center gap-2 rounded-xl bg-primary px-6 py-3.5 active:opacity-90">
                 <Icon name="search" size={17} color={pal["accent-ink"]} strokeWidth={2.5} />
                 <Text display weight="700" size={15} className="text-primary-foreground">{`${t.sxSearch} · ${count}`}</Text>
               </Pressable>
             ) : (
-              <Pressable trackFrom="FilterSheet" accessibilityRole="button" onPress={next} className="rounded-xl bg-primary px-8 py-3.5 active:opacity-90">
+              <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs="next" onPress={next} className="rounded-xl bg-primary px-8 py-3.5 active:opacity-90">
                 <Text display weight="700" size={15} className="text-primary-foreground">{t.sxNext}</Text>
               </Pressable>
             )}
@@ -309,8 +309,8 @@ export function LocPrompt() {
       <Text size={13.5} className="flex-1 text-ink-soft">{asking ? t.locAsking : t.locPromptText}</Text>
       {!asking && (
         <View className="items-stretch gap-1">
-          <SmallBtn label={t.locAllow} onPress={requestLocation} />
-          <SmallBtn quiet label={t.locLater} onPress={dismissLocPrompt} />
+          <SmallBtn label={t.locAllow} trackAs="allow_location" onPress={requestLocation} />
+          <SmallBtn quiet label={t.locLater} trackAs="location_later" onPress={dismissLocPrompt} />
         </View>
       )}
     </View>

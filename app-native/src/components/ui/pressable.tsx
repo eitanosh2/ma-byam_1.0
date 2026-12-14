@@ -3,13 +3,16 @@
 // `trackFrom` names the file the button is drawn in; the button's name is its accessibility label, a
 // `label`/`title` prop, or the text inside it.
 import * as React from "react";
-import { Pressable as RNPressable, type GestureResponderEvent, type PressableProps } from "react-native";
-import { trackPress } from "@/lib/track";
+import { Platform, Pressable as RNPressable, type GestureResponderEvent, type PressableProps } from "react-native";
+import { trackPress, actionName } from "@/lib/track";
 
 declare module "react-native" {
   interface PressableProps {
     /** The file the button is drawn in, recorded with each press. */
     trackFrom?: string;
+    /** What the button does, in snake_case ("login", "save"). Recorded as <screen>_<trackAs>, e.g. welcome_login:
+     *  the screen comes from where the button is pressed, so a shared button gets one name per screen. */
+    trackAs?: string;
   }
 }
 
@@ -41,12 +44,20 @@ function labelOf(p: PressableProps & { label?: unknown; title?: unknown }): stri
 }
 
 // React 19: `ref` is an ordinary prop, so it travels in `rest` to React Native's Pressable.
-export function Pressable({ trackFrom, onPress, ...rest }: React.ComponentProps<typeof RNPressable>) {
+export function Pressable({ trackFrom, trackAs, onPress, ...rest }: React.ComponentProps<typeof RNPressable>) {
   const handlePress = onPress
     ? (e: GestureResponderEvent) => {
-        try { trackPress(labelOf(rest), trackFrom || ""); } catch { /* tracking never blocks the button */ }
+        try { trackPress(labelOf(rest), trackFrom || "", trackAs); } catch { /* tracking never blocks the button */ }
         onPress(e);
       }
     : undefined;
+  // On web each button carries the action part of its recorded name (data-track-as), so tools/screen-map.mjs can
+  // label it in the screenshots shown on the admin dashboard; the screen part is read when the picture is taken.
+  if (onPress && Platform.OS === "web") {
+    let name = "";
+    try { name = actionName(trackAs, trackFrom || ""); } catch { /* never blocks rendering */ }
+    const dataSet = { ...((rest as any).dataSet || {}), trackAs: name };
+    return <RNPressable {...rest} {...({ dataSet } as any)} onPress={handlePress} />;
+  }
   return <RNPressable {...rest} onPress={handlePress} />;
 }

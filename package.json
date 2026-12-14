@@ -5,9 +5,11 @@
   "description": "מה בי״ם: the app lives in app-native/ (Expo / React Native); this root only holds the icon tool and Supabase files",
   "scripts": {
     "make-icons": "node tools/make-icons.mjs",
+    "screen-map": "node tools/screen-map.mjs",
     "build:web": "cd app-native && npx expo export -p web --output-dir ../dist-native-web"
   },
   "devDependencies": {
+    "playwright": "^1.66.0",
     "sharp": "^0.35.3"
   }
 }

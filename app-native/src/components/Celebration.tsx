@@ -25,7 +25,7 @@ export default function Celebration() {
   const confetti = c.kind !== "achView";
   return (
     <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 400, alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <Pressable trackFrom="Celebration" accessibilityLabel={t.celebrateOk} onPress={dismissCelebration} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
+      <Pressable trackFrom="Celebration" accessibilityLabel={t.celebrateOk} trackAs="popup_backdrop" onPress={dismissCelebration} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
       {confetti ? <Confetti key={c.title} colors={[pal.accent, pal.gold, pal.forest, pal["cat-stage"], pal["cat-jobs"], pal["cat-sport"]]} height={900} /> : null}
       <RiseIn key={"c" + c.title + (c.achKey || "")} style={{ width: "100%", maxWidth: 360 }}>
         <View accessibilityRole="alert" className="items-center gap-3 rounded-[28px] bg-card px-6 pb-6 pt-6" style={{ borderWidth: 2, borderColor: pal.gold }}>
@@ -42,7 +42,7 @@ export default function Celebration() {
               <HelloPop><Scene name="missedYou" height={124} /></HelloPop>
               <Text display weight="800" size={28} className="text-center text-ink">{c.title}</Text>
               {c.body ? <Text size={15} className="text-center text-ink-soft">{c.body}</Text> : null}
-              {c.fresh ? <Button trackFrom="Celebration" variant="outline" label={t.missedSeeNew} onPress={() => { dismissCelebration(); go("archive", { mode: "new" }); }} className="mt-2 self-stretch" /> : null}
+              {c.fresh ? <Button trackFrom="Celebration" variant="outline" label={t.missedSeeNew} trackAs="popup_see_new" onPress={() => { dismissCelebration(); go("archive", { mode: "new" }); }} className="mt-2 self-stretch" /> : null}
             </>
           ) : viewDef ? <AchView defKey={viewDef.key} tier={c.tier || 0} other={!!c.other} /> : c.kind === "rank" ? (
             <>
@@ -57,7 +57,7 @@ export default function Celebration() {
               {c.body ? <Text size={15} className="text-center text-ink-soft">{c.body}</Text> : null}
             </>
           )}
-          <Button trackFrom="Celebration" label={c.kind === "welcomeBack" ? t.missedBtn : t.celebrateOk} onPress={dismissCelebration} className="mt-2 self-stretch" />
+          <Button trackFrom="Celebration" label={c.kind === "welcomeBack" ? t.missedBtn : t.celebrateOk} trackAs="popup_ok" onPress={dismissCelebration} className="mt-2 self-stretch" />
         </View>
       </RiseIn>
     </View>

@@ -47,12 +47,12 @@ export default function FollowListScreen() {
   };
   return (
     <View className="gap-4">
-      <Pressable trackFrom="FollowList" accessibilityRole="button" onPress={goBack} className="self-start py-1">
+      <Pressable trackFrom="FollowList" accessibilityRole="button" trackAs="back" onPress={goBack} className="self-start py-1">
         <Text display weight="700" size={14} className="text-ink-soft">{(rtl ? "› " : "‹ ") + t.profileTitle}</Text>
       </Pressable>
       <View className="flex-row gap-2">
         {(["followers", "following"] as const).map(k => (
-          <Pressable trackFrom="FollowList" key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} onPress={() => { setUsers(null); setKind(k); }}
+          <Pressable trackFrom="FollowList" key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} trackAs={"tab_" + k} onPress={() => { setUsers(null); setKind(k); }}
             className={cn("flex-1 items-center rounded-full border px-3 py-2", kind === k ? "border-primary bg-primary" : "border-accent bg-accent")}>
             <Text display weight="700" size={14} className={kind === k ? "text-primary-foreground" : "text-primary"}>{k === "followers" ? t.followersLabel : t.followingLabel}</Text>
           </Pressable>
@@ -63,7 +63,7 @@ export default function FollowListScreen() {
         : <View className="gap-2">
             {users.map(u => (
               <UserRow key={u.id} u={u} action={own
-                ? <Button trackFrom="FollowList" size="sm" variant="outline" label={t.removeFollowerBtn} labelClassName="text-destructive" onPress={async () => { await denyOrRemove(u.id); setTick(x => x + 1); }} />
+                ? <Button trackFrom="FollowList" size="sm" variant="outline" label={t.removeFollowerBtn} labelClassName="text-destructive" trackAs="remove_follower" onPress={async () => { await denyOrRemove(u.id); setTick(x => x + 1); }} />
                 : <FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={rel.get(u.id) || null} onChange={() => setTick(x => x + 1)} />} />
             ))}
           </View>}

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S, useApp, useT, notify, showNotice, activityById, logAction } from "@/lib/app";
 import { myCrews, loadFriends, sendActivityToCrew } from "@/lib/crews";
 import { myChats, chatTitle, others, startChat, sendActivityToChat } from "@/lib/chats";
+import { trackActivity } from "@/lib/track";
 import { displayNameOf } from "@/lib/format";
 import { useCol } from "@/lib/home";
 import { Icon } from "@/components/shared/Svg";
@@ -67,18 +68,19 @@ export default function SendSheet() {
   const send = () => {
     sel.forEach(k => {
       const [kind, kid] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)];
-      if (kind === "crew") { const c = myCrews().find(x => x.id === kid); if (c) sendActivityToCrew(c, a.id, note); }
-      else if (kind === "chat") { const c = myChats().find(x => x.id === kid); if (c) sendActivityToChat(c, a.id, note); }
-      else { const u = (friends || []).find(x => x.id === kid); if (u) sendActivityToChat(startChat([u]), a.id, note); }
+      if (kind === "crew") { const c = myCrews().find(x => x.id === kid); if (c) { sendActivityToCrew(c, a.id, note); trackActivity("send_crew", a.id); } }
+      else if (kind === "chat") { const c = myChats().find(x => x.id === kid); if (c) { sendActivityToChat(c, a.id, note); trackActivity("send_chat", a.id); } }
+      else { const u = (friends || []).find(x => x.id === kid); if (u) { sendActivityToChat(startChat([u]), a.id, note); trackActivity("send_chat", a.id); } }
     });
     logAction("share", a.id);
     showNotice({ title: t.sentNotice(sel.size) });
     close();
   };
 
+  // above the activity page (100), which the sheet is opened from; below the activity map (200) and popups
   return (
-    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 35 }, style]}>
-      <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
+    <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 150, elevation: 150 }, style]}>
+      <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} trackAs="backdrop" onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
       <View className="mt-auto max-h-[88%] rounded-t-[28px] bg-card px-4 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
         <View className="mb-2 h-1 w-10 self-center rounded-full bg-border" />
         <View className="flex-row items-center gap-3 pb-3">
@@ -87,7 +89,7 @@ export default function SendSheet() {
             <Text display weight="800" size={18}>{t.sendTitle}</Text>
             <Text size={13} numberOfLines={1} className="text-ink-soft">{a.title}</Text>
           </View>
-          <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} onPress={close} hitSlop={8} className="size-9 items-center justify-center rounded-full border border-border">
+          <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} trackAs="close" onPress={close} hitSlop={8} className="size-9 items-center justify-center rounded-full border border-border">
             <Icon name="x" size={17} color={pal.ink} strokeWidth={2.1} />
           </Pressable>
         </View>
@@ -101,7 +103,7 @@ export default function SendSheet() {
                 {list.map(r => {
                   const on = sel.has(r.key);
                   return (
-                    <Pressable trackFrom="SendSheet" key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(r.key)}
+                    <Pressable trackFrom="SendSheet" key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} trackAs="target" onPress={() => toggle(r.key)}
                       className={"flex-row items-center gap-3 rounded-2xl px-2 py-2 active:opacity-70" + (on ? " bg-accent" : "")}>
                       {r.avatar}
                       <View className="min-w-0 flex-1">
@@ -119,7 +121,7 @@ export default function SendSheet() {
         {sel.size ? (
           <View className="gap-2 border-t border-border pt-3">
             <Input value={note} onChangeText={setNote} maxLength={200} placeholder={t.sendNote} className="min-h-11" />
-            <Button trackFrom="SendSheet" label={t.sendBtn(sel.size)} onPress={send}><Icon name="send" size={16} color={pal["accent-ink"]} /></Button>
+            <Button trackFrom="SendSheet" label={t.sendBtn(sel.size)} trackAs="send" onPress={send}><Icon name="send" size={16} color={pal["accent-ink"]} /></Button>
           </View>) : null}
       </View>
     </Animated.View>

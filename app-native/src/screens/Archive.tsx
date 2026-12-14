@@ -88,16 +88,16 @@ export default function Archive() {
   return (
     <View className="gap-3.5">
       <View className="flex-row items-center gap-2.5">
-        <Pressable trackFrom="Archive" accessibilityRole="button" accessibilityLabel={t.backBtn} onPress={() => back("home")} hitSlop={6}
+        <Pressable trackFrom="Archive" accessibilityRole="button" accessibilityLabel={t.backBtn} trackAs="back" onPress={() => back("home")} hitSlop={6}
           className="size-11 items-center justify-center rounded-full border border-border bg-card" style={SHADOW.card}>
           <Icon name={isRtl() ? "chevron" : "chevronBack"} size={20} color={pal.ink} strokeWidth={2.4} />
         </Pressable>
-        <Pressable trackFrom="Archive" accessibilityRole="search" accessibilityLabel={`${title}. ${t.searchStart}`} onPress={openSearch}
+        <Pressable trackFrom="Archive" accessibilityRole="search" accessibilityLabel={`${title}. ${t.searchStart}`} trackAs="search" onPress={openSearch}
           className="min-h-[56px] min-w-0 flex-1 items-center justify-center rounded-full border border-border bg-card px-4 py-2 active:opacity-90" style={SHADOW.pill}>
           <Text display weight="700" size={15} numberOfLines={1} className="text-ink">{title}</Text>
           <Text size={12} numberOfLines={1} className="text-ink-soft">{searchSummary(t, q)}</Text>
         </Pressable>
-        <Pressable trackFrom="Archive" accessibilityRole="button" accessibilityLabel={nActive ? t.filterCount(nActive) : t.filtersTitle} onPress={openFilters}
+        <Pressable trackFrom="Archive" accessibilityRole="button" accessibilityLabel={nActive ? t.filterCount(nActive) : t.filtersTitle} trackAs="filters" onPress={openFilters}
           className="size-11 items-center justify-center rounded-full border bg-card" style={[SHADOW.card, { borderColor: nActive ? pal.ink : pal.line }]}>
           <Icon name="filter" size={19} color={pal.ink} />
           {nActive > 0 && (
@@ -109,17 +109,17 @@ export default function Archive() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
-        <Chip small icon="coin" on={pf.free} label={t.priceFree} onClick={() => pfSetPrice(!pf.free, null)} />
-        <Chip small icon="sun" on={weekend} label={t.sxWeekend} onClick={toggleWeekend} />
-        <Chip small icon="locate" on={pf.radius != null} label={t.sxNearMe} onClick={toggleNear} />
-        {cats.map(c => <Chip small key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c] || c} onClick={() => pfToggle("cats", c)} />)}
+        <Chip small icon="coin" on={pf.free} label={t.priceFree} trackAs="quick_free" onClick={() => pfSetPrice(!pf.free, null)} />
+        <Chip small icon="sun" on={weekend} label={t.sxWeekend} trackAs="quick_weekend" onClick={toggleWeekend} />
+        <Chip small icon="locate" on={pf.radius != null} label={t.sxNearMe} trackAs="quick_near_me" onClick={toggleNear} />
+        {cats.map(c => <Chip small key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c] || c} trackAs="quick_category" onClick={() => pfToggle("cats", c)} />)}
       </ScrollView>
       <PfTags />
 
       <View className="flex-row items-center justify-between gap-2">
         <Text weight="700" size={13} className="text-ink-soft">{t.groupCount(list.length)}</Text>
         <Pressable trackFrom="Archive" accessibilityRole="button" accessibilityState={{ expanded: sortOpen }} accessibilityLabel={`${t.sortBtn}: ${t.sortNames[sort]}`}
-          onPress={() => setSortOpen(o => !o)} hitSlop={6}
+          trackAs="sort" onPress={() => setSortOpen(o => !o)} hitSlop={6}
           className="h-9 flex-row items-center gap-1.5 rounded-full border bg-card px-3.5" style={{ borderColor: sort !== "relevant" ? pal.ink : pal.line }}>
           <Icon name="sort" size={16} color={pal.ink} />
           <Text weight="700" size={13} numberOfLines={1}>{sort === "relevant" ? t.sortBtn : t.sortNames[sort]}</Text>
@@ -129,7 +129,7 @@ export default function Archive() {
       {sortOpen && (
         <View accessibilityRole="radiogroup" className="overflow-hidden rounded-2xl border border-border bg-card" style={SHADOW.card}>
           {sorts.map((k, i) => (
-            <Pressable trackFrom="Archive" key={k} accessibilityRole="radio" accessibilityState={{ checked: sort === k }} onPress={() => pickSort(k)}
+            <Pressable trackFrom="Archive" key={k} accessibilityRole="radio" accessibilityState={{ checked: sort === k }} trackAs={"sort_" + k} onPress={() => pickSort(k)}
               className={"flex-row items-center justify-between px-4 py-3 active:opacity-70" + (i ? " border-t border-border" : "")}>
               <Text weight={sort === k ? "700" : "400"} size={14.5}>{t.sortNames[k]}</Text>
               {sort === k ? <Icon name="check" size={18} color={pal.accent} strokeWidth={2.4} /> : null}
@@ -143,7 +143,7 @@ export default function Archive() {
         {S.activitiesStatus !== "ready" ? <View className="mt-[26px]"><DataNotice /></View>
           : !list.length ? (
             <EmptyState scene="noResults" body={t.emptyStateMsg}>
-              <Pressable trackFrom="Archive" accessibilityRole="button" onPress={openFilters} className="rounded-full bg-accent px-5 py-2.5 active:opacity-80">
+              <Pressable trackFrom="Archive" accessibilityRole="button" trackAs="empty_filters" onPress={openFilters} className="rounded-full bg-accent px-5 py-2.5 active:opacity-80">
                 <Text display weight="700" size={14} className="text-primary">{t.filtersTitle}</Text>
               </Pressable>
             </EmptyState>)
