@@ -18,6 +18,7 @@ import ActivityDetail from "@/components/ActivityDetail";
 import FilterSheet from "@/components/FilterSheet";
 import FiltersSheet from "@/components/FiltersSheet";
 import SendSheet from "@/components/SendSheet";
+import ShareOutSheet from "@/components/ShareOutSheet";
 import MapSheet from "@/components/MapSheet";
 import { ScreenEnter } from "@/components/ui/motion";
 
@@ -77,7 +78,7 @@ export default function Index() {
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && !S.detailId && <MapFab />}
       {showNav && <BottomNav />}
-      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><NoticeBanner />
+      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><ShareOutSheet /><NoticeBanner />
     </View>
   );
 }

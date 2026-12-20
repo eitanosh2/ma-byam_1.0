@@ -448,7 +448,7 @@ export function renameCrew(c: Crew, name: string) {
   c.name = name.trim(); save();
 }
 
-export const INVITE_BASE = "https://noarappproject.github.io/ma-byam_1.0/";
+export const INVITE_BASE = "https://eitanosh2.github.io/ma-byam_1.0/";
 export const inviteLink = (c: Crew) => `${INVITE_BASE}?crew=${c.invite}`;
 export const inviteMessage = (c: Crew) => `הזמנה לחבורה "${c.name}" במה בי״ם:
 ${inviteLink(c)}`;

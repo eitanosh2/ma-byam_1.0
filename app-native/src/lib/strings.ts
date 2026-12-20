@@ -817,10 +817,10 @@ const MORE4: Record<Lang, Record<string, any>> = {
 
 /** Sharing an activity. */
 const MORE5: Record<Lang, Record<string, any>> = {
-  he: { shareLabel: "שיתוף", shareMessage: (title: string) => `תראו מה מצאתי במה בי״ם: ${title}. בא לכם להצטרף?` },
-  ar: { shareLabel: "مشاركة", shareMessage: (title: string) => `شوفوا شو لقيت في «מה בי״ם»: ${title}. بدكم تنضموا؟` },
-  en: { shareLabel: "Share", shareMessage: (title: string) => `Look what I found on Mah Ba’im: ${title}. Want to come along?` },
-  ru: { shareLabel: "Поделиться", shareMessage: (title: string) => `Смотри, что есть в «Ма Баим»: ${title}. Пойдём вместе?` },
+  he: { shareLabel: "שיתוף", shareOutTitle: "שיתוף", shareOutCopy: "העתקת קישור", shareOutCopied: "הקישור הועתק", shareOutMail: "מייל", shareOutSms: "הודעת SMS", shareMessage: (title: string) => `תראו מה מצאתי במה בי״ם: ${title}. בא לכם להצטרף?` },
+  ar: { shareLabel: "مشاركة", shareOutTitle: "مشاركة", shareOutCopy: "نسخ الرابط", shareOutCopied: "تم نسخ الرابط", shareOutMail: "بريد إلكتروني", shareOutSms: "رسالة SMS", shareMessage: (title: string) => `شوفوا شو لقيت في «מה בי״ם»: ${title}. بدكم تنضموا؟` },
+  en: { shareLabel: "Share", shareOutTitle: "Share", shareOutCopy: "Copy link", shareOutCopied: "Link copied", shareOutMail: "Email", shareOutSms: "Text message", shareMessage: (title: string) => `Look what I found on Mah Ba’im: ${title}. Want to come along?` },
+  ru: { shareLabel: "Поделиться", shareOutTitle: "Поделиться", shareOutCopy: "Скопировать ссылку", shareOutCopied: "Ссылка скопирована", shareOutMail: "Почта", shareOutSms: "SMS", shareMessage: (title: string) => `Смотри, что есть в «Ма Баим»: ${title}. Пойдём вместе?` },
 };
 (Object.keys(MORE5) as Lang[]).forEach(l => Object.assign(STRINGS[l], MORE5[l]));
 

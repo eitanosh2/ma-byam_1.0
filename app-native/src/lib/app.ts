@@ -85,6 +85,7 @@ export const S = {
   filtersOpen: false,
   mapSheetId: null as string | null, // full-screen map of one activity
   sendActivityId: null as string | null, // the "send to a chat or crew" sheet
+  shareOut: null as { title: string; message: string; url: string } | null, // apps to share to, where the browser has no share menu
 
   // --- data ---
   activities: [] as any[],
@@ -1085,7 +1086,7 @@ export async function boot() {
 
 /** An invite link (?invite=<username>) is remembered until this device signs up, then credited once. */
 export const inviteLink = (username: string) => SHARE_BASE_URL + "?invite=" + encodeURIComponent(username);
-const SHARE_BASE_URL = "https://noarappproject.github.io/ma-byam_1.0/";
+const SHARE_BASE_URL = "https://eitanosh2.github.io/ma-byam_1.0/";
 async function rememberInvite() {
   try {
     let u: string | null = null;

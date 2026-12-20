@@ -12,7 +12,7 @@ import { WebView } from "react-native-webview";
 const WV = WebView as any;
 import { type ActivityMapProps, JERUSALEM, OSM_TILES, USER_BLUE } from "./types";
 
-const PAGE_ORIGIN = "https://noarappproject.github.io/ma-byam_1.0/";
+const PAGE_ORIGIN = "https://eitanosh2.github.io/ma-byam_1.0/";
 
 const html = (interactive: boolean) => `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">

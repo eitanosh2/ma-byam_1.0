@@ -2,6 +2,7 @@
 import { Alert, Linking, Platform, Share } from "react-native";
 import { PALETTE } from "@/theme";
 import { useScheme } from "@/components/shared/Svg";
+import { S, notify } from "@/lib/app";
 
 /** Palette hex values for the current light/dark scheme (SVG strokes, map pins and other places a class cannot reach). */
 export function useColors(): Record<string, string> {
@@ -15,20 +16,23 @@ export function openUrl(url: string) {
 }
 
 /** The public address of the site; an activity opens from it with ?a=<id>. */
-export const SHARE_BASE = "https://noarappproject.github.io/ma-byam_1.0/";
+export const SHARE_BASE = "https://eitanosh2.github.io/ma-byam_1.0/";
 /** The link that opens one activity's own page. */
 export const activityLink = (a: any) => SHARE_BASE + "?a=" + encodeURIComponent(a.id);
 
 /** Opens the system share sheet (every app that accepts text: WhatsApp, Telegram, SMS, mail, copy…) with a message and the activity's link.
- *  Browsers without a share sheet (desktop) fall back to WhatsApp Web. */
+ *  Browsers without a share sheet (most computers) get the app's own list of apps instead (ShareOutSheet). */
 export function shareActivity(a: any, message: string) { return shareUrl(a.title, message, activityLink(a)); }
 /** The same sheet for any link (an invite, too). */
 export async function shareUrl(title: string, message: string, url: string) {
   try {
     if (Platform.OS === "web") {
       const nav: any = typeof navigator !== "undefined" ? navigator : null;
-      if (nav?.share) { await nav.share({ title, text: message, url }); return; }
-      Linking.openURL("https://wa.me/?text=" + encodeURIComponent(message + "\n" + url)).catch(() => {});
+      if (nav?.share) {
+        try { await nav.share({ title, text: message, url }); return; }
+        catch (e: any) { if (e?.name === "AbortError") return; } // dismissed; any other failure falls through to the list
+      }
+      S.shareOut = { title, message, url }; notify();
       return;
     }
     // iOS shows the url as its own item; Android only sends the message, so the link goes in the text there.
