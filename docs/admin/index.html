@@ -771,7 +771,10 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     const buttons = (st.buttons || []).slice(0, 20).map((b) => b.button
       ? { name: b.button, sub: buttonName(b.label), n: b.n, tail: `${b.users} משתמשים` }
       : { name: buttonName(b.label), sub: b.source, n: b.n, tail: `${b.users} משתמשים` });
-    const screens = (st.screens || []).map((s) => ({ name: screenName(s.screen), n: s.n, tail: `${pct(s.n, st.total)}%` }));
+    // Two screen keys share one name ("detail" and "activity" are both פרטי פעילות): one row per name.
+    const byName = new Map();
+    for (const s of st.screens || []) { const k = screenName(s.screen); byName.set(k, (byName.get(k) || 0) + s.n); }
+    const screens = [...byName].sort((x, y) => y[1] - x[1]).map(([name, n]) => ({ name, n, tail: `${pct(n, st.total)}%` }));
     const days = (st.days || []).map((d) => ({ name: new Date(d.day + "T00:00:00").toLocaleDateString("he-IL"), n: d.n }));
     $("pressSegments").innerHTML =
       barCard("הכפתורים שנלחצו הכי הרבה", buttons) +

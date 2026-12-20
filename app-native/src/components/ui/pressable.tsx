@@ -13,6 +13,10 @@ declare module "react-native" {
     /** What the button does, in snake_case ("login", "save"). Recorded as <screen>_<trackAs>, e.g. welcome_login:
      *  the screen comes from where the button is pressed, so a shared button gets one name per screen. */
     trackAs?: string;
+    /** Never record this button's presses (2026-12-20, owner's call): steps on the way to an action that is recorded
+     *  anyway (a calendar day, a wheel number, a star before "publish"), decoration, and tap-outside-to-close.
+     *  It also gets no name in the dashboard's screen map. */
+    noTrack?: boolean;
   }
 }
 
@@ -44,7 +48,8 @@ function labelOf(p: PressableProps & { label?: unknown; title?: unknown }): stri
 }
 
 // React 19: `ref` is an ordinary prop, so it travels in `rest` to React Native's Pressable.
-export function Pressable({ trackFrom, trackAs, onPress, ...rest }: React.ComponentProps<typeof RNPressable>) {
+export function Pressable({ trackFrom, trackAs, noTrack, onPress, ...rest }: React.ComponentProps<typeof RNPressable>) {
+  if (noTrack) return <RNPressable {...rest} onPress={onPress} />;
   const handlePress = onPress
     ? (e: GestureResponderEvent) => {
         try { trackPress(labelOf(rest), trackFrom || "", trackAs); } catch { /* tracking never blocks the button */ }

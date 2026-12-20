@@ -79,7 +79,7 @@ function PriceHistogram() {
         {counts.map((c, i) => {
           const on = max == null || (i + 1) * step <= max + 0.001 || (max === 0 && i === 0);
           return (
-            <Pressable trackFrom="FiltersSheet" key={i} accessibilityLabel={t.priceUpTo(Math.round(((i + 1) * step) / 10) * 10)} trackAs="price_bar" onPress={() => pick(i)} className="flex-1 justify-end" style={{ height: "100%" }}>
+            <Pressable trackFrom="FiltersSheet" key={i} accessibilityLabel={t.priceUpTo(Math.round(((i + 1) * step) / 10) * 10)} trackAs="price_bar" noTrack onPress={() => pick(i)} className="flex-1 justify-end" style={{ height: "100%" }}>
               <View style={{ height: `${Math.max(6, (c / top) * 100)}%`, backgroundColor: on ? pal.accent : pal.line, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />
             </Pressable>
           );

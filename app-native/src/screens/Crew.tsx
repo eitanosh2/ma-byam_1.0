@@ -5,11 +5,11 @@ import * as ImagePicker from "expo-image-picker";
 import { S, useApp, back, go, goRoot, isRtl, showNotice, activityById } from "@/lib/app";
 import {
   crewById, postCrewChat, renameCrew, setCrewPic, isAdmin, isAdminId, removeMember, cancelCrewInvite, setAdmin, meId, newEvent, leaveCrew, status, counts, eventActivity, eventTitle, meetSet, meetLine, meetSig,
-  meetCenter, actsText, post, updateEvent, isoDay, dayText, isActive, eventOver, syncStages, publishMeet, isSender, stageMsgs, latestStageMsg, stageOf, STAGES,
-  type Crew, type CrewEvent, type Member,
+  meetCenter, actsText, post, updateEvent, isoDay, dayText, isActive, eventOver, syncStages, publishMeet, isSender, stageMsgs, latestStageMsg, stageOf, STAGES, canGoBackTo, type Stage,
+  type Crew, type CrewEvent, type Member, type Meet,
 } from "@/lib/crews";
 import { RSVP_LABEL } from "@/lib/crews";
-import { StageCard, StageStepper } from "@/components/crews/StageCards";
+import { StageBackEditor, StageCard, StageStepper } from "@/components/crews/StageCards";
 import { whenText } from "@/lib/format";
 import { asUser, CrewPic, StatusBadge, Hint } from "@/components/crews/CrewParts";
 import { AddMembersCard, InviteCard } from "@/components/crews/CrewAdmin";
@@ -25,6 +25,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Text } from "@/components/ui/text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ActivityMini } from "@/components/activity/ActivityMini";
+import { PickerField, CalendarCard, TimeWheelCard } from "@/components/crews/MeetPickers";
 
 // One route for the crew: params { crewId } is its profile, { crewId, eventId, step } one activity's page.
 export default function CrewScreen() {
@@ -313,7 +314,8 @@ function EventPage({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const pal = usePal();
   const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => { syncStages(c); }, [ev.id]);
-  const editing = S.params.view === "meet" && isSender(ev) && ["poll", "meet"].includes(stageOf(ev));
+  const editing = S.params.view === "meet" && isSender(ev) && (["poll", "meet"].includes(stageOf(ev)) || canGoBackTo(ev, "meet"));
+  const backTo: Stage | null = S.params.view === "back" && canGoBackTo(ev, S.params.stage) ? S.params.stage : null;
   const latest = latestStageMsg(c, ev);
   return (
     <View className="gap-5">
@@ -332,6 +334,7 @@ function EventPage({ c, ev }: { c: Crew; ev: CrewEvent }) {
       {ev.activityId ? <StageStepper ev={ev} /> : null}
       {!ev.activityId ? <StepActivity c={c} ev={ev} />
         : editing ? <StepMeet c={c} ev={ev} />
+        : backTo ? <StageBackEditor c={c} ev={ev} stage={backTo} />
         : latest ? <StageCard c={c} ev={ev} msg={latest} /> : null}
       {ev.activityId ? (
         <View className="gap-3">
@@ -394,56 +397,81 @@ function StepActivity({ c, ev }: { c: Crew; ev: CrewEvent }) {
 
 const TIMES = ["16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"];
 
-function Chip({ trackAs, on, label, onPress }: { trackAs?: string; on: boolean; label: string; onPress: () => void }) {
+function Chip({ trackAs, on, label, onPress, small }: { trackAs?: string; on: boolean; label: string; onPress: () => void; small?: boolean }) {
   return (
     <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs={trackAs} onPress={onPress}
-      className={"rounded-full border px-3.5 py-1.5 " + (on ? "border-primary bg-primary" : "border-border bg-card")}>
-      <Text size={13} weight="700" className={on ? "text-primary-foreground" : "text-foreground"}>{label}</Text>
+      className={"rounded-full border " + (small ? "px-2.5 py-1 " : "px-3.5 py-1.5 ") + (on ? "border-primary bg-primary" : "border-border bg-card")}>
+      <Text size={small ? 12 : 13} weight="700" className={on ? "text-primary-foreground" : "text-foreground"}>{label}</Text>
     </Pressable>
   );
 }
 
+/**
+ * The sender's place-and-time editor. Edits stay a draft here until sent: nothing the gang sees changes before that.
+ * Opened from a later stage (going back), sending it puts the gang back on תיאום.
+ */
 function StepMeet({ c, ev }: { c: Crew; ev: CrewEvent }) {
   const pal = usePal();
   const admin = isSender(ev);
-  const [place, setPlace] = useState(ev.meet.place);
-  const lastPlan = stageMsgs(c, ev.id).filter(m => m.stage === "meet" && m.meet).slice(-1)[0];
-  const sent = !!lastPlan && [lastPlan.meet!.date, lastPlan.meet!.time, lastPlan.meet!.place, lastPlan.meet!.lat, lastPlan.meet!.lng].join("|") === meetSig(ev);
-  const center = meetCenter(ev);
+  const [m, setM] = useState<Meet>({ ...ev.meet });
+  const set = (p: Partial<Meet>) => setM(x => ({ ...x, ...p }));
+  const [picker, setPicker] = useState<"date" | "time" | null>(null);
+  const toggle = (k: "date" | "time") => setPicker(p => (p === k ? null : k));
+  const draft = { ...ev, meet: { ...m, place: m.place.trim() } };
+  const returning = STAGES.findIndex(x => x[0] === stageOf(ev)) > STAGES.findIndex(x => x[0] === "meet");
+  const lastPlan = stageMsgs(c, ev.id).filter(x => x.stage === "meet" && x.meet).slice(-1)[0];
+  const sent = !returning && !!lastPlan && latestStageMsg(c, ev) === lastPlan && [lastPlan.meet!.date, lastPlan.meet!.time, lastPlan.meet!.place, lastPlan.meet!.lat, lastPlan.meet!.lng].join("|") === meetSig(draft);
+  const center = meetCenter(draft);
   const a = eventActivity(ev);
   const pins = [
     ...(a && a.lat != null && a.lng != null ? [{ key: "act", lat: a.lat, lng: a.lng, color: pal["ink-faint"] }] : []),
-    ...(ev.meet.lat != null && ev.meet.lng != null ? [{ key: "meet", lat: ev.meet.lat, lng: ev.meet.lng, color: pal.accent }] : []),
+    ...(m.lat != null && m.lng != null ? [{ key: "meet", lat: m.lat, lng: m.lng, color: pal.accent }] : []),
   ];
+  const send = () => {
+    updateEvent(ev, { meet: draft.meet });
+    publishMeet(ev);
+    go("crew", { crewId: c.id }, { replace: true });
+  };
   return (
     <View className="gap-4">
       <H>מתי ואיפה נפגשים?</H>
+      {returning ? <Hint icon="repeat">שליחה תחזיר את החבורה לשלב התיאום.</Hint> : null}
       {admin && <>
         <View className="gap-2">
           <Text weight="700" size={13} className="text-ink-soft">יום</Text>
-          <View className="flex-row flex-wrap gap-2">{[0, 1, 2, 3, 4, 5, 6].map(d => {
-            const iso = isoDay(d);
-            return <Chip key={iso} on={ev.meet.date === iso} label={d === 0 ? "היום" : d === 1 ? "מחר" : dayText(iso).split(",")[0]} trackAs="meet_date" onPress={() => updateEvent(ev, { meet: { date: iso } })} />;
-          })}</View>
+          <PickerField icon="calendar" label="בחירת יום" value={dayText(m.date)} open={picker === "date"} trackAs="meet_date_custom" onPress={() => toggle("date")} />
+          {picker === "date" ? <CalendarCard value={m.date} onPick={iso => { set({ date: iso }); setPicker(null); }} /> : null}
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            <Text size={12} className="text-ink-faint">הצעות:</Text>
+            {[0, 1, 2, 3, 4, 5, 6].map(d => {
+              const iso = isoDay(d);
+              return <Chip small key={iso} on={m.date === iso} label={d === 0 ? "היום" : d === 1 ? "מחר" : dayText(iso).split(",")[0]} trackAs="meet_date" onPress={() => { set({ date: iso }); setPicker(null); }} />;
+            })}
+          </View>
         </View>
         <View className="gap-2">
           <Text weight="700" size={13} className="text-ink-soft">שעה</Text>
-          <View className="flex-row flex-wrap gap-2">{TIMES.map(t => <Chip key={t} on={ev.meet.time === t} label={t} trackAs="meet_time" onPress={() => updateEvent(ev, { meet: { time: t } })} />)}</View>
+          <PickerField icon="clock" label="בחירת שעה" value={m.time || "--:--"} open={picker === "time"} trackAs="meet_time_custom" onPress={() => toggle("time")} />
+          {picker === "time" ? <TimeWheelCard value={m.time} onPick={t => { set({ time: t }); setPicker(null); }} /> : null}
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            <Text size={12} className="text-ink-faint">הצעות:</Text>
+            {TIMES.map(t => <Chip small key={t} on={m.time === t} label={t} trackAs="meet_time" onPress={() => { set({ time: t }); setPicker(null); }} />)}
+          </View>
         </View>
         <View className="gap-1.5">
           <Text weight="700" size={13} className="text-ink-soft">נקודת מפגש</Text>
-          <Input value={place} onChangeText={setPlace} onBlur={() => updateEvent(ev, { meet: { place: place.trim() } })}
-            onSubmitEditing={() => updateEvent(ev, { meet: { place: place.trim() } })} maxLength={40} placeholder="למשל: ליד התחנה" />
+          <Input value={m.place} onChangeText={t => set({ place: t })} maxLength={40} placeholder="למשל: ליד התחנה" />
         </View>
         <Hint icon="pin">לחיצה על המפה מסמנת את נקודת המפגש.</Hint>
       </>}
       <View className="h-[240px] overflow-hidden rounded-2xl border border-border">
         <ActivityMap pins={pins} fitPoints={[[center.lat, center.lng]]} fitKey={`meet-${ev.id}`} maxZoom={16} interactive
-          onMapPress={admin ? (at) => { if (at) updateEvent(ev, { meet: { lat: at.lat, lng: at.lng } }); } : undefined} accessibilityLabel="מפה לבחירת נקודת מפגש" />
+          onMapPress={admin ? (at) => { if (at) set({ lat: at.lat, lng: at.lng }); } : undefined} accessibilityLabel="מפה לבחירת נקודת מפגש" />
       </View>
-      {meetSet(ev) ? <View className="flex-row items-center gap-1.5"><Icon name="clock" size={15} color={pal.ink} /><Text weight="700">נפגשים {meetLine(ev)}</Text></View> : null}
-      {admin && <Button trackFrom="Crew" disabled={!meetSet(ev) || sent} label={sent ? "נשלח לחבורה" : (ev.meetVersion || 0) > 0 ? "עדכון המקום והשעה לכולם" : "שליחה לחבורה לאישור"}
-        trackAs="meet_publish" onPress={() => { publishMeet(ev); go("crew", { crewId: c.id, eventId: ev.id }, { replace: true }); }}>
+      {meetSet(draft) ? <View className="flex-row items-center gap-1.5"><Icon name="clock" size={15} color={pal.ink} /><Text weight="700">נפגשים {meetLine(draft)}</Text></View> : null}
+      {admin && <Button trackFrom="Crew" disabled={!meetSet(draft) || sent}
+        label={sent ? "נשלח לחבורה" : returning ? "שליחה וחזרה לשלב התיאום" : (ev.meetVersion || 0) > 0 ? "עדכון המקום והשעה לכולם" : "שליחה לחבורה לאישור"}
+        trackAs="meet_publish" onPress={send}>
         <Icon name={sent ? "check" : "send"} size={16} color={pal["accent-ink"]} /></Button>}
     </View>
   );

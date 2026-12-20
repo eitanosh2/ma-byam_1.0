@@ -233,7 +233,7 @@ export default function MapScreen() {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pb-0.5">
             {chips.map(([k, label, n]) => (
-              <Pressable trackFrom="MapScreen" key={k} accessibilityRole="button" accessibilityState={{ expanded: panel === k }} trackAs={"panel_" + k} onPress={() => setPanel(panel === k ? null : k)}
+              <Pressable trackFrom="MapScreen" key={k} accessibilityRole="button" accessibilityState={{ expanded: panel === k }} trackAs={"panel_" + k} noTrack onPress={() => setPanel(panel === k ? null : k)}
                 className={cn("flex-row items-center gap-1 rounded-full border py-2 ps-3.5 pe-2.5", n ? "border-primary bg-primary" : "border-input bg-card")} style={{ elevation: 3 }}>
                 <Text display weight="700" size={13} className={n ? "text-primary-foreground" : "text-ink"}>{label}{k !== "dist" && n ? ` · ${n}` : ""}</Text>
                 <View style={{ transform: [{ rotate: panel === k ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={16} color={n ? pal["accent-ink"] : pal.ink} strokeWidth={2.1} /></View>

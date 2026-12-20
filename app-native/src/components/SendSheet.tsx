@@ -80,7 +80,7 @@ export default function SendSheet() {
   // above the activity page (100), which the sheet is opened from; below the activity map (200) and popups
   return (
     <Animated.View accessibilityViewIsModal pointerEvents={id ? "auto" : "none"} style={[{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, zIndex: 150, elevation: 150 }, style]}>
-      <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} trackAs="backdrop" onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
+      <Pressable trackFrom="SendSheet" accessibilityRole="button" accessibilityLabel={t.mapClose} trackAs="backdrop" noTrack onPress={close} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
       <View className="mt-auto max-h-[88%] rounded-t-[28px] bg-card px-4 pt-3" style={{ paddingBottom: 14 + insets.bottom }}>
         <View className="mb-2 h-1 w-10 self-center rounded-full bg-border" />
         <View className="flex-row items-center gap-3 pb-3">
@@ -103,7 +103,7 @@ export default function SendSheet() {
                 {list.map(r => {
                   const on = sel.has(r.key);
                   return (
-                    <Pressable trackFrom="SendSheet" key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} trackAs="target" onPress={() => toggle(r.key)}
+                    <Pressable trackFrom="SendSheet" key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} trackAs="target" noTrack onPress={() => toggle(r.key)}
                       className={"flex-row items-center gap-3 rounded-2xl px-2 py-2 active:opacity-70" + (on ? " bg-accent" : "")}>
                       {r.avatar}
                       <View className="min-w-0 flex-1">

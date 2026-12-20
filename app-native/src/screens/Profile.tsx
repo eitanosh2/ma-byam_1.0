@@ -308,12 +308,12 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
           <TextField label={t.lastNameShort} value={ps.lastName} onChange={v => set({ lastName: v })} />
         </View>
         <View className="flex-row gap-3">
-          <SelectField trackAs="edit_age" label={t.ageShort} options={AGE_VALUES} value={ps.ageRange} onChange={v => set({ ageRange: v })} />
-          <SelectField trackAs="edit_grade" label={t.gradeLabelShort} options={t.gradeOptions.map((g: any) => g[1])} value={ps.gradeLabel}
+          <SelectField trackAs="edit_age" noTrack label={t.ageShort} options={AGE_VALUES} value={ps.ageRange} onChange={v => set({ ageRange: v })} />
+          <SelectField trackAs="edit_grade" noTrack label={t.gradeLabelShort} options={t.gradeOptions.map((g: any) => g[1])} value={ps.gradeLabel}
             onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ grade: m ? m[0] : null, gradeLabel: v }); }} />
         </View>
         <TextField className="flex-none" label={t.schoolLabelShort} value={ps.school} maxLength={60} onChange={v => set({ school: v })} />
-        <SelectField trackAs="edit_area" className="flex-none" label={t.areaShort} options={t.areaOptions} value={ps.area} onChange={v => set({ area: v })} />
+        <SelectField trackAs="edit_area" noTrack className="flex-none" label={t.areaShort} options={t.areaOptions} value={ps.area} onChange={v => set({ area: v })} />
       </View>
 
       <View className="gap-1.5">
@@ -333,14 +333,14 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
 
       <View className="gap-3">
         <SecHead count={ps.interestTopics.length}>{t.interestsHeading}</SecHead>
-        <Chips trackAs="edit_interest" topics options={t.topicOptions} selected={ps.interestTopics} onToggle={v => toggle("interestTopics", v)} />
+        <Chips trackAs="edit_interest" noTrack topics options={t.topicOptions} selected={ps.interestTopics} onToggle={v => toggle("interestTopics", v)} />
         <CustomChips trackAs="edit_custom_interest" presetOptions={t.topicOptions} selected={ps.interestTopics} onRemove={v => toggle("interestTopics", v)} />
         <AddTopic trackAs="edit_custom_interest" topics={ps.interestTopics} label={t.addTopicLabel} onAdd={v => set({ interestTopics: [...ps.interestTopics, v] })} />
       </View>
 
       <View className="gap-3">
         <SecHead count={ps.activityTypes.length}>{t.activityTypesHeading}</SecHead>
-        <Chips trackAs="edit_activity_type" options={t.activityTypeOptions} selected={ps.activityTypes} onToggle={v => toggle("activityTypes", v)} />
+        <Chips trackAs="edit_activity_type" noTrack options={t.activityTypeOptions} selected={ps.activityTypes} onToggle={v => toggle("activityTypes", v)} />
       </View>
 
       <View className="gap-2">

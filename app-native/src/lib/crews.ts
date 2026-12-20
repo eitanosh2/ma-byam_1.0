@@ -34,6 +34,10 @@ export type Meet = { date: string; time: string; place: string; lat: number | nu
 /** senderId sent the activity and drives the stages; meetVersion counts published meeting plans (a change resets everyone's answer). */
 export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsvp: Record<string, Rsvp>; chat: ChatMsg[]; createdAt: number;
   senderId?: string; stage?: Stage; meetVersion?: number; meetRsvp?: Record<string, MeetAns | null>;
+  /** The sender stepped back: the clock no longer moves this event on; only the sender does, by hand. */
+  held?: boolean;
+  /** meetSig of the plan last sent to the gang: re-sending it unchanged keeps everyone's answers. */
+  sentSig?: string;
   locs?: Record<string, { lat: number; lng: number; at: number }>; reviews?: Record<string, { stars: number; text: string; at: number }> };
 /** adminId is the creator (cannot be removed or demoted); admins is everyone who may manage the crew; invite is the link code. */
 /** invited: people added who chose to be asked first (users.crew_join_ask); they join only when they accept. */
@@ -163,9 +167,10 @@ export function answer(ev: CrewEvent, v: Exclude<Rsvp, null>) {
     post(ev, { type: "system", text: "הפעילות נפתחה מחדש" });
     showNotice({ title: "הפעילות נפתחה מחדש" });
   }
-  // everyone said yes: on to arranging the meeting
+  // everyone said yes: the sender is told it's time to set a place and time. The vote stays open until they send one.
   const c = crewOf(ev);
-  if (c && stageOf(ev) === "poll" && c.members.every(m => ev.rsvp[m.id] === "yes")) startMeet(c, ev);
+  if (c && stageOf(ev) === "poll" && isSender(ev) && c.members.every(m => ev.rsvp[m.id] === "yes"))
+    showNotice({ title: "כולם מגיעים!", body: "אפשר לקבוע מקום ושעה." });
 }
 
 // ---- stages ----
@@ -201,21 +206,53 @@ function postStage(c: Crew, ev: CrewEvent, stage: Stage, extra: Partial<StageMsg
   ev.chat.push({ type: "system", text: stage === "poll" ? "ההצבעה נפתחה" : stage === "meet" ? "תיאום פגישה" : stage === "go" ? "היום נפגשים" : "הפעילות הסתיימה, אפשר לדרג", at: Date.now() });
 }
 
-/** Poll to meeting arrangement: automatic when everyone said yes, or the sender presses the button. */
-export function startMeet(c: Crew, ev: CrewEvent) {
-  if (stageOf(ev) !== "poll") return;
-  postStage(c, ev, "meet", { version: 0 });
-  showNotice({ title: "עוברים לתיאום פגישה", body: eventTitle(ev) });
-  save();
+/**
+ * The vote moves on to meeting arrangement only when the sender sends a place and time (publishMeet).
+ * Events saved before that rule may sit on an empty meeting stage: put them back on the vote.
+ */
+function unstickEmptyMeet(c: Crew, ev: CrewEvent): boolean {
+  if (stageOf(ev) !== "meet" || (ev.meetVersion || 0) > 0) return false;
+  const msgs = stageMsgs(c, ev.id);
+  const last = msgs[msgs.length - 1];
+  if (last && last.stage === "meet" && !last.meet) c.chat.splice(c.chat.indexOf(last), 1);
+  const prev = stageMsgs(c, ev.id).slice(-1)[0];
+  if (prev && prev.stage === "poll") delete prev.snap;
+  ev.stage = "poll";
+  return true;
+}
+/**
+ * Going back reopens the stage's own card where it is in the chat instead of posting a new one:
+ * the cards of the stages after it are taken out (they'll come again when the event moves on), and the card is live again.
+ */
+function reopenStage(c: Crew, ev: CrewEvent, st: Stage, extra: Partial<StageMsg> = {}) {
+  const msgs = stageMsgs(c, ev.id);
+  const target = msgs.filter(m => m.stage === st).slice(-1)[0];
+  if (!target) { postStage(c, ev, st, extra); return; }
+  msgs.slice(msgs.indexOf(target) + 1).forEach(m => c.chat.splice(c.chat.indexOf(m), 1));
+  delete target.snap;
+  Object.assign(target, extra);
+  ev.stage = st;
+  ev.chat.push({ type: "system", text: `חזרה לשלב "${STAGES.find(x => x[0] === st)![1]}"`, at: Date.now() });
 }
 /** The sender publishes (or changes) the place and time: a new message, and everyone answers again. */
 export function publishMeet(ev: CrewEvent) {
   const c = crewOf(ev);
-  if (!c || !isSender(ev) || !meetSet(ev) || (stageOf(ev) !== "poll" && stageOf(ev) !== "meet")) return;
-  ev.meetVersion = (ev.meetVersion || 0) + 1;
-  ev.meetRsvp = { [meId()]: "ok" };
-  postStage(c, ev, "meet", { version: ev.meetVersion, meet: { ...ev.meet } });
-  showNotice({ title: ev.meetVersion > 1 ? "המקום או הזמן שונו" : "נקבעו מקום ושעה", body: meetLine(ev) });
+  const returning = canGoBackTo(ev, "meet");
+  if (!c || !isSender(ev) || !meetSet(ev) || (stageOf(ev) !== "poll" && stageOf(ev) !== "meet" && !returning)) return;
+  // re-sending the same plan (after stepping back to the vote) keeps everyone's answers; a changed plan asks again
+  const lastPlan = stageMsgs(c, ev.id).filter(m => m.stage === "meet" && m.meet).slice(-1)[0];
+  const sentSig = ev.sentSig ?? (lastPlan ? [lastPlan.meet!.date, lastPlan.meet!.time, lastPlan.meet!.place, lastPlan.meet!.lat, lastPlan.meet!.lng].join("|") : null);
+  const same = sentSig === meetSig(ev);
+  ev.sentSig = meetSig(ev);
+  // sent from a later stage, the gang goes back to תיאום and stays there until the sender moves on
+  ev.held = returning;
+  if (!same || !(ev.meetVersion || 0)) {
+    ev.meetVersion = (ev.meetVersion || 0) + 1;
+    ev.meetRsvp = { [meId()]: "ok" };
+  }
+  if (returning) reopenStage(c, ev, "meet", { version: ev.meetVersion, meet: { ...ev.meet } });
+  else postStage(c, ev, "meet", { version: ev.meetVersion, meet: { ...ev.meet } });
+  showNotice({ title: !same && (ev.meetVersion || 0) > 1 ? "המקום או הזמן שונו" : "נקבעו מקום ושעה", body: meetLine(ev) });
   save();
 }
 /** My answer on the published plan. Cancelling counts as "not coming". */
@@ -227,10 +264,28 @@ export function answerMeet(ev: CrewEvent, v: MeetAns) {
   const after = status(ev);
   if (before !== after && after === "cancelled") showNotice({ title: "הפעילות בוטלה", body: "אף אחד לא מגיע." });
   save();
+  // the last approval on event day moves it on to meeting up
+  const c = crewOf(ev);
+  if (c && after !== "cancelled" && readyToGo(c, ev)) startGo(c, ev);
+}
+/**
+ * The published plan is approved when everyone still coming (said yes or maybe on the vote) has answered it
+ * with "אישור הגעה" or "ביטול הגעה". "הזמן או המקום לא נוח" is not an approval: the sender should change the plan.
+ */
+export function meetApproved(c: Crew, ev: CrewEvent) {
+  if (!(ev.meetVersion || 0)) return false;
+  const ans = ev.meetRsvp || {};
+  const coming = c.members.filter(m => ev.rsvp[m.id] === "yes" || ev.rsvp[m.id] === "maybe" || ans[m.id] != null);
+  return coming.every(m => ans[m.id] === "ok" || ans[m.id] === "cancel");
+}
+/** Event day moves on to meeting up once the plan is approved, or anyway when the meeting time comes, so it never sticks. */
+function readyToGo(c: Crew, ev: CrewEvent) {
+  return !ev.held && stageOf(ev) === "meet" && (ev.meetVersion || 0) > 0 && ev.meet.date === isoDay(0) && (meetApproved(c, ev) || Date.now() >= eventStart(ev));
 }
 /** Event day: on to meeting up (also by hand from the sender). */
 export function startGo(c: Crew, ev: CrewEvent) {
   if (stageOf(ev) === "go" || stageOf(ev) === "rate") return;
+  ev.held = false;
   postStage(c, ev, "go", {});
   showNotice({ title: "היום נפגשים", body: eventTitle(ev) });
   save();
@@ -238,17 +293,47 @@ export function startGo(c: Crew, ev: CrewEvent) {
 /** After the event: rating (also by hand from the sender). */
 export function startRate(c: Crew, ev: CrewEvent) {
   if (stageOf(ev) === "rate") return;
+  ev.held = false;
   postStage(c, ev, "rate", {});
   showNotice({ title: "אפשר לדרג", body: eventTitle(ev) });
   save();
 }
+/** Steps a stage the event has passed that the sender can reopen (a plan must exist to reopen תיאום). */
+export function canGoBackTo(ev: CrewEvent, st: Stage) {
+  const order = STAGES.map(x => x[0]);
+  return isSender(ev) && status(ev) !== "cancelled" && order.indexOf(st) < order.indexOf(stageOf(ev)) && (st !== "meet" || (ev.meetVersion || 0) > 0);
+}
+/** The sender reopens an earlier stage: its card in the chat is live again, every answer kept, and the clock holds off until the sender moves on. */
+export function goBackTo(c: Crew, ev: CrewEvent, st: Stage) {
+  if (!canGoBackTo(ev, st)) return;
+  reopenStage(c, ev, st, st === "meet" ? { version: ev.meetVersion, meet: { ...ev.meet } } : {});
+  ev.held = true;
+  showNotice({ title: `חזרה לשלב "${STAGES.find(x => x[0] === st)![1]}"`, body: eventTitle(ev) });
+  save();
+}
+/**
+ * Steps ahead the sender can jump to. Leaving the vote still needs a sent plan: תיאום itself opens the editor,
+ * and היפגשות / דירוג are open only once a plan has been sent.
+ */
+export function canSkipTo(ev: CrewEvent, st: Stage) {
+  const order = STAGES.map(x => x[0]);
+  return isSender(ev) && status(ev) !== "cancelled" && order.indexOf(st) > order.indexOf(stageOf(ev)) && (st === "meet" || (ev.meetVersion || 0) > 0);
+}
+/** The sender jumps ahead to a later stage at once, passing through the ones between so each has its card. */
+export function skipTo(c: Crew, ev: CrewEvent, st: Stage) {
+  if (st === "meet" || !canSkipTo(ev, st)) return;
+  if (stageOf(ev) === "poll") publishMeet(ev);
+  if (st === "go" || st === "rate") startGo(c, ev);
+  if (st === "rate") startRate(c, ev);
+}
 /** Moves events along by the clock: event day starts meeting up, three hours after the start opens rating. */
 export function syncStages(c: Crew) {
+  if (c.events.map(ev => unstickEmptyMeet(c, ev)).some(Boolean)) save();
   c.events.forEach(ev => {
-    if (!ev.activityId || status(ev) === "cancelled") return;
+    if (!ev.activityId || status(ev) === "cancelled" || ev.held) return;
     const st = stageOf(ev);
     if (eventOver(ev) && st !== "rate") { if (st === "poll" || st === "meet") startGo(c, ev); startRate(c, ev); }
-    else if (st === "meet" && (ev.meetVersion || 0) > 0 && ev.meet.date === isoDay(0)) startGo(c, ev);
+    else if (readyToGo(c, ev)) startGo(c, ev);
   });
 }
 /** Live location while meeting up. On this device only until crews have a backend, so others appear when their device shares. */

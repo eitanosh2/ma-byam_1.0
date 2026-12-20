@@ -72,7 +72,7 @@ function ClosedStep({ trackAs, label, value, active, onPress }: { trackAs?: stri
   const pal = useCol();
   return (
     <Animated.View layout={LinearTransition.duration(220)} entering={FadeIn.duration(160)}>
-      <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs={trackAs} onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
+      <Pressable trackFrom="FilterSheet" accessibilityRole="button" trackAs={trackAs} noTrack onPress={onPress} className="flex-row items-center justify-between gap-3 rounded-2xl bg-card px-5 py-[18px] active:opacity-80" style={SHADOW.card}>
         <Text weight="600" size={14} className="text-ink-soft">{label}</Text>
         <Text weight="700" size={14} numberOfLines={1} className={"min-w-0 flex-shrink " + (active ? "text-ink" : "text-ink-soft")}>{value}</Text>
       </Pressable>

@@ -57,7 +57,7 @@ export default function Index() {
           <BottomNav />
         </View>
         <View className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
-          <Pressable trackFrom="index" accessible={false} className="absolute inset-0" onPress={() => {}} />
+          <Pressable trackFrom="index" noTrack accessible={false} className="absolute inset-0" onPress={() => {}} />
           {/* Airbnb-style: a tall sheet that rises over most of the screen, rounded at the top only, a thin strip of the dimmed home above it. */}
           <View className="flex-1 items-center justify-end" style={{ paddingTop: insets.top + 28 }} pointerEvents="box-none">
             <View className="h-full w-full overflow-hidden rounded-t-[30px] bg-card" style={{ shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 12 }}>

@@ -47,7 +47,7 @@ export function FriendPicker({ friends, sel, toggle, exclude = [] }: {
   const row = (u: any) => {
     const on = sel.has(u.id);
     return (
-      <Pressable trackFrom="FriendPicker" key={u.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} trackAs="friend_pick" onPress={() => toggle(u.id)}
+      <Pressable trackFrom="FriendPicker" key={u.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} trackAs="friend_pick" noTrack onPress={() => toggle(u.id)}
         className={"flex-row items-center gap-3 rounded-xl border px-3 py-2 " + (on ? "border-primary bg-accent" : "border-border bg-card")}>
         <UserAvatar u={u} size={36} />
         <View className="flex-1"><Text weight="700">{displayNameOf(u)}</Text><Text size={12.5} className="text-ink-soft">@{u.username}</Text></View>

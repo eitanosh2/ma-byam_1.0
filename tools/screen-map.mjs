@@ -268,6 +268,28 @@ async function main() {
       if (await press(/^crew_(first|new)_activity$/, { quiet: true })) { await clearPopups(); await shoot("crew-event", "חבורה: פעילות חדשה"); }
     }
   });
+  // The activity's four stages, as the sender sees them (2026-12-20): the vote, the place-and-time editor, the chat
+  // with a faded card and its back button, the step bar with back and skip, going back, meeting up and rating.
+  // The calendar and time wheel are not opened: their buttons are not recorded (noTrack), so they'd show no names.
+  await step("crew stages", async () => {
+    if (!(await press("crew_event_pick_activity"))) return;
+    await clearPopups();
+    await shoot("crew-vote", "חבורה: הצבעה");
+    if (!(await press("crew_go_to_meet"))) return;
+    await shoot("crew-meet-editor", "חבורה: בחירת מקום ושעה");
+    await page.getByText("מחר", { exact: true }).first().click(); // not today: a plan for today moves straight on to meeting up
+    await page.getByPlaceholder("למשל: ליד התחנה").fill("ליד התחנה");
+    if (!(await press("crew_meet_publish"))) return;
+    await clearPopups();
+    await shoot("crew-chat-stages", "חבורה: צ׳אט עם שלבי הפעילות");
+    if (!(await press("crew_event_page"))) return;
+    await shoot("crew-meet", "חבורה: תיאום (שורת השלבים: חזרה ודילוג)");
+    if (await press("crew_stage_back")) { await shoot("crew-back", "חבורה: חזרה לשלב קודם"); await press("crew_stage_back_cancel", { quiet: true }); }
+    if (!(await press("crew_stage_skip"))) return;
+    await clearPopups();
+    await shoot("crew-go", "חבורה: היפגשות");
+    if (await press("crew_end_event")) { await clearPopups(); await shoot("crew-rate", "חבורה: דירוג"); }
+  });
   // from a card on Home: the activity page's own send button opens the sheet underneath the page (zIndex)
   await step("send sheet (with the crew)", async () => { await home(); if (await press("home_send")) { await shoot("send", "שליחה לחברים"); await press("send_close", { quiet: true }); } });
   await step("new chat", async () => { await tab("social"); if (await press("social_new_chat")) { await shoot("social-new-chat", "חברתי: צ׳אט חדש"); await press("social_new_chat_close", { quiet: true }); } });

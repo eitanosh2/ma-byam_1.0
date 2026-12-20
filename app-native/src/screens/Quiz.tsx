@@ -93,11 +93,11 @@ export default function QuizScreen() {
         <Text display weight="800" size={26}>{t.demoTitle}</Text>
         <Text className="text-ink-soft">{t.demoSubtitle}</Text>
         <View className="gap-3.5">
-          <SelectField trackAs="age" className="flex-none" label={t.ageQLabel} options={AGE_VALUES} value={q.ageRange} onChange={v => set({ ageRange: v || null })} />
+          <SelectField trackAs="age" noTrack className="flex-none" label={t.ageQLabel} options={AGE_VALUES} value={q.ageRange} onChange={v => set({ ageRange: v || null })} />
           <TextField className="flex-none" label={t.schoolQLabel} value={q.school} maxLength={60} onChange={v => set({ school: v })} />
-          <SelectField trackAs="grade" className="flex-none" label={t.gradeQLabel} options={t.gradeOptions.map((g: any) => g[1])} value={q.gradeLabel}
+          <SelectField trackAs="grade" noTrack className="flex-none" label={t.gradeQLabel} options={t.gradeOptions.map((g: any) => g[1])} value={q.gradeLabel}
             onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ gradeLabel: v, grade: m ? m[0] : null }); }} />
-          <SelectField trackAs="area" className="flex-none" label={t.areaQLabel} options={t.areaOptions} value={q.area} onChange={v => set({ area: v || null })} />
+          <SelectField trackAs="area" noTrack className="flex-none" label={t.areaQLabel} options={t.areaOptions} value={q.area} onChange={v => set({ area: v || null })} />
         </View>
       </View>
     );

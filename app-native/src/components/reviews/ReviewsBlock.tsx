@@ -155,7 +155,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
               <View accessibilityLabel={t.ratingLabel} className="flex-row gap-1">
                 {[1, 2, 3, 4, 5].map(n => (
                   <Pressable trackFrom="ReviewsBlock" key={n} accessibilityRole="button" accessibilityState={{ selected: n <= draft.rating }} accessibilityLabel={t.starsAria(n)}
-                    trackAs={"review_stars_" + n} onPress={() => setDraft(d => ({ ...d, rating: n }))} hitSlop={4} className="active:scale-90">
+                    trackAs={"review_stars_" + n} noTrack onPress={() => setDraft(d => ({ ...d, rating: n }))} hitSlop={4} className="active:scale-90">
                     <FillIcon name="star" size={27} stroke={pal.gold} fill={n <= draft.rating ? pal.gold : undefined} strokeWidth={1.8} />
                   </Pressable>))}
               </View>

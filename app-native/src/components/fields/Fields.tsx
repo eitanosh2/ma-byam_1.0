@@ -25,25 +25,25 @@ export function TextField({ label, value, onChange, maxLength, placeholder, inva
 }
 
 /** Select: a field that opens a list of options (the native counterpart of the web select). */
-export function SelectField({ trackAs, label, options, value, onChange, className }:
-  { trackAs?: string; label: string; options: string[]; value: string | null; onChange: (v: string) => void; className?: string }) {
+export function SelectField({ trackAs, noTrack, label, options, value, onChange, className }:
+  { trackAs?: string; noTrack?: boolean; label: string; options: string[]; value: string | null; onChange: (v: string) => void; className?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <View className={cn("flex-1 gap-1.5", className)}>
       <Text size={12} weight="700" className="text-ink-soft">{label}</Text>
-      <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityLabel={label} trackAs={trackAs || "select"} onPress={() => setOpen(true)}
+      <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityLabel={label} trackAs={trackAs || "select"} noTrack={noTrack} onPress={() => setOpen(true)}
         className="min-h-12 flex-row items-center justify-between rounded-2xl border border-input bg-card px-4">
         <Text className={value ? "" : "text-ink-faint"}>{value || t.selectPlaceholder}</Text>
         <Ic name="caretDown" tone="soft" size={16} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable trackFrom="Fields" className="flex-1 justify-end bg-black/40" trackAs={(trackAs || "select") + "_backdrop"} onPress={() => setOpen(false)}>
+        <Pressable trackFrom="Fields" className="flex-1 justify-end bg-black/40" trackAs={(trackAs || "select") + "_backdrop"} noTrack={noTrack} onPress={() => setOpen(false)}>
           <View style={{ direction: LANG_DIR[S.lang], maxHeight: "70%" }} className="rounded-t-3xl bg-background pb-6">
             <View className="border-b border-border px-5 py-4"><Text display weight="700" size={17}>{label}</Text></View>
             <ScrollView>
               {[{ v: "", l: t.selectPlaceholder }, ...options.map(o => ({ v: o, l: o }))].map(o => (
-                <Pressable trackFrom="Fields" key={o.v || "none"} trackAs={(trackAs || "select") + "_option"} onPress={() => { onChange(o.v); setOpen(false); }} className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
+                <Pressable trackFrom="Fields" key={o.v || "none"} trackAs={(trackAs || "select") + "_option"} noTrack={noTrack} onPress={() => { onChange(o.v); setOpen(false); }} className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
                   <Text weight={o.v === (value || "") ? "700" : "400"} className={o.v ? "" : "text-ink-faint"}>{o.l}</Text>
                   {o.v === (value || "") && o.v ? <Ic name="check" tone="accent" /> : null}
                 </Pressable>
@@ -56,12 +56,12 @@ export function SelectField({ trackAs, label, options, value, onChange, classNam
   );
 }
 
-function ChipButton({ trackAs, opt, on, pic, onToggle }: { trackAs?: string; opt: string; on: boolean; pic: any; onToggle: (v: string) => void }) {
+function ChipButton({ trackAs, noTrack, opt, on, pic, onToggle }: { trackAs?: string; noTrack?: boolean; opt: string; on: boolean; pic: any; onToggle: (v: string) => void }) {
   const { play, bump } = useEmojiPlay();
   const pal = useCol();
-  if (pic) return <EmojiTile grid pic={pic} label={opt} on={on} trackAs={trackAs || "chip"} onPress={() => onToggle(opt)} ink={on ? pal.accent : pal.line} bg={on ? pal.accent : pal.card} fg={on ? pal["accent-ink"] : pal.ink} />;
+  if (pic) return <EmojiTile grid pic={pic} label={opt} on={on} trackAs={trackAs || "chip"} noTrack={noTrack} onPress={() => onToggle(opt)} ink={on ? pal.accent : pal.line} bg={on ? pal.accent : pal.card} fg={on ? pal["accent-ink"] : pal.ink} />;
   return (
-    <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs={trackAs || "chip"} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
+    <Pressable trackFrom="Fields" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs={trackAs || "chip"} noTrack={noTrack} onPress={() => { bump(); onToggle(opt); }} onHoverIn={bump}
       className={cn("flex-row items-center gap-2 border pe-4 active:opacity-90", on ? "border-primary bg-primary" : "border-border bg-card")}
       style={{ paddingStart: pic ? 7 : 16, height: 40, borderRadius: 12, overflow: "hidden" }}>
       {pic ? <Emoji name={pic} size={30} play={play} /> : null}
@@ -72,10 +72,10 @@ function ChipButton({ trackAs, opt, on, pic, onToggle }: { trackAs?: string; opt
 }
 
 /** Choice chips. With `topics` the options are the questionnaire topics and each wears its picture (by position). */
-export function Chips({ trackAs, options, selected, onToggle, topics }: { trackAs?: string; options: string[]; selected: string[]; onToggle: (v: string) => void; topics?: boolean }) {
+export function Chips({ trackAs, noTrack, options, selected, onToggle, topics }: { trackAs?: string; noTrack?: boolean; options: string[]; selected: string[]; onToggle: (v: string) => void; topics?: boolean }) {
   return (
     <View className="flex-row flex-wrap gap-2">
-      {options.map((opt, i) => <ChipButton trackAs={trackAs} key={opt} opt={opt} on={selected.includes(opt)} pic={topics ? TOPIC_EMOJI[i] : null} onToggle={onToggle} />)}
+      {options.map((opt, i) => <ChipButton trackAs={trackAs} noTrack={noTrack} key={opt} opt={opt} on={selected.includes(opt)} pic={topics ? TOPIC_EMOJI[i] : null} onToggle={onToggle} />)}
     </View>
   );
 }
