@@ -179,8 +179,6 @@ function ProfileDetails({ ps, onMode, onEdit }: { ps: ProfileState; onMode: (m: 
       <View className="gap-3">
         <SecHead>{t.personalDetailsHeading}</SecHead>
         <View className="flex-row flex-wrap justify-between gap-y-3.5">
-          <Cell label={t.firstNameShort} value={ps.firstName} />
-          <Cell label={t.lastNameShort} value={ps.lastName} />
           <Cell label={t.ageShort} value={ps.ageRange} />
           <Cell label={t.schoolLabelShort} value={ps.school} />
           <Cell label={t.gradeLabelShort} value={ps.gradeLabel} />
@@ -303,10 +301,6 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
 
       <View className="gap-3">
         <SecHead>{t.personalDetailsHeading}</SecHead>
-        <View className="flex-row gap-3">
-          <TextField label={t.firstNameShort} value={ps.firstName} onChange={v => set({ firstName: v })} />
-          <TextField label={t.lastNameShort} value={ps.lastName} onChange={v => set({ lastName: v })} />
-        </View>
         <View className="flex-row gap-3">
           <SelectField trackAs="edit_age" noTrack label={t.ageShort} options={AGE_VALUES} value={ps.ageRange} onChange={v => set({ ageRange: v })} />
           <SelectField trackAs="edit_grade" noTrack label={t.gradeLabelShort} options={t.gradeOptions.map((g: any) => g[1])} value={ps.gradeLabel}

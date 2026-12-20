@@ -699,7 +699,7 @@ export function interestCategories(topics: string[]) {
   return out;
 }
 export function prefsComplete(p: any) {
-  return !!(p && p.first_name && p.last_name && p.age_range && p.grade && p.area && (p.interest_topics || []).length);
+  return !!(p && p.age_range && p.grade && p.area && (p.interest_topics || []).length);
 }
 function occursWithin(a: any, from: Date, days: number) {
   for (let i = 0; i < days; i++) {

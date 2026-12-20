@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import { useCol } from "@/lib/home";
 import { Confetti } from "@/components/ui/motion";
 
-const TOTAL_QUIZ_STEPS = 3; // name, details (with school), topics; the intro and outro are not counted
+const TOTAL_QUIZ_STEPS = 2; // details (with school), topics; the intro and outro are not counted.
+// There is no name step (2026-12-20, owner's call): the app does not ask for first or last names, only the username.
 
 function Mark() {
   return (
@@ -30,7 +31,7 @@ export default function QuizScreen() {
   const t = useT(); const pal = useCol();
   const { height } = useWindowDimensions();
   const [q, setQ] = useState<QuizState>(() => ({
-    userId: S.quizUserId || S.currentUserId || "", step: 0, firstName: "", lastName: "", school: "", ageRange: null,
+    userId: S.quizUserId || S.currentUserId || "", step: 0, school: "", ageRange: null,
     grade: null, gradeLabel: "", area: null, interestTopics: [], interestOther: ""
   }));
   const [busy, setBusy] = useState(false);
@@ -51,7 +52,7 @@ export default function QuizScreen() {
   const Nav = ({ next, onNext }: { next: string; onNext: () => void }) => (
     <>
       <View className="flex-row gap-3">
-        <Button trackFrom="Quiz" variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} trackAs="back" onPress={() => set({ step: s - 1 })} />
+        <Button trackFrom="Quiz" variant="outline" className="min-h-[54px] flex-1" label={t.backBtn} trackAs="back" onPress={() => set({ step: s === 2 ? 0 : s - 1 })} />
         <Button trackFrom="Quiz" variant="plate" className="flex-[2]" disabled={busy} label={next} trackAs="next" onPress={onNext} />
       </View>
       <Skip />
@@ -73,23 +74,11 @@ export default function QuizScreen() {
         <Text size={13} className="text-ink-faint">{t.quizIntroSkipNote}</Text>
       </View>
     );
-    foot = <><Button trackFrom="Quiz" variant="plate" label={t.startBtn} trackAs="start" onPress={() => set({ step: 1 })} /><Skip /></>;
-  } else if (s === 1) {
-    main = (
-      <View className="gap-4">
-        <Progress n={1} />
-        <Text display weight="800" size={26}>{t.nameTitle}</Text>
-        <View className="gap-3.5">
-          <TextField label={t.firstNameLabel} value={q.firstName} onChange={v => set({ firstName: v })} className="flex-none" />
-          <TextField label={t.lastNameLabel} value={q.lastName} onChange={v => set({ lastName: v })} className="flex-none" />
-        </View>
-      </View>
-    );
-    foot = <Nav next={t.nextBtn} onNext={() => goStep(2)} />;
+    foot = <><Button trackFrom="Quiz" variant="plate" label={t.startBtn} trackAs="start" onPress={() => set({ step: 2 })} /><Skip /></>;
   } else if (s === 2) {
     main = (
       <View className="gap-4">
-        <Progress n={2} />
+        <Progress n={1} />
         <Text display weight="800" size={26}>{t.demoTitle}</Text>
         <Text className="text-ink-soft">{t.demoSubtitle}</Text>
         <View className="gap-3.5">
@@ -106,7 +95,7 @@ export default function QuizScreen() {
     const toggle = (v: string) => set({ interestTopics: q.interestTopics.includes(v) ? q.interestTopics.filter(x => x !== v) : [...q.interestTopics, v] });
     main = (
       <View className="gap-4">
-        <Progress n={3} />
+        <Progress n={2} />
         <Text display weight="800" size={26}>{t.topicsTitle}</Text>
         <Text className="text-ink-soft">{t.topicsSubtitle}</Text>
         <View className="gap-3.5">

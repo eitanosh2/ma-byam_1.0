@@ -3,7 +3,7 @@ import { sb } from "./supabase";
 import { S, L, notify, toast, showNotice, checkAchievements, passwordProblem } from "./app";
 
 export type ProfileState = {
-  firstName: string; lastName: string; school: string; ageRange: string; grade: string | null; gradeLabel: string;
+  school: string; ageRange: string; grade: string | null; gradeLabel: string;
   area: string; activityTypes: string[]; interestTopics: string[]; displayName: string; isPrivate: boolean;
 };
 
@@ -13,7 +13,7 @@ export async function loadProfileState(): Promise<ProfileState> {
   const p: any = prefs;
   const gradeMatch = L().gradeOptions.find((g: any) => g[0] === p?.grade);
   return {
-    firstName: p?.first_name || "", lastName: p?.last_name || "", school: p?.school || "",
+    school: p?.school || "",
     ageRange: p?.age_range || "", grade: p?.grade || null, gradeLabel: gradeMatch ? gradeMatch[1] : (p?.grade || ""),
     area: p?.area || "", activityTypes: p?.activity_types || [], interestTopics: p?.interest_topics || [],
     displayName: S.userProfile?.display_name || "", isPrivate: S.userProfile?.is_private !== false
@@ -23,7 +23,7 @@ export async function loadProfileState(): Promise<ProfileState> {
 // What Save compares against. Sorted arrays so reselecting chips in another order is not a change.
 export function profileEditSnapshot(ps: ProfileState, password: string) {
   return JSON.stringify({
-    firstName: ps.firstName.trim(), lastName: ps.lastName.trim(), ageRange: ps.ageRange || "", grade: ps.grade || "",
+    ageRange: ps.ageRange || "", grade: ps.grade || "",
     school: (ps.school || "").trim(), area: ps.area || "", topics: [...ps.interestTopics].sort(),
     types: [...ps.activityTypes].sort(), displayName: (ps.displayName || "").trim(), isPrivate: !!ps.isPrivate, password
   });
@@ -79,7 +79,7 @@ export async function saveProfileEdits(ps: ProfileState, password: string, basel
       if (error) return { ok: false, field: "password", msg: t.errSignupFailed };
     }
     const fields = {
-      first_name: ps.firstName || null, last_name: ps.lastName || null, age_range: ps.ageRange || null,
+      age_range: ps.ageRange || null,
       grade: ps.grade || null, area: ps.area || null, school: (ps.school || "").trim().slice(0, 60) || null,
       activity_types: ps.activityTypes, interest_topics: ps.interestTopics
     };
@@ -95,20 +95,20 @@ export async function saveProfileEdits(ps: ProfileState, password: string, basel
 }
 
 export type QuizState = {
-  userId: string; step: number; firstName: string; lastName: string; school: string; ageRange: string | null;
+  userId: string; step: number; school: string; ageRange: string | null;
   grade: string | null; gradeLabel: string; area: string | null; interestTopics: string[]; interestOther: string;
 };
 /** Questionnaire upsert. Deliberately does NOT send activity_types (it would wipe an answer given in the profile). */
 export async function saveQuizProgress(q: QuizState) {
   await sb.from("user_preferences").upsert({
-    user_id: q.userId, first_name: q.firstName || null, last_name: q.lastName || null,
+    user_id: q.userId,
     age_range: q.ageRange || null, grade: q.grade || null, area: q.area || null,
     school: q.school.trim().slice(0, 60) || null, interest_topics: q.interestTopics, interest_other: q.interestOther || null
   });
   S.currentInterestTopics = q.interestTopics;
   S.myPrefs = {
     ...(S.myPrefs || { completed_at: new Date().toISOString() }),
-    first_name: q.firstName || null, last_name: q.lastName || null, age_range: q.ageRange || null,
+    age_range: q.ageRange || null,
     grade: q.grade || null, area: q.area || null, school: q.school.trim().slice(0, 60) || null, interest_topics: q.interestTopics
   };
   checkAchievements(); notify();

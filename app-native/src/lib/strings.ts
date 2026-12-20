@@ -116,7 +116,7 @@ export const STRINGS: Record<Lang, Dict> = {
       register: "להרשמה", moreInfoSource: "לפרטים ולמקור", registrationSoon: "פרטי הרשמה יתפרסמו בקרוב",
       quizIntroTitle: "בואו נכיר!", quizIntroBody: "כדי שנכיר אתכם, ענו על השאלון. כמה שאלות שלוקחות פחות מ-2 דקות.", quizIntroSkipNote: "אפשר לדלג בכל שלב.",
       startBtn: "בואו נתחיל", skipLink: "דילוג על השאלון", backBtn: "הקודם", nextBtn: "הבא",
-      nameTitle: "מה השם שלך?", firstNameLabel: "שם פרטי (לא חובה)", lastNameLabel: "שם משפחה (לא חובה)",
+      
       demoTitle: "כמה פרטים בסיסיים", demoSubtitle: "גם השלב הזה לא חובה — אפשר להשאיר ריק ולהמשיך",
       ageQLabel: "מה הגיל שלך?", schoolQLabel: "מה שם בית הספר שלך?", schoolLabelShort: "בית ספר", gradeQLabel: "מה הכיתה שלך?", areaQLabel: "מה אזור המגורים שלך בירושלים?",
       typeOrPick: "בחירה מהרשימה או הקלדה", selectPlaceholder: "בחירה…",
@@ -152,7 +152,7 @@ export const STRINGS: Record<Lang, Dict> = {
       noFollowingMsg: "עוד לא עוקבים אחרי אף אחד.",
       noFavoritesForUserMsg: "עדיין לא נבחרו מועדפים.",
       favoritesOfUser: n => `המועדפים של ${n}`,
-      mediaTooBigTitle: "התמונה גדולה מדי", mediaTooBigBody: "אפשר להעלות תמונה בגודל של עד 5MB.", editBtnShort: "עריכה", myAchievementsTitle: "ההישגים שלך", achievementsTitle: "הישגים", achievementsBtn: "הישגים", noAchievementsYet: "עוד אין הישגים.", noAchievementsOther: "עוד אין הישגים.", noInterestsYet: "עוד לא נבחרו תחומי עניין.", noInterestsOther: "לא נבחרו תחומי עניין.", firstNameShort: "שם פרטי", lastNameShort: "שם משפחה", ageShort: "גיל", gradeLabelShort: "כיתה", areaShort: "אזור", privacyLabel: "פרטיות", displayNameLabel: "שם הצגה", personalDetailsHeading: "פרטים אישיים", profileTypeLabel: "סוג פרופיל",
+      mediaTooBigTitle: "התמונה גדולה מדי", mediaTooBigBody: "אפשר להעלות תמונה בגודל של עד 5MB.", editBtnShort: "עריכה", myAchievementsTitle: "ההישגים שלך", achievementsTitle: "הישגים", achievementsBtn: "הישגים", noAchievementsYet: "עוד אין הישגים.", noAchievementsOther: "עוד אין הישגים.", noInterestsYet: "עוד לא נבחרו תחומי עניין.", noInterestsOther: "לא נבחרו תחומי עניין.", ageShort: "גיל", gradeLabelShort: "כיתה", areaShort: "אזור", privacyLabel: "פרטיות", displayNameLabel: "שם הצגה", personalDetailsHeading: "פרטים אישיים", profileTypeLabel: "סוג פרופיל",
       achievementsProgress: (n, total) => `${n} מתוך ${total}`,
       achievementEarned: name => `השגת את ההישג "${name}"`,
       achievements: {
@@ -286,7 +286,7 @@ export const STRINGS: Record<Lang, Dict> = {
       register: "التسجيل", moreInfoSource: "التفاصيل والمصدر", registrationSoon: "تفاصيل التسجيل ستُنشر قريبًا",
       quizIntroTitle: "لنتعارف!", quizIntroBody: "كي نتعرّف عليكم، أجيبوا عن الاستبيان. بضعة أسئلة تستغرق أقل من دقيقتين.", quizIntroSkipNote: "يمكن التخطي في أي مرحلة.",
       startBtn: "لنبدأ", skipLink: "تخطي الاستبيان", backBtn: "السابق", nextBtn: "التالي",
-      nameTitle: "ما اسمك؟", firstNameLabel: "الاسم الأول (اختياري)", lastNameLabel: "اسم العائلة (اختياري)",
+      
       demoTitle: "بعض التفاصيل الأساسية", demoSubtitle: "هذه الخطوة أيضًا اختيارية — يمكن تركها فارغة والمتابعة",
       ageQLabel: "كم عمرك؟", schoolQLabel: "ما اسم مدرستك؟", schoolLabelShort: "المدرسة", gradeQLabel: "في أي صف أنت؟", areaQLabel: "ما منطقة سكنك في القدس؟",
       typeOrPick: "اختر من القائمة أو اكتب", selectPlaceholder: "اختيار…",
@@ -322,7 +322,7 @@ export const STRINGS: Record<Lang, Dict> = {
       noFollowingMsg: "لا تتابع أحدًا بعد.",
       noFavoritesForUserMsg: "لم يتم اختيار أي مفضلة بعد.",
       favoritesOfUser: n => `مفضلة ${n}`,
-      mediaTooBigTitle: "الصورة كبيرة جدًا", mediaTooBigBody: "يمكن رفع صورة حتى 5MB.", editBtnShort: "تعديل", myAchievementsTitle: "إنجازاتك", achievementsTitle: "الإنجازات", achievementsBtn: "الإنجازات", noAchievementsYet: "لا إنجازات بعد.", noAchievementsOther: "لا إنجازات بعد.", noInterestsYet: "لم تُختر اهتمامات بعد.", noInterestsOther: "لم تُختر اهتمامات.", firstNameShort: "الاسم الأول", lastNameShort: "اسم العائلة", ageShort: "العمر", gradeLabelShort: "الصف", areaShort: "المنطقة", privacyLabel: "الخصوصية", displayNameLabel: "الاسم المعروض", personalDetailsHeading: "التفاصيل الشخصية", profileTypeLabel: "نوع الحساب",
+      mediaTooBigTitle: "الصورة كبيرة جدًا", mediaTooBigBody: "يمكن رفع صورة حتى 5MB.", editBtnShort: "تعديل", myAchievementsTitle: "إنجازاتك", achievementsTitle: "الإنجازات", achievementsBtn: "الإنجازات", noAchievementsYet: "لا إنجازات بعد.", noAchievementsOther: "لا إنجازات بعد.", noInterestsYet: "لم تُختر اهتمامات بعد.", noInterestsOther: "لم تُختر اهتمامات.", ageShort: "العمر", gradeLabelShort: "الصف", areaShort: "المنطقة", privacyLabel: "الخصوصية", displayNameLabel: "الاسم المعروض", personalDetailsHeading: "التفاصيل الشخصية", profileTypeLabel: "نوع الحساب",
       achievementsProgress: (n, total) => `${n} من ${total}`,
       achievementEarned: name => `حصلت على إنجاز "${name}"`,
       achievements: {
@@ -455,7 +455,7 @@ export const STRINGS: Record<Lang, Dict> = {
       register: "Register", moreInfoSource: "Details & source", registrationSoon: "Registration details coming soon",
       quizIntroTitle: "Let's get to know you!", quizIntroBody: "So we can get to know you, answer the questionnaire. A few questions that take less than 2 minutes.", quizIntroSkipNote: "You can skip at any step.",
       startBtn: "Let's start", skipLink: "Skip the questionnaire", backBtn: "Back", nextBtn: "Next",
-      nameTitle: "What's your name?", firstNameLabel: "First name (optional)", lastNameLabel: "Last name (optional)",
+      
       demoTitle: "A few basic details", demoSubtitle: "This step is optional too — you can leave it blank and continue",
       ageQLabel: "How old are you?", schoolQLabel: "What's the name of your school?", schoolLabelShort: "School", gradeQLabel: "What grade are you in?", areaQLabel: "Which area of Jerusalem do you live in?",
       typeOrPick: "Pick from the list or type your own", selectPlaceholder: "Select…",
@@ -491,7 +491,7 @@ export const STRINGS: Record<Lang, Dict> = {
       noFollowingMsg: "Not following anyone yet.",
       noFavoritesForUserMsg: "No favorites chosen yet.",
       favoritesOfUser: n => `${n}'s favorites`,
-      mediaTooBigTitle: "That image is too large", mediaTooBigBody: "Images can be up to 5MB.", editBtnShort: "Edit", myAchievementsTitle: "Your achievements", achievementsTitle: "Achievements", achievementsBtn: "Achievements", noAchievementsYet: "No achievements yet.", noAchievementsOther: "No achievements yet.", noInterestsYet: "No interests chosen yet.", noInterestsOther: "No interests chosen.", firstNameShort: "First name", lastNameShort: "Last name", ageShort: "Age", gradeLabelShort: "Grade", areaShort: "Area", privacyLabel: "Privacy", displayNameLabel: "Display name", personalDetailsHeading: "Personal details", profileTypeLabel: "Profile type",
+      mediaTooBigTitle: "That image is too large", mediaTooBigBody: "Images can be up to 5MB.", editBtnShort: "Edit", myAchievementsTitle: "Your achievements", achievementsTitle: "Achievements", achievementsBtn: "Achievements", noAchievementsYet: "No achievements yet.", noAchievementsOther: "No achievements yet.", noInterestsYet: "No interests chosen yet.", noInterestsOther: "No interests chosen.", ageShort: "Age", gradeLabelShort: "Grade", areaShort: "Area", privacyLabel: "Privacy", displayNameLabel: "Display name", personalDetailsHeading: "Personal details", profileTypeLabel: "Profile type",
       achievementsProgress: (n, total) => `${n} of ${total}`,
       achievementEarned: name => `You earned "${name}"`,
       achievements: {
@@ -626,7 +626,7 @@ export const STRINGS: Record<Lang, Dict> = {
       register: "Регистрация", moreInfoSource: "Подробности и источник", registrationSoon: "Информация о регистрации появится позже",
       quizIntroTitle: "Давайте познакомимся!", quizIntroBody: "Чтобы мы узнали вас, ответьте на вопросы анкеты. Несколько вопросов, меньше 2 минут.", quizIntroSkipNote: "Можно пропустить на любом шаге.",
       startBtn: "Начать", skipLink: "Пропустить опрос", backBtn: "Назад", nextBtn: "Далее",
-      nameTitle: "Как вас зовут?", firstNameLabel: "Имя (необязательно)", lastNameLabel: "Фамилия (необязательно)",
+      
       demoTitle: "Немного базовой информации", demoSubtitle: "Этот шаг тоже необязателен — можно оставить пустым и продолжить",
       ageQLabel: "Сколько вам лет?", schoolQLabel: "Как называется ваша школа?", schoolLabelShort: "Школа", gradeQLabel: "В каком вы классе?", areaQLabel: "В каком районе Иерусалима вы живёте?",
       typeOrPick: "Выберите из списка или введите свой вариант", selectPlaceholder: "Выбрать…",
@@ -662,7 +662,7 @@ export const STRINGS: Record<Lang, Dict> = {
       noFollowingMsg: "Вы пока ни на кого не подписаны.",
       noFavoritesForUserMsg: "Избранное пока не выбрано.",
       favoritesOfUser: n => `Избранное пользователя ${n}`,
-      mediaTooBigTitle: "Изображение слишком большое", mediaTooBigBody: "Можно загрузить изображение до 5 МБ.", editBtnShort: "Изменить", myAchievementsTitle: "Ваши достижения", achievementsTitle: "Достижения", achievementsBtn: "Достижения", noAchievementsYet: "Пока нет достижений.", noAchievementsOther: "Пока нет достижений.", noInterestsYet: "Интересы пока не выбраны.", noInterestsOther: "Интересы не выбраны.", firstNameShort: "Имя", lastNameShort: "Фамилия", ageShort: "Возраст", gradeLabelShort: "Класс", areaShort: "Район", privacyLabel: "Конфиденциальность", displayNameLabel: "Отображаемое имя", personalDetailsHeading: "Личные данные", profileTypeLabel: "Тип профиля",
+      mediaTooBigTitle: "Изображение слишком большое", mediaTooBigBody: "Можно загрузить изображение до 5 МБ.", editBtnShort: "Изменить", myAchievementsTitle: "Ваши достижения", achievementsTitle: "Достижения", achievementsBtn: "Достижения", noAchievementsYet: "Пока нет достижений.", noAchievementsOther: "Пока нет достижений.", noInterestsYet: "Интересы пока не выбраны.", noInterestsOther: "Интересы не выбраны.", ageShort: "Возраст", gradeLabelShort: "Класс", areaShort: "Район", privacyLabel: "Конфиденциальность", displayNameLabel: "Отображаемое имя", personalDetailsHeading: "Личные данные", profileTypeLabel: "Тип профиля",
       achievementsProgress: (n, total) => `${n} из ${total}`,
       achievementEarned: name => `Получено достижение «${name}»`,
       achievements: {

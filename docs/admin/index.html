@@ -148,7 +148,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>שם תצוגה</th><th>שם משתמש</th><th>שם פרטי</th><th>שם משפחה</th>
+                  <th>שם תצוגה</th><th>שם משתמש</th>
                   <th>גיל</th><th>כיתה</th><th>בית ספר</th><th>אזור</th>
                   <th>סוגי פעילות</th><th>תחומי עניין</th><th>נשמר לאחרונה</th>
                   <th>הצטרף</th><th>תפקיד</th><th>פרופיל</th>
@@ -483,7 +483,7 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     const q = $("userSearch").value.trim().toLowerCase();
     const rows = users.filter((u) => {
       if (!q) return true;
-      return [u.display_name, u.username, u.first_name, u.last_name, u.school, u.area]
+      return [u.display_name, u.username, u.school, u.area]
         .some((v) => String(v || "").toLowerCase().includes(q));
     });
     $("userCount").textContent = `${rows.length} מתוך ${users.length} משתמשים`;
@@ -491,8 +491,6 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       <tr>
         <td>${esc(u.display_name)}</td>
         <td>${esc(u.username)}</td>
-        <td>${esc(u.first_name)}</td>
-        <td>${esc(u.last_name)}</td>
         <td>${esc(u.age_range)}</td>
         <td>${esc(u.grade)}</td>
         <td>${esc(u.school)}</td>
@@ -503,7 +501,7 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
         <td>${fmtDate(u.created_at)}</td>
         <td>${esc(u.role)}</td>
         <td>${u.is_private ? "פרטי" : "ציבורי"}</td>
-      </tr>`).join("") || `<tr><td colspan="14" class="muted">אין משתמשים תואמים.</td></tr>`;
+      </tr>`).join("") || `<tr><td colspan="12" class="muted">אין משתמשים תואמים.</td></tr>`;
   }
 
   // ---- Users: statistics ----
