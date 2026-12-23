@@ -4,17 +4,23 @@
 //  - activities: new ones appear, and the ones that suit this person ("recommended for you")
 //  - crews: an invitation, a new poll, a place and time set or changed, event day, rating open (things other people did)
 //  - follows: someone wants to follow, someone started following, a follow request was approved
+//  - chats: a new message from someone else, in a personal chat or a crew's general chat
+//  - questionnaire: a reminder to finish it, a day after it was left, then after 3 and 7 more days (3 at most)
+//  - crew reminders: answer the vote or the plan, the day before, and two hours before a meeting I'm coming to
+//  - suggestions: "היי, חשבנו שזה יעניין אותך" — one activity a day that suits this person, daytime only
 // A notification has a `key`, so the same thing never shows twice. The first scan on a device only records what already exists.
 // External notifications: on the web an operating-system notification is shown while the app is in the background and
 // permission was given. Phones need a push service (expo-notifications plus a server), which does not exist yet.
 import { Platform } from "react-native";
-import { S, notify, showNotice, go, recommendedActivities } from "./app";
+import { S, notify, showNotice, go, goRoot, openDetail, recommendedActivities, prefsComplete } from "./app";
 import { sb } from "./supabase";
 import { store } from "./storage";
 import { displayNameOf } from "./format";
-import { myCrews, myCrewInvites, meId, meetLine, eventTitle, stageMsgs, type Crew } from "./crews";
+import { myCrews, myCrewInvites, meId, meetLine, eventTitle, stageMsgs, isActive, stageOf, status, meetSet, type Crew } from "./crews";
+import { myChats, chatTitle } from "./chats";
 
-export type NotifKind = "activities" | "recommended" | "crewInvite" | "crewPoll" | "crewMeet" | "crewGo" | "crewRate" | "followRequest" | "followNew" | "followApproved";
+export type NotifKind = "activities" | "recommended" | "crewInvite" | "crewPoll" | "crewMeet" | "crewGo" | "crewRate" | "followRequest" | "followNew" | "followApproved"
+  | "chatMessage" | "quizReminder" | "crewReminder" | "suggestion";
 export type Notif = { id: string; key: string; kind: NotifKind; title: string; body?: string; at: number; read: boolean; to?: { screen: string; params?: any } };
 
 const MAX = 80;
@@ -48,7 +54,14 @@ export function markRead(id: string) { const n = notifications().find(x => x.id 
 export function markAllRead() { notifications().forEach(n => { n.read = true; }); persist(); notify(); }
 export function clearNotifs() { list = []; persist(); notify(); }
 /** Opens what a notification is about, and marks it read. */
-export function openNotif(n: Notif) { markRead(n.id); if (n.to) go(n.to.screen as any, n.to.params || {}); }
+export function openNotif(n: Notif) {
+  markRead(n.id);
+  if (!n.to) return;
+  // the questionnaire is a root screen of its own, entered for the signed-in account
+  if (n.to.screen === "quiz") { S.quizUserId = S.currentUserId; goRoot("quiz"); return; }
+  if (n.to.screen === "detail") { if (n.to.params?.id) openDetail(n.to.params.id); return; }
+  go(n.to.screen as any, n.to.params || {});
+}
 
 // ---- external (system) notifications ----
 export const externalSupported = () => Platform.OS === "web" && typeof Notification !== "undefined";
@@ -138,6 +151,108 @@ export async function scanFollows() {
   } catch { /* offline: try again next round */ }
 }
 
+/** Messages other people wrote in my personal chats and in my crews' general chats. */
+export function scanChats() {
+  if (!S.currentUserId) return;
+  let from = Number(store.getItem(k("chats_from")) || 0);
+  if (!from) { from = Date.now(); store.setItem(k("chats_from"), String(from)); }
+  const me = meId();
+  const open = (screen: string, id: string, key: string) => S.screen === screen && S.params?.[key] === id;
+  myChats().forEach(c => {
+    const news = c.messages.filter(m => m.from !== me && m.at >= from);
+    if (!news.length) return;
+    const quiet = open("chat", c.id, "chatId"); // already looking at it
+    news.forEach(m => {
+      const who = c.members.find(x => x.id === m.from)?.name || "מישהו";
+      const group = c.members.length > 2;
+      addNotif(`chat:${c.id}:${m.at}:${m.from}`, {
+        kind: "chatMessage", title: group ? `${who} ב"${chatTitle(c)}"` : `הודעה חדשה מ${who}`,
+        body: m.activityId ? (m.text || "שלח לך פעילות") : m.text, at: m.at, to: { screen: "chat", params: { chatId: c.id } },
+      }, quiet);
+    });
+  });
+  myCrews().forEach(c => {
+    const quiet = open("crew", c.id, "crewId");
+    c.chat.forEach((m: any) => {
+      if (m.kind === "stage" || m.system || !m.from || m.from === me || m.at < from) return;
+      const who = c.members.find(x => x.id === m.from)?.name || "מישהו";
+      addNotif(`cchat:${c.id}:${m.at}:${m.from}`, {
+        kind: "chatMessage", title: `${who} ב"${c.name}"`, body: m.activityId ? (m.text || "שלח פעילות לחבורה") : m.text, at: m.at,
+        to: { screen: "crew", params: { crewId: c.id } },
+      }, quiet);
+    });
+  });
+}
+
+const DAY = 86_400_000;
+const QUIZ_GAPS = [1, 3, 7].map(d => d * DAY); // after the questionnaire was left, then between reminders
+/** Reminds an account that has not finished the questionnaire. */
+export function scanQuiz() {
+  if (!S.currentUserId || !S.achievementsLoaded || S.screen === "quiz") return;
+  if (prefsComplete(S.myPrefs)) { store.removeItem(k("quiz_from")); return; }
+  let from = Number(store.getItem(k("quiz_from")) || 0);
+  if (!from) { store.setItem(k("quiz_from"), String(Date.now())); return; }
+  let due = from;
+  for (let i = 0; i < QUIZ_GAPS.length; i++) {
+    due += QUIZ_GAPS[i];
+    if (Date.now() < due) return;
+    if (notifications().some(n => n.key === `quiz:${i}`)) continue;
+    const started = !!S.myPrefs;
+    addNotif(`quiz:${i}`, {
+      kind: "quizReminder",
+      title: started ? "השאלון עוד לא הושלם" : "עוד לא ענית על השאלון",
+      body: "כמה שאלות קצרות, וההמלצות יתאימו לך הרבה יותר.",
+      to: { screen: "quiz" },
+    });
+    return; // one at a time: the next one is measured from this one
+  }
+}
+
+const eventStartAt = (ev: any) => (ev.meet?.date ? new Date(`${ev.meet.date}T${ev.meet.time || "19:00"}`).getTime() : NaN);
+/** Reminders for the live activities in my crews: answers still missing, and the meeting itself. */
+export function scanCrewReminders() {
+  if (!S.currentUserId) return;
+  const me = meId(); const now = Date.now();
+  myCrews().forEach(c => {
+    c.events.forEach(ev => {
+      if (!isActive(ev) || ev.held) return;
+      const to = { screen: "crew", params: { crewId: c.id } };
+      const title = eventTitle(ev);
+      const st = stageOf(ev);
+      const since = stageMsgs(c, ev.id).filter(m => m.stage === st).slice(-1)[0]?.at || ev.createdAt;
+      // the vote: no answer 12 hours after it opened
+      if (st === "poll" && ev.senderId !== me && !ev.rsvp[me] && now - since > 12 * 3600_000)
+        addNotif(`rem:poll:${c.id}:${ev.id}:${since}`, { kind: "crewReminder", title: `מחכים לתשובה שלך ב"${c.name}"`, body: `${title}: מגיעים?`, to });
+      // the plan: said yes or maybe, and has not approved the published place and time after 6 hours
+      if (st === "meet" && (ev.meetVersion || 0) > 0 && ev.senderId !== me && (ev.rsvp[me] === "yes" || ev.rsvp[me] === "maybe") && !ev.meetRsvp?.[me] && now - since > 6 * 3600_000)
+        addNotif(`rem:meet:${c.id}:${ev.id}:${ev.meetVersion}`, { kind: "crewReminder", title: `עוד לא אישרת מקום ושעה ב"${c.name}"`, body: `${title} · ${meetLine(ev)}`, to });
+      // the meeting: the day before and two hours before, for whoever is coming
+      if (!meetSet(ev) || !(ev.meetVersion || 0) || status(ev) === "cancelled") return;
+      const coming = ev.rsvp[me] === "yes" && (ev.senderId === me || ev.meetRsvp?.[me] !== "cancel");
+      const at = eventStartAt(ev);
+      if (!coming || isNaN(at) || now > at) return;
+      const v = ev.meetVersion || 0;
+      if (at - now <= 2 * 3600_000) addNotif(`rem:soon:${c.id}:${ev.id}:${v}`, { kind: "crewReminder", title: `בעוד פחות משעתיים נפגשים ב"${c.name}"`, body: `${title} · ${meetLine(ev)}`, to });
+      else if (at - now <= DAY) addNotif(`rem:day:${c.id}:${ev.id}:${v}`, { kind: "crewReminder", title: `מחר נפגשים ב"${c.name}"`, body: `${title} · ${meetLine(ev)}`, to });
+    });
+  });
+}
+
+/** Once a day, in daytime: one activity that suits this person, not saved and not suggested before. */
+export function scanSuggestion() {
+  if (!S.currentUserId || !S.activities.length || !S.achievementsLoaded) return;
+  const h = new Date().getHours(); if (h < 9 || h >= 21) return;
+  const last = Number(store.getItem(k("sugg_at")) || 0);
+  if (!last) { store.setItem(k("sugg_at"), String(Date.now())); return; } // the first day on a device: nothing yet
+  if (Date.now() - last < DAY) return;
+  const done = getSet("sugg");
+  const pick = recommendedActivities().find(a => !S.favoriteIds.has(a.id) && !done.has(a.id) && (a.status || "open") === "open");
+  store.setItem(k("sugg_at"), String(Date.now()));
+  if (!pick) return;
+  done.add(pick.id); putSet("sugg", done);
+  addNotif(`sugg:${pick.id}`, { kind: "suggestion", title: "היי, חשבנו שזה יעניין אותך", body: pick.title, to: { screen: "detail", params: { id: pick.id } } });
+}
+
 let engine: any = null;
 let lastFollows = 0;
 /** Runs the scans: activities and crews every few seconds (cheap, on this device), follows about every minute. */
@@ -145,7 +260,7 @@ export function startNotifEngine() {
   if (engine) return;
   const tick = () => {
     if (!S.currentUserId) return;
-    scanActivities(); scanCrews();
+    scanActivities(); scanCrews(); scanChats(); scanCrewReminders(); scanQuiz(); scanSuggestion();
     if (Date.now() - lastFollows > 60_000) { lastFollows = Date.now(); scanFollows(); }
   };
   engine = setInterval(tick, 5000); setTimeout(tick, 1500);

@@ -30,10 +30,16 @@ function Mark() {
 export default function QuizScreen() {
   const t = useT(); const pal = useCol();
   const { height } = useWindowDimensions();
-  const [q, setQ] = useState<QuizState>(() => ({
-    userId: S.quizUserId || S.currentUserId || "", step: 0, school: "", ageRange: null,
-    grade: null, gradeLabel: "", area: null, interestTopics: [], interestOther: ""
-  }));
+  // Reopened from a reminder, the questionnaire starts from the answers already given, so saving a step cannot wipe them.
+  const [q, setQ] = useState<QuizState>(() => {
+    const p: any = S.myPrefs || {};
+    const g = t.gradeOptions.find((o: any) => o[0] === p.grade);
+    return {
+      userId: S.quizUserId || S.currentUserId || "", step: 0, school: p.school || "", ageRange: p.age_range || null,
+      grade: p.grade || null, gradeLabel: g ? g[1] : (p.grade || ""), area: p.area || null,
+      interestTopics: p.interest_topics || [], interestOther: p.interest_other || ""
+    };
+  });
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<QuizState>) => setQ(prev => ({ ...prev, ...patch }));
   const s = q.step;

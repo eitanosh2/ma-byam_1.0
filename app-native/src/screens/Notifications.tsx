@@ -12,6 +12,7 @@ import { LANG_DIR } from "@/lib/strings";
 const ICON: Record<NotifKind, string> = {
   activities: "sparkle", recommended: "heart", crewInvite: "users", crewPoll: "users", crewMeet: "pin", crewGo: "pin", crewRate: "star",
   followRequest: "user", followNew: "user", followApproved: "check",
+  chatMessage: "send", quizReminder: "clipboard", crewReminder: "clock", suggestion: "sparkle",
 };
 const ago = (at: number) => {
   const m = Math.floor((Date.now() - at) / 60000);
