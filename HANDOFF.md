@@ -221,7 +221,7 @@ Types come from the database's `activity_type`; guests see all four tabs and get
 
 ## Crews, chats and notifications in the database (2026-12-23)
 
-**State (2026-12-23): migration `20261223160000_crews_chats_push.sql` applied, `send-push` and `scrape-activities` deployed; the published site in `docs/` is still the older build.** Against a database without `crew_state()` the app keeps crews and chats on the device (`cloud.ts`).
+**State (2026-12-23): migration `20261223160000_crews_chats_push.sql` applied, `send-push` and `scrape-activities` deployed, and the site in `docs/` published with it.** Against a database without `crew_state()` the app keeps crews and chats on the device (`cloud.ts`).
 
 - **Release order:** `npx supabase db push --dry-run --remote`, `npx supabase db push --remote` (without `--remote` CLI 3.8 targets the local stack), then `npx supabase functions deploy send-push` and `scrape-activities` with their current login check left as it is. Then rebuild the site; `sw.js` has to sit next to `index.html`. The first request for `?vapid=1` creates the Web Push key pair in `push_config`; replacing it disconnects every browser.
 - **App side:** `cloud.ts` (outbox on the device, sent in order; `crew_state()` read back; Realtime), `crews.ts`, `chats.ts`. Crews and chats made on a device before this are offered on the Social tab ("יש דברים שנשמרו רק במכשיר הזה") and are sent to the friends in them only after a tap.
