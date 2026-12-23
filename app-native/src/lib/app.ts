@@ -27,7 +27,8 @@ export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
   | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications";
 
-export type Notice = { title: string; body?: string; achKey?: string; ms?: number };
+/** onPress: what a tap opens. notif: it came from the inbox, so a newer one may take its place in the queue. */
+export type Notice = { title: string; body?: string; achKey?: string; ms?: number; notif?: boolean; onPress?: () => void };
 /** A big moment shown as a sheet with confetti: an achievement, the first save, a new crew. */
 export type Celebration = {
   kind: "achievement" | "first_save" | "crew" | "achView" | "rank" | "welcomeBack"; title: string; body?: string;
@@ -529,8 +530,20 @@ export function friendSaveBoost(a: any) {
   if (!a.id || S.favoriteIds.has(a.id)) return 0;
   return followedFavoritesFor(a.id).length * FRIEND_SAVE_WEIGHT;
 }
-function recommendationScore(a: any, signal: ReturnType<typeof favoritedTopicsAndCategories>) {
-  let score = 0;
+const GRADE_AGES: Record<string, number[]> = { "ז": [12, 13], "ח": [13, 14], "ט": [14, 15], "י": [15, 16], "יא": [16, 17], "יב": [17, 18] };
+/**
+ * Whether the activity's ages include this person's: the age they gave, else their grade's. With neither, only
+ * classes that end at 12 are ruled out (children's classes; the app is for 12-18). Activities with no ages always fit.
+ */
+export function ageFits(a: any) {
+  const given = (String(S.myPrefs?.age_range || "").match(/\d+/g) || []).map(Number);
+  const ages = given.length ? given : GRADE_AGES[S.myPrefs?.grade] || [];
+  if (!ages.length) return a.age_max == null || a.age_max > 12;
+  return (a.age_min == null || a.age_min <= Math.max(...ages)) && (a.age_max == null || a.age_max >= Math.min(...ages));
+}
+// Activities rarely carry the questionnaire's own words as topics, so its answers are matched by category (interestCategories).
+function recommendationScore(a: any, signal: ReturnType<typeof favoritedTopicsAndCategories>, interests: Set<string>) {
+  let score = interests.has(a.category) ? 2 : 0;
   (a.topics || []).forEach((t: string) => {
     if (S.currentInterestTopics.includes(t)) score += 2;
     if (signal.topics.has(t)) score += 1;
@@ -538,14 +551,33 @@ function recommendationScore(a: any, signal: ReturnType<typeof favoritedTopicsAn
   if (signal.categories.has(a.category)) score += 0.5;
   return score + friendSaveBoost(a);
 }
+/** Every activity in the current filters, best match first. Ones for other ages go last: the archive shows this whole list. */
 export function recommendedActivities() {
   const signal = favoritedTopicsAndCategories();
+  const interests = interestCategories(S.currentInterestTopics);
   const hasFriendSignal = [...S.followedFavoritesByActivity.keys()].some(id => !S.favoriteIds.has(id));
   const hasSignal = S.currentInterestTopics.length > 0 || signal.topics.size > 0 || signal.categories.size > 0 || hasFriendSignal;
   const sorted = [...pfActivities()];
-  if (!hasSignal) sorted.sort((a, b) => activityTimestamp(a) - activityTimestamp(b));
-  else sorted.sort((a, b) => recommendationScore(b, signal) - recommendationScore(a, signal) || activityTimestamp(a) - activityTimestamp(b));
+  // subtracting two missing dates (Infinity) gives NaN, which would break the ordering
+  const soonest = (a: any, b: any) => { const x = activityTimestamp(a), y = activityTimestamp(b); return x === y ? 0 : x - y; };
+  const age = (a: any, b: any) => Number(ageFits(b)) - Number(ageFits(a));
+  if (!hasSignal) sorted.sort((a, b) => age(a, b) || soonest(a, b));
+  else sorted.sort((a, b) => age(a, b) || recommendationScore(b, signal, interests) - recommendationScore(a, signal, interests) || soonest(a, b));
   return sorted;
+}
+/**
+ * What a notification may call "for you": a real match (interest, what was saved, or a friend's save), the right age,
+ * still open and not saved yet. Search filters don't count: they are what someone is browsing now, not who they are.
+ */
+export function matchedActivities() {
+  const signal = favoritedTopicsAndCategories();
+  const interests = interestCategories(S.currentInterestTopics);
+  const today = localISODate(new Date());
+  const last = (a: any) => a.end_date || (a.schedule_type !== "recurring" ? a.start_date : null);
+  return S.activities
+    .filter(a => a.id && !S.favoriteIds.has(a.id) && (a.status || "open") === "open" && ageFits(a) && !(last(a) && last(a) < today))
+    .map(a => ({ a, score: recommendationScore(a, signal, interests) }))
+    .filter(x => x.score > 0).sort((x, y) => y.score - x.score).map(x => x.a);
 }
 /** What meets between today and Saturday and can still be joined. */
 export function weekActivities() {
@@ -598,6 +630,7 @@ export async function loadAchievementState() {
   if (acts.error) console.warn("user_actions unavailable:", acts.error.message);
   (acts.data || []).forEach((row: any) => actionSet(row.kind).add(row.ref));
   S.myPrefs = prefs.data || null;
+  S.currentInterestTopics = S.myPrefs?.interest_topics || [];
   S.achievementsLoaded = true;
   notify();
 }
@@ -977,11 +1010,13 @@ export async function proceedAfterAuth(userId: string, greetingName: string | nu
   await loadFollowedFavoritesMap();
   await loadAchievementState();
   // Read the last visit before today's open is recorded: the account's open days, or this device's.
+  const today = localISODate(new Date());
+  const again = S.myOpenDays.has(today) || store.getItem("mb_last_open") === today; // opened today already: no "we missed you"
   const last = lastVisitDay([...S.myOpenDays]);
   logUserEvent("open");
   const { data: prefs } = await sb.from("user_preferences").select("user_id, interest_topics").eq("user_id", userId).maybeSingle();
   S.currentInterestTopics = (prefs as any)?.interest_topics || [];
-  if (prefs) { goRoot("home"); maybeWelcomeBack(last, via === "login"); }
+  if (prefs) { goRoot("home"); if (via === "login" || !again) maybeWelcomeBack(last, via === "login"); }
   else { S.quizUserId = userId; goRoot("quiz"); }
 }
 
@@ -1049,7 +1084,11 @@ export function enterAsGuest() {
   S.isGuest = true; S.userProfile = null; S.greetingName = null;
   clearAccountState(); loadGuestSettings(); goRoot("home");
 }
+/** What has to happen while the session still works (this phone stops getting the account's pushes, unsent messages go out), and after. */
+export const signOutHooks = { before: [] as (() => Promise<any>)[], after: [] as (() => void)[] };
 export async function doSignOut() {
+  if (S.currentUserId) await Promise.race([Promise.allSettled(signOutHooks.before.map(f => f())), new Promise(r => setTimeout(r, 3000))]);
+  signOutHooks.after.forEach(f => f());
   store.removeItem("mb_guest");
   S.isGuest = false; S.userProfile = null; S.greetingName = null;
   clearAccountState(); S.detailId = null;
@@ -1066,7 +1105,7 @@ export async function boot() {
   loadActivities();
   initLocation();
   try {
-    if (S.isGuest) { S.booted = true; loadGuestSettings(); goRoot("home"); maybeWelcomeBack(lastVisitDay([]), false); return; }
+    if (S.isGuest) { S.booted = true; loadGuestSettings(); goRoot("home"); const again = store.getItem("mb_last_open") === localISODate(new Date()); const last = lastVisitDay([]); if (!again) maybeWelcomeBack(last, false); return; }
     const { data: { session } } = await withTimeout(sb.auth.getSession());
     if (session) {
       const name = session.user?.user_metadata?.username || session.user?.email || null;

@@ -19,7 +19,7 @@ import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { searchCrews, pendingInvite } from "@/lib/crews";
 import { JoinCard } from "@/components/crews/CrewAdmin";
 import { searchChats } from "@/lib/chats";
-import { NewCrewToggle, NewCrewCard, CrewsList, ChatsSection, CrewInvites } from "@/components/crews/CrewParts";
+import { NewCrewToggle, NewCrewCard, CrewsList, ChatsSection, CrewInvites, LocalOnlyCard } from "@/components/crews/CrewParts";
 
 export default function SocialScreen() {
   const t = useT(); const pal = usePal();
@@ -69,7 +69,7 @@ export default function SocialScreen() {
       </View>
       {newCrew ? <NewCrewCard onDone={() => setNewCrew(false)} /> : null}
       {pendingInvite() ? <JoinCard code={pendingInvite()!} /> : null}
-      {!q.trim() ? <CrewInvites /> : null}
+      {!q.trim() ? <><CrewInvites /><LocalOnlyCard /></> : null}
 
       {q.trim() ? (() => {
         const hit = searchCrews(q);

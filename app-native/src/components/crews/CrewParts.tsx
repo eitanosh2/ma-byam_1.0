@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { go, isRtl, showNotice, celebrate, L } from "@/lib/app";
-import { actsText, answerCrewInvite, createCrew, loadFriends, myCrewInvites, myCrews, status, STATUS_LABEL, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
-import { chatTitle, lastAt, myChats, others, startChat, type PChat } from "@/lib/chats";
+import { go, isRtl, showNotice, celebrate, L, notify, activityById } from "@/lib/app";
+import { actsText, answerCrewInvite, createCrew, dropLocalCrews, loadFriends, localCrews, shareLocalCrews, myCrewInvites, myCrews, status, STATUS_LABEL, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
+import { chatTitle, dropLocalChats, lastAt, localChats, myChats, others, shareLocalChats, startChat, type PChat } from "@/lib/chats";
 import { displayNameOf, bidiIsolate } from "@/lib/format";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { FriendPicker } from "./FriendPicker";
@@ -64,7 +64,7 @@ export function NewCrewToggle({ trackAs, open, onPress }: { trackAs?: string; op
   );
 }
 
-/** The new-crew card: a name, then who joins (mutual friends only). Nothing is written to the database. */
+/** The new-crew card: a name, then who joins (mutual friends only). */
 export function NewCrewCard({ onDone }: { onDone: () => void }) {
   const pal = usePal();
   const [name, setName] = useState("");
@@ -78,7 +78,7 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
     if (!name.trim()) { setErr("צריך לתת שם לחבורה."); return; }
     const c = createCrew(name, (friends || []).filter(u => sel.has(u.id)));
     celebrate({ kind: "crew", title: L().crewMadeTitle(bidiIsolate(c.name)), body: L().crewMadeBody });
-    showNotice({ title: `החבורה "${c.name}" נוצרה`, body: "נשמר רק במכשיר הזה בינתיים." });
+    showNotice({ title: `החבורה "${c.name}" נוצרה` });
     onDone();
     go("crew", { crewId: c.id });
   };
@@ -97,6 +97,25 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
       <FriendPicker friends={friends} sel={sel} toggle={toggle} />
       {err ? <Text accessibilityRole="alert" weight="600" size={13.5} className="text-destructive">{err}</Text> : null}
       <Button trackFrom="CrewParts" variant="plate" label="יאללה, יוצרים חבורה!" trackAs="new_crew_create" onPress={create} />
+    </View>
+  );
+}
+
+/** Crews and chats from before they were shared between phones: sent to the friends in them only when their maker says so. */
+export function LocalOnlyCard() {
+  const t: any = L(); const [asked, setAsked] = useState(false);
+  const names = [...localCrews().map(c => c.name), ...localChats().map(chatTitle)];
+  if (!names.length) return null;
+  return (
+    <View className="gap-2.5 rounded-2xl border border-border bg-card p-4">
+      <Text weight="700">{t.localTitle}</Text>
+      <Text size={13.5} numberOfLines={2}>{names.join(" · ")}</Text>
+      <Text size={13} className="text-ink-soft">{asked ? t.localDropAsk : t.localBody}</Text>
+      <View className="flex-row gap-2">
+        {asked ? <Button trackFrom="CrewParts" size="sm" variant="outline" className="flex-1" label={t.ntBack} trackAs="local_drop_cancel" onPress={() => setAsked(false)} />
+          : <Button trackFrom="CrewParts" size="sm" className="flex-1" label={t.localShare} trackAs="local_share" onPress={() => { shareLocalCrews(); shareLocalChats(); }} />}
+        <Button trackFrom="CrewParts" size="sm" variant="outline" className="flex-1" labelClassName="text-destructive" label={t.localDrop} trackAs={asked ? "local_drop_confirm" : "local_drop"} onPress={() => { if (!asked) { setAsked(true); return; } dropLocalCrews(); dropLocalChats(); notify(); }} />
+      </View>
     </View>
   );
 }
@@ -203,7 +222,7 @@ export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: 
                     <Text weight="700" numberOfLines={1} className="flex-1">{chatTitle(c)}</Text>
                     <Text size={12} className="text-ink-faint">{timeText(lastAt(c))}</Text>
                   </View>
-                  <Text size={13} numberOfLines={1} className="text-ink-soft">{last ? last.text : "עוד אין הודעות"}</Text>
+                  <Text size={13} numberOfLines={1} className="text-ink-soft">{last ? last.text || activityById(last.activityId || null)?.title || "" : "עוד אין הודעות"}</Text>
                 </View>
               </Pressable></Cascade>
             );

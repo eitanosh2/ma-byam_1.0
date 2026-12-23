@@ -1,16 +1,18 @@
 import { useEffect } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { AppState, Linking, ScrollView, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { S, useApp, goRoot } from "@/lib/app";
+import { S, useApp, goRoot, signOutHooks } from "@/lib/app";
 import { setPendingInvite } from "@/lib/crews";
 import LoginRequired from "@/screens/LoginRequired"; import Welcome from "@/screens/Welcome"; import Auth from "@/screens/Auth"; import Quiz from "@/screens/Quiz";
 import Home from "@/screens/Home"; import Archive from "@/screens/Archive"; import Favorites from "@/screens/Favorites";
 import Social from "@/screens/Social"; import Profile from "@/screens/Profile"; import Settings from "@/screens/Settings";
 import OtherProfile from "@/screens/OtherProfile"; import FollowList from "@/screens/FollowList"; import MapScreen from "@/screens/MapScreen";
 import Crew from "@/screens/Crew"; import Chat from "@/screens/Chat"; import Notifications from "@/screens/Notifications";
-import { startNotifEngine } from "@/lib/notifs";
-import { registerPush, listenPushTaps } from "@/lib/push";
+import { startNotifEngine, openTarget, openWaiting, markSeen, scanFollows } from "@/lib/notifs";
+import { refreshPush, unregisterPush, listenPushTaps } from "@/lib/push";
+import { startCloud, stopCloud, closeCloud, forgetCloud, setFollowsHandler } from "@/lib/cloud";
+import { loadNotifPrefs } from "@/lib/notifPrefs";
 import BottomNav from "@/components/BottomNav";
 import { MapFab } from "@/components/home/PfBar";
 import NoticeBanner from "@/components/NoticeBanner";
@@ -28,11 +30,22 @@ const SCREENS = { welcome: Welcome, auth: Auth, quiz: Quiz, home: Home, archive:
   profile: Profile, settings: Settings, otherProfile: OtherProfile, followList: FollowList, map: MapScreen, crew: Crew, chat: Chat, notifications: Notifications };
 const NO_NAV = new Set(["welcome", "auth", "quiz"]);
 
+signOutHooks.before.push(unregisterPush, closeCloud);
+signOutHooks.after.push(forgetCloud);
+setFollowsHandler(scanFollows);
+
 export default function Index() {
   useApp();
-  useEffect(() => { startNotifEngine(); return listenPushTaps(); }, []);
-  // phones: once signed in, ask to send notifications (the system prompt) and save this phone for push
-  useEffect(() => { if (S.currentUserId && !S.isGuest) registerPush(); }, [S.currentUserId, S.isGuest]);
+  useEffect(() => {
+    startNotifEngine(); refreshPush();
+    const sub = AppState.addEventListener("change", s => { if (s === "active") refreshPush(); }); // the permission may have changed in the phone's settings
+    const off = listenPushTaps(openTarget);
+    return () => { sub.remove(); off(); };
+  }, []);
+  // once signed in: crews and chats from the database, and this phone saved for push if it was allowed before (nothing is asked here)
+  useEffect(() => { if (!S.currentUserId || S.isGuest) return; startCloud(); loadNotifPrefs(); refreshPush(); return stopCloud; }, [S.currentUserId, S.isGuest]);
+  useEffect(() => { if (S.booted && S.currentUserId) openWaiting(); }, [S.booted, S.currentUserId, S.screen]);
+  useEffect(() => { if (S.currentUserId) markSeen(); }, [S.screen, S.params, S.detailId, S.currentUserId]);
   // an invite link (…?crew=CODE, on the web or as mahbaim://?crew=CODE) opens the join card on the Social tab
   useEffect(() => {
     const take = (url?: string | null) => {

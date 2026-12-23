@@ -8,6 +8,10 @@ import { saveProfileField, changeLanguage, changeTheme, changeTextSize } from "@
 import { Icon, useScheme } from "@/components/shared/Svg";
 import { PALETTE } from "@/theme";
 import { Seg } from "@/components/settings/Seg";
+import { PushCard, Toggle } from "@/components/notifs/NotifParts";
+import { groupOn, notifPrefs, setGroup, setNotifPrefs } from "@/lib/notifPrefs";
+import { pushState } from "@/lib/push";
+import type { NGroup } from "@/lib/notifTexts";
 import { Text } from "@/components/ui/text";
 import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { Button } from "@/components/ui/button";
@@ -55,6 +59,21 @@ function LangPicker() {
   );
 }
 
+const KINDS: NGroup[] = ["chats", "crews", "meetings", "follows", "saved", "picks"];
+/** What may be announced, and when. The server reads the same choices before every push. */
+function NotifGroup() {
+  const t: any = useT(); const p = notifPrefs();
+  return (
+    <Group label={t.ntTitle}>
+      <View className="gap-1 px-4 py-[15px]">{pushState() === "granted" ? <Text size={12.5} className="text-ink-soft">{t.ntOn}</Text> : <PushCard always />}</View>
+      {KINDS.map(g => <Row key={g} title={t.ntKinds[g][0]} hint={t.ntKinds[g][1]}><Toggle on={groupOn(g)} label={t.ntKinds[g][0]} trackAs={"notif_" + g} onChange={v => setGroup(g, v)} /></Row>)}
+      <Row title={t.ntQuiet} hint={t.ntQuietHint}><Toggle on={p.quiet} label={t.ntQuiet} trackAs="notif_quiet" onChange={v => setNotifPrefs({ quiet: v })} /></Row>
+      <Row title={t.ntShabbat} hint={t.ntShabbatHint}><Toggle on={p.shabbat} label={t.ntShabbat} trackAs="notif_shabbat" onChange={v => setNotifPrefs({ shabbat: v })} /></Row>
+      <Row title={t.ntPreviews} hint={t.ntPreviewsHint}><Toggle on={p.previews} label={t.ntPreviews} trackAs="notif_previews" onChange={v => setNotifPrefs({ previews: v })} /></Row>
+    </Group>
+  );
+}
+
 export default function SettingsScreen() {
   const t = useT();
   const pal: any = PALETTE[useScheme()];
@@ -87,6 +106,8 @@ export default function SettingsScreen() {
           </Row>
         </Group>
       )}
+
+      {loggedIn && <NotifGroup />}
 
       <Group label={t.permsGroup}>
         <Row title={t.permLocation}

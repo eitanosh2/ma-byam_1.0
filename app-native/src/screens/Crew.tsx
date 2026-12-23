@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import * as ImagePicker from "expo-image-picker";
-import { S, useApp, back, go, goRoot, isRtl, showNotice, activityById } from "@/lib/app";
+import { S, L, useApp, back, go, goRoot, isRtl, showNotice, activityById } from "@/lib/app";
 import {
   crewById, postCrewChat, renameCrew, setCrewPic, isAdmin, isAdminId, removeMember, cancelCrewInvite, setAdmin, meId, newEvent, leaveCrew, status, counts, eventActivity, eventTitle, meetSet, meetLine, meetSig,
   meetCenter, actsText, post, updateEvent, isoDay, dayText, isActive, eventOver, syncStages, publishMeet, isSender, stageMsgs, latestStageMsg, stageOf, STAGES, canGoBackTo, type Stage,
@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { Text } from "@/components/ui/text";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MuteButton, PushCard } from "@/components/notifs/NotifParts";
+import { isMuted } from "@/lib/notifPrefs";
 import { ActivityMini } from "@/components/activity/ActivityMini";
 import { PickerField, CalendarCard, TimeWheelCard } from "@/components/crews/MeetPickers";
 
@@ -93,7 +95,7 @@ function CrewChat({ c }: { c: Crew }) {
   const evById = Object.fromEntries(c.events.map(e => [e.id, e]));
   return (
     <View className="gap-4">
-      <BackRow label="חברתי" trackAs="back" onPress={() => back("social")} />
+      <BackRow label="חברתי" trackAs="back" onPress={() => back("social")} end={<MuteButton room={c.id} />} />
       <Pressable trackFrom="Crew" accessibilityRole="button" accessibilityLabel="פרטי החבורה" trackAs="details" onPress={details}
         className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:opacity-80">
         <CrewPic size={48} pic={c.pic} />
@@ -104,9 +106,10 @@ function CrewChat({ c }: { c: Crew }) {
         <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} />
       </Pressable>
       <Hint icon="lock">רק חברי החבורה רואים את הצ׳אט.</Hint>
+      {isMuted(c.id) ? <Hint icon="bellOff">{L().ntMuted}</Hint> : <PushCard />}
       <View className="min-h-[220px] gap-2.5 rounded-2xl bg-accent p-3">
         {c.chat.map((m, i) => {
-          if ("kind" in m && m.kind === "stage") { const e = evById[m.eventId]; return e ? <StageCard key={i} c={c} ev={e} msg={m} /> : null; }
+          if ("kind" in m && m.kind === "stage") { const e = evById[m.eventId]; return e ? <StageCard key={m.id || i} c={c} ev={e} msg={m} /> : null; }
           if ("system" in m && m.system) return <Text key={i} size={12.5} className="text-center text-ink-soft">{m.text}</Text>;
           const mine = m.from === meId();
           const who = byId[m.from as string] || { id: m.from as string, name: "?", username: "", avatar_url: null };

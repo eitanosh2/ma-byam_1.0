@@ -166,6 +166,11 @@ const grade = (t: string) => GRADE[t.replace(/["״'׳]/g, "")];
 const toAge = (g: number) => g + 5;                  // ז' (7th grade) = 12
 
 function agesFromTitle(t: string): [number | null, number | null] | null {
+  // "גן חובה-א'", "גן-כיתה ב", "גן חובה": kindergarten, alone or up to a grade. Without this the model's ages were
+  // kept, and a kindergarten robotics class was stored as 12–18. A bare "גן" is not enough: it is also a park's name.
+  const k = t.match(new RegExp(`(?<![א-ת])(?:טרום[ -]?חובה|גן(?:[ -](?:חובה|ילדים))?)\\s*[-–]\\s*(?:כיתה\\s+)?${G}${R}`));
+  if (k && grade(k[1])) return [3, toAge(grade(k[1]))];
+  if (/(?<![א-ת])(?:גן[ -]חובה|טרום[ -]?חובה)(?![א-ת])/.test(t)) return [3, 6];
   let m = t.match(new RegExp(`${L}${G}\\s*[-–]\\s*${G}${R}`));
   if (m && grade(m[1]) && grade(m[2])) {
     const [a, b] = [grade(m[1]), grade(m[2])].sort((x, y) => x - y);

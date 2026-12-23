@@ -19,6 +19,7 @@ export const ICONS = {
   // A heart: this app saves flyers, it does not pin them — ICONS.pin stays
   // location-only so the two never read as the same action.
   heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  bellOff: '<path d="M8.2 6a5.8 5.8 0 0 1 9.6 4.4c0 4 1.4 5.6 1.4 5.6h-1.6M6.4 9.2a7 7 0 0 0-.2 1.2c0 4-1.4 5.6-1.4 5.6h8.6"/><path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0"/><path d="M4 4l16 16"/>',
   bell: '<path d="M6.2 10.4a5.8 5.8 0 0 1 11.6 0c0 4 1.4 5.6 1.4 5.6H4.8s1.4-1.6 1.4-5.6z"/><path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0"/>',
   search: '<circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.1-4.1"/>',
   chevron: '<path d="M14.5 6 8.8 12l5.7 6"/>',

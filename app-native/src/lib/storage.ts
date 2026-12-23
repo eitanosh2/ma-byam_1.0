@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 const cache = new Map<string, string>();
 let hydrated = false;
 const PREFIX = "mb:";
-const KEYS = ["mb_lang", "mb_theme", "mb_text_size", "mb_guest", "mb_activities_v1", "mb_loc_dismissed", "mb_crews_v1", "mb_chats_v1", "mb_ach_sound", "mb_last_open", "mb_invite"];
+const KEYS = ["mb_lang", "mb_theme", "mb_text_size", "mb_guest", "mb_activities_v1", "mb_loc_dismissed", "mb_crews_v1", "mb_chats_v1", "mb_crews_v2", "mb_chats_v2", "mb_outbox_v1", "mb_cloud", "mb_ach_sound", "mb_last_open", "mb_invite"];
 
 export async function hydrateStorage() {
   if (hydrated) return;

@@ -216,5 +216,17 @@ An Expo (SDK 58) + Expo Router + NativeWind 4 app, one codebase for iOS, Android
 
 The only frontend is `app-native/` (Expo / React Native, web included). The Vite web port (`src/`, `vite.config.ts`, root `index.html`) was deleted; the old single-file site lives on branch `the-old-version`. `docs/` now holds the Expo **web export** of the app (base path `/ma-byam_1.0`), so GitHub Pages serves the same app as the phone build.
 
-Rebuild the site: `npm run build:web` (exports to `dist-native-web/`), then copy `_expo/`, `assets/`, `favicon.ico`, `metadata.json` and `index.html` into `docs/` (keep `docs/manifest.json` and `docs/icons/`; re-add the manifest/apple-touch-icon/theme-color `<link>`s to the copied `index.html`).
+Rebuild the site: `npm run build:web` (exports to `dist-native-web/`), then copy `_expo/`, `assets/` (stage with `git add -f docs/_expo docs/assets`: the fonts sit under a `node_modules` path that .gitignore skips), `favicon.ico`, `metadata.json`, `sw.js` and `index.html` into `docs/` (keep `docs/manifest.json` and `docs/icons/`; re-add the manifest/apple-touch-icon/theme-color `<link>`s to the copied `index.html`).
 Types come from the database's `activity_type`; guests see all four tabs and get a "log in" screen on Favorites, Social and Profile.
+
+## Crews, chats and notifications in the database (2026-12-23)
+
+**State (2026-12-23): migration `20261223160000_crews_chats_push.sql` applied, `send-push` and `scrape-activities` deployed; the published site in `docs/` is still the older build.** Against a database without `crew_state()` the app keeps crews and chats on the device (`cloud.ts`).
+
+- **Release order:** `npx supabase db push --dry-run --remote`, `npx supabase db push --remote` (without `--remote` CLI 3.8 targets the local stack), then `npx supabase functions deploy send-push` and `scrape-activities` with their current login check left as it is. Then rebuild the site; `sw.js` has to sit next to `index.html`. The first request for `?vapid=1` creates the Web Push key pair in `push_config`; replacing it disconnects every browser.
+- **App side:** `cloud.ts` (outbox on the device, sent in order; `crew_state()` read back; Realtime), `crews.ts`, `chats.ts`. Crews and chats made on a device before this are offered on the Social tab ("יש דברים שנשמרו רק במכשיר הזה") and are sent to the friends in them only after a tap.
+- **Who sends what:** database triggers and a 10-minute cron push the chat, crew, meeting and follow kinds. Suggestions, saved activities, "a friend saved" and the questionnaire reminder are found by the app while it is open (`notifs.ts`), one pick a day at most.
+- **Texts** live once, in `app-native/src/lib/notifTexts.ts`. After an edit run `npm run sync:notif-texts` in `app-native/` and deploy `send-push`.
+- **Privacy:** outside the app a notification names the sender but not the message, place or time, unless the person turns previews on. Live location on the meeting map never leaves the device.
+- **Permission** is asked only from a button. Quiet hours (22:00-7:00) are on by default, Shabbat (Friday 15:30 to Saturday 20:30) is optional; the hours are in `isQuietNow()` and in the migration's `is_quiet()`, keep the two in step.
+- **Not verified:** a push on a real phone (needs an EAS build with FCM and APNs credentials) and a push in a real browser. (Realtime was checked against the live project with one account: a crew message arrived in about a second.)

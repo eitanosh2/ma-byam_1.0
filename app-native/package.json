@@ -65,7 +65,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "export:web": "expo export -p web --output-dir ../dist-native-web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync:notif-texts": "node -e \"require('fs').copyFileSync('src/lib/notifTexts.ts','../supabase/functions/send-push/texts.ts')\""
   },
   "private": true
 }

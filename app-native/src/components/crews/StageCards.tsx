@@ -175,11 +175,11 @@ function GoBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean; 
       {live ? (
         <>
           <View className="h-[220px] overflow-hidden rounded-2xl border border-border">
-            <ActivityMap pins={pins} fitPoints={pins.map(p => [p.lat, p.lng] as [number, number])} fitKey={`go-${ev.id}-${pins.length}`} maxZoom={16} interactive accessibilityLabel="מפה: נקודת המפגש ומי שמשתף מיקום" />
+            <ActivityMap pins={pins} fitPoints={pins.map(p => [p.lat, p.lng] as [number, number])} fitKey={`go-${ev.id}-${pins.length}`} maxZoom={16} interactive accessibilityLabel="מפה: נקודת המפגש והמיקום שלך" />
           </View>
-          <Text size={12.5} className="text-ink-soft">{Object.keys(locs).filter(id => who.some(m => m.id === id)).length} מתוך {who.length} משתפים מיקום. המיקום נראה רק למי שאישר הגעה, ורק כשמשתפים.</Text>
+          <Text size={12.5} className="text-ink-soft">המיקום שלך מופיע על המפה רק אצלך, ולא נשלח לאף אחד.</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button trackFrom="StageCards" size="sm" variant={sharing ? "default" : "outline"} label={sharing ? "המיקום שלי משותף" : "שיתוף המיקום שלי"} trackAs="share_location" onPress={toggle}><Icon name="locate" size={15} color={sharing ? pal["accent-ink"] : pal.ink} /></Button>
+            <Button trackFrom="StageCards" size="sm" variant={sharing ? "default" : "outline"} label={sharing ? "הסתרת המיקום שלי" : "הצגת המיקום שלי"} trackAs="share_location" onPress={toggle}><Icon name="locate" size={15} color={sharing ? pal["accent-ink"] : pal.ink} /></Button>
             <Button trackFrom="StageCards" size="sm" variant="outline" label="Google Maps" trackAs="google_maps" onPress={() => openUrl(googleDirectionsUrl(ctr.lat, ctr.lng))}><Icon name="map" size={15} color={pal.ink} /></Button>
             <Button trackFrom="StageCards" size="sm" variant="outline" label="Moovit" trackAs="moovit" onPress={() => openUrl(moovitUrl(ctr.lat, ctr.lng, ev.meet.place || eventTitle(ev)))}><Icon name="send" size={15} color={pal.ink} /></Button>
           </View>

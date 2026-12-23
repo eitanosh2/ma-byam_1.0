@@ -5,31 +5,36 @@
 // Status rule (owner's): once answers come in, an event with nobody on "yes" or "maybe" is cancelled;
 // one yes or maybe keeps it open, and reopens a cancelled one.
 //
-// Storage: this device only (store key mb_crews_v1). Nothing reaches the database yet; with a backend this
-// becomes crews / crew_members / crew_events / crew_rsvps / crew_messages tables behind RLS.
-// Map bubbles stand around the meeting point, never anyone's real location.
+// Storage: the database (crews, crew_members, crew_events, crew_answers, crew_messages, behind RLS), with a copy on the
+// device. Everything here changes the copy at once; save() works out which rows changed and cloud.ts sends them. Rows are
+// only ever my own (my events, answers, messages); membership goes through the crew_* functions.
+// Crews made before that, kept only on this device (store key mb_crews_v1), wait in localCrews() until their maker shares them.
+// Live location is the exception: it stays on the device.
 import { S, notify, showNotice, activityById, checkAchievements, go } from "./app";
 import { sb } from "./supabase";
 import { store } from "./storage";
 import { displayNameOf } from "./format";
+import { inCloud, newId, queue, pull, type Op } from "./cloud";
 
 export type Rsvp = "yes" | "maybe" | "no" | null;
 export type Member = { id: string; name: string; username: string; avatar_url: string | null };
-export type ChatMsg =
+/** id: the message's row in the database; got: when it reached the server; own: a system line this device wrote. */
+type Saved = { id?: string; got?: number; own?: boolean };
+export type ChatMsg = Saved & (
   | { type: "system"; text: string; at: number }
   | { type: "text"; from: string; text: string; at: number }
   | { type: "rsvp"; from: string; value: Exclude<Rsvp, null>; at: number }
   | { type: "activity"; from: string; activityId: string; at: number }
-  | { type: "meet"; from: string; line: string; lat: number | null; lng: number | null; sig: string; at: number };
+  | { type: "meet"; from: string; line: string; lat: number | null; lng: number | null; sig: string; at: number });
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-export type NewMsg = DistOmit<ChatMsg, "at">;
+export type NewMsg = DistOmit<ChatMsg, "at" | keyof Saved>;
 /** The crew's general chat, separate from each activity's chat. */
 /** The four stages of an activity in a crew. Each one posts its own new message in the crew chat; older ones shrink. */
 export type Stage = "poll" | "meet" | "go" | "rate";
 export type MeetAns = "ok" | "cancel" | "bad";
 export type StageSnap = { rsvp?: Record<string, Rsvp>; meetRsvp?: Record<string, MeetAns | null>; attendees?: string[]; reviews?: Record<string, { stars: number; text: string; at: number }> };
-export type StageMsg = { kind: "stage"; eventId: string; stage: Stage; from?: string; at: number; version?: number; meet?: Meet; snap?: StageSnap };
-export type CrewChatMsg = StageMsg | { from: string; text: string; at: number; activityId?: string } | { from?: undefined; text: string; at: number; system: true };
+export type StageMsg = Saved & { kind: "stage"; eventId: string; stage: Stage; from?: string; at: number; version?: number; meet?: Meet; snap?: StageSnap };
+export type CrewChatMsg = StageMsg | (Saved & { from: string; text: string; at: number; activityId?: string }) | (Saved & { from?: undefined; text: string; at: number; system: true });
 export type Meet = { date: string; time: string; place: string; lat: number | null; lng: number | null };
 /** senderId sent the activity and drives the stages; meetVersion counts published meeting plans (a change resets everyone's answer). */
 export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsvp: Record<string, Rsvp>; chat: ChatMsg[]; createdAt: number;
@@ -41,7 +46,7 @@ export type CrewEvent = { id: string; activityId: string | null; meet: Meet; rsv
   locs?: Record<string, { lat: number; lng: number; at: number }>; reviews?: Record<string, { stars: number; text: string; at: number }> };
 /** adminId is the creator (cannot be removed or demoted); admins is everyone who may manage the crew; invite is the link code. */
 /** invited: people added who chose to be asked first (users.crew_join_ask); they join only when they accept. */
-export type Crew = { id: string; name: string; adminId: string; admins: string[]; invite: string; pic?: string | null; chat: CrewChatMsg[]; members: Member[]; invited?: Member[]; events: CrewEvent[]; createdAt: number };
+export type Crew = { id: string; name: string; adminId: string; admins: string[]; invite: string; pic?: string | null; picSig?: string | null; chat: CrewChatMsg[]; members: Member[]; invited?: Member[]; events: CrewEvent[]; createdAt: number };
 export type Step = "activity" | "who" | "meet" | "chat";
 export type Status = "open" | "cancelled" | "waiting";
 
@@ -53,16 +58,194 @@ export const RSVP_LABEL = { yes: "אגיע", maybe: "אולי", no: "לא אגי
 export const STATUS_LABEL: Record<Status, string> = { open: "פתוח", cancelled: "בוטל", waiting: "מחכים לתשובות" };
 
 let crews: Crew[] | null = null;
+let loadedAs = ""; // which copy `crews` holds: this device's own, or one account's
+const CLOUD_KEY = "mb_crews_v2";
+const readList = (key: string): Crew[] => {
+  let list: Crew[] = [];
+  try { const v = JSON.parse(store.getItem(key) || "[]"); list = Array.isArray(v) ? v : v?.user === S.currentUserId && Array.isArray(v?.rows) ? v.rows : []; } catch { /* unreadable: start empty */ }
+  // crews saved before admins and invite links existed
+  list.forEach(c => { if (!c.admins) c.admins = [c.adminId]; if (!c.invite && key === KEY) c.invite = makeCode(); if (!c.chat) c.chat = []; });
+  return list;
+};
 export function myCrews(): Crew[] {
-  if (!crews) {
-    try { const v = JSON.parse(store.getItem(KEY) || "[]"); crews = Array.isArray(v) ? v : []; } catch { crews = []; }
-    // crews saved before admins and invite links existed
-    crews!.forEach(c => { if (!c.admins) c.admins = [c.adminId]; if (!c.invite) c.invite = makeCode(); if (!c.chat) c.chat = []; });
-  }
+  const as = inCloud() ? "cloud:" + S.currentUserId : "device";
+  if (!crews || loadedAs !== as) { loadedAs = as; crews = readList(inCloud() ? CLOUD_KEY : KEY); sent = rowsOf(); }
   // Crews are per account on a shared device.
   return crews!.filter(c => c.members.some(m => m.id === meId()));
 }
-function save() { store.setItem(KEY, JSON.stringify(crews || [])); notify(); checkAchievements(); }
+const persist = () => store.setItem(inCloud() ? CLOUD_KEY : KEY, JSON.stringify(inCloud() ? { user: S.currentUserId, rows: crews || [] } : crews || []));
+function save() {
+  if (inCloud()) { stamp(); queue(changedRows()); }
+  persist(); notify(); checkAchievements();
+}
+
+// ---- my rows, and which of them changed ----
+/** The app's own lines in an activity's chat; crew_messages_add in the migration lists the same ones. */
+const FIXED_LINES = /^(פעילות חדשה נפתחה בחבורה|ההצבעה נפתחה|תיאום פגישה|היום נפגשים|הפעילות הסתיימה, אפשר לדרג|הפעילות בוטלה, אף אחד לא מגיע|הפעילות נפתחה מחדש|חזרה לשלב "(הצבעה|תיאום|היפגשות|דירוג)")$/;
+const iso = (at: number) => new Date(at).toISOString();
+const stageId = (c: Crew, m: StageMsg) => {
+  const id = [m.eventId, m.stage, ...(m.stage === "meet" ? [m.version || 1] : [])].join(":");
+  return c.chat.some(x => x.id === id) ? `${id}:${Date.now().toString(36)}` : id;
+};
+/** Gives an id to every message this device should send. The rest of the system lines are written by the server. */
+function stamp() {
+  const me = meId();
+  (crews || []).forEach(c => {
+    c.chat.forEach(m => { if (!m.id && m.from === me) m.id = "kind" in m ? stageId(c, m) : newId("m"); });
+    c.events.forEach(ev => ev.chat.forEach(m => {
+      if (m.id) return;
+      if (m.type === "system" ? FIXED_LINES.test(m.text) : m.from === me) { m.id = newId("m"); if (m.type === "system") m.own = true; }
+    }));
+  });
+}
+type Row = { table: string; row: any };
+let sent = new Map<string, string>(); // each of my rows as last saved
+function rowMap(): Map<string, Row> {
+  const me = meId(); const out = new Map<string, Row>(); const talk: [string, Row][] = [];
+  if (!inCloud()) return out;
+  (crews || []).forEach(c => {
+    if (!c.members.some(m => m.id === me)) return;
+    const mine = new Set<string>();
+    [...c.events].reverse().forEach(ev => {
+      if (!ev.activityId) return; // still choosing: nobody else needs to see it
+      if (ev.senderId === me) {
+        mine.add(ev.id);
+        out.set("event:" + ev.id, { table: "crew_events", row: { id: ev.id, crew_id: c.id, sender_id: me, activity_id: ev.activityId, meet: ev.meet, stage: stageOf(ev), meet_version: ev.meetVersion || 0, held: !!ev.held, sent_sig: ev.sentSig ?? null, created_at: iso(ev.createdAt) } });
+      }
+      const a = { rsvp: ev.rsvp[me] ?? null, meet_rsvp: ev.meetRsvp?.[me] ?? null, review: ev.reviews?.[me] ?? null };
+      if (a.rsvp || a.meet_rsvp || a.review) out.set("answer:" + ev.id, { table: "crew_answers", row: { event_id: ev.id, crew_id: c.id, user_id: me, ...a, meet_version: ev.meetVersion || 0 } });
+      ev.chat.forEach(m => {
+        if (!m.id || (m.type === "system" ? !m.own : m.from !== me)) return;
+        const { type, at, id: _i, got: _g, own: _o, from: _f, text, ...data } = m as any;
+        talk.push(["msg:" + m.id, { table: "crew_messages", row: { id: m.id, crew_id: c.id, event_id: ev.id, author: me, kind: type, body: text || "", data, at: iso(at) } }]);
+      });
+    });
+    c.chat.forEach(m => {
+      if (!m.id) return;
+      if ("kind" in m) {
+        if (!mine.has(m.eventId)) return;
+        const { kind, at, id: _i, got: _g, own: _o, from: _f, ...data } = m as any;
+        out.set("stage:" + m.id, { table: "crew_messages", row: { id: m.id, crew_id: c.id, event_id: null, author: me, kind, body: "", data, at: iso(at) } });
+      } else if (m.from === me) talk.push(["msg:" + m.id, { table: "crew_messages", row: { id: m.id, crew_id: c.id, event_id: null, author: me, kind: m.activityId ? "activity" : "text", body: m.text, data: m.activityId ? { activityId: m.activityId } : {}, at: iso(m.at) } }]);
+    });
+  });
+  // events first, then the vote and plan cards, then talk: each needs the one before it to exist
+  talk.forEach(([key, r]) => out.set(key, r));
+  return out;
+}
+const rowsOf = () => new Map([...rowMap()].map(([key, r]) => [key, JSON.stringify(r.row)]));
+const EVENT_COLS = ["activity_id", "meet", "stage", "meet_version", "held", "sent_sig"];
+function changedRows(): Op[] {
+  const now = rowMap(); const ops: Op[] = []; const json = new Map<string, string>();
+  now.forEach(({ table, row }, key) => {
+    const j = JSON.stringify(row); json.set(key, j);
+    const before = sent.get(key);
+    if (before === j) return;
+    if (table === "crew_answers") ops.push({ key, do: "upsert", table, row, on: "event_id,user_id" });
+    else if (!before) ops.push(table === "crew_events" ? { key, do: "insert", table, row, fix: EVENT_COLS } : { key, do: "insert", table, row });
+    else if (table === "crew_events") ops.push({ key, do: "update", table, id: row.id, set: Object.fromEntries(EVENT_COLS.map(x => [x, row[x]])) });
+    else if (row.kind === "stage") ops.push({ key, do: "update", table, id: row.id, set: { data: row.data } });
+  });
+  // a card taken out by stepping back; not cards that went because I left the crew
+  sent.forEach((j, key) => {
+    if (now.has(key) || !key.startsWith("stage:")) return;
+    const row = JSON.parse(j);
+    if (now.has("event:" + row.data.eventId)) ops.unshift({ key, do: "delete", table: "crew_messages", id: row.id });
+  });
+  sent = json;
+  return ops;
+}
+
+// ---- what the server says ----
+const ms = (t: any) => Date.parse(t) || Date.now();
+const saved = (r: any) => ({ id: r.id as string, at: ms(r.at), got: ms(r.created_at) });
+const crewMsg = (r: any): CrewChatMsg => r.kind === "stage" ? { ...r.data, kind: "stage", from: r.author || undefined, ...saved(r) }
+  : r.kind === "system" ? { text: r.body, system: true, ...saved(r) } : { from: r.author, text: r.body, ...(r.data?.activityId ? { activityId: r.data.activityId } : {}), ...saved(r) };
+const eventMsg = (r: any): ChatMsg => r.kind === "system" ? { type: "system", text: r.body, ...saved(r) }
+  : { ...(r.data || {}), type: r.kind, from: r.author, ...(r.kind === "text" ? { text: r.body } : {}), ...saved(r) }; // data first: it must not rename the author
+/** Replaces my crews with the server's. Objects are kept, so a screen holding one goes on showing the live crew. */
+export function applyCrews(list: any[]) {
+  myCrews();
+  const old = new Map((crews || []).map(c => [c.id, c]));
+  crews = list.map(r => {
+    const person = (m: any): Member => ({ id: m.id, name: m.name, username: m.username || "", avatar_url: m.avatar_url || null });
+    const members = (r.members || []).filter((m: any) => m.state === "in");
+    const msgs: any[] = r.messages || []; const before = old.get(r.id);
+    const oldEvents = new Map((before?.events || []).map(e => [e.id, e]));
+    const events: CrewEvent[] = (r.events || []).map((e: any) => {
+      const ans = (r.answers || []).filter((a: any) => a.event_id === e.id);
+      const pick = (f: (a: any) => any) => Object.fromEntries(ans.map((a: any) => [a.user_id, f(a)]).filter((x: any) => x[1] != null));
+      const was = oldEvents.get(e.id);
+      return Object.assign(was || {}, {
+        id: e.id, activityId: e.activity_id, meet: e.meet, createdAt: ms(e.created_at), senderId: e.sender_id, stage: e.stage, meetVersion: e.meet_version, held: e.held, sentSig: e.sent_sig ?? undefined,
+        rsvp: { ...Object.fromEntries(members.map((m: any) => [m.id, null])), ...pick(a => a.rsvp) },
+        meetRsvp: pick(a => (a.meet_version === e.meet_version ? a.meet_rsvp : null)), reviews: pick(a => a.review),
+        chat: msgs.filter(m => m.event_id === e.id).map(eventMsg), locs: was?.locs,
+      }) as CrewEvent;
+    });
+    const drafts = (before?.events || []).filter(e => !e.activityId && e.senderId === meId());
+    const next: Crew = {
+      id: r.id, name: r.name, adminId: r.adminId, admins: members.filter((m: any) => m.admin).map((m: any) => m.id), invite: r.invite || "", pic: r.picSig ? before?.pic : null, picSig: r.picSig ? before?.picSig ?? null : null,
+      createdAt: ms(r.createdAt), members: members.map(person), invited: (r.members || []).filter((m: any) => m.state === "invited").map(person),
+      chat: msgs.filter(m => !m.event_id).map(crewMsg), events: [...drafts, ...events],
+    };
+    const c = Object.assign(before || {}, next) as Crew;
+    if (r.picSig && (r.picSig !== c.picSig || !c.pic)) loadPic(c, r.picSig);
+    return c;
+  });
+  sent = rowsOf(); persist(); checkAchievements();
+}
+async function loadPic(c: Crew, sig: string) {
+  const { data, error } = await sb.rpc("crew_pic", { p_crew: c.id });
+  if (error) return;
+  c.pic = (data as any) || null; c.picSig = sig; persist(); notify();
+}
+/** A new message heard live. False when it needs a full read. */
+export function insertCrewMessage(r: any): boolean {
+  const c = crewById(r.crew_id);
+  if (!c || r.kind === "stage" || r.kind === "system") return false;
+  if (r.event_id) {
+    const ev = c.events.find(e => e.id === r.event_id); if (!ev) return false;
+    ev.chat.push(eventMsg(r)); ev.chat.sort((a, b) => a.at - b.at);
+  } else { c.chat.push(crewMsg(r)); c.chat.sort((a, b) => a.at - b.at); }
+  persist(); return true;
+}
+/** Is this row what the device already shows (usually my own change coming back)? */
+export function sameCrewRow(table: string, r: any): boolean {
+  const c = crewById(r.crew_id); if (!c) return false;
+  if (table === "crew_messages") {
+    const m = [...c.chat, ...c.events.flatMap(e => e.chat)].find(x => x.id === r.id);
+    return !!m && (r.kind !== "stage" || r.author === meId());
+  }
+  const ev = c.events.find(e => e.id === (r.event_id || r.id)); if (!ev) return false;
+  if (table === "crew_events") return r.sender_id === meId() && ev.stage === r.stage && (ev.meetVersion || 0) === r.meet_version && ev.activityId === r.activity_id && !!ev.held === r.held;
+  if (table === "crew_answers") return (ev.rsvp[r.user_id] ?? null) === r.rsvp && (ev.meetRsvp?.[r.user_id] ?? null) === (r.meet_version === (ev.meetVersion || 0) ? r.meet_rsvp : null) && !!ev.reviews?.[r.user_id] === !!r.review;
+  return false;
+}
+/** The database does not know crews: what was made meanwhile joins this device's own list. */
+export function crewsFallBack() {
+  const mine = loadedAs.startsWith("cloud:") ? crews || [] : [];
+  const list = [...mine, ...readList(KEY)]; store.setItem(KEY, JSON.stringify(list)); store.removeItem(CLOUD_KEY); crews = null;
+}
+export function forgetCrews() { crews = null; loadedAs = ""; sent = new Map(); store.removeItem(CLOUD_KEY); }
+
+// ---- crews from before the database, still only on this device ----
+/** Made by me on this device and never shared. */
+export const localCrews = (): Crew[] => (inCloud() ? readList(KEY).filter(c => c.adminId === meId()) : []);
+export const dropLocalCrews = () => { const mine = meId(); store.setItem(KEY, JSON.stringify(readList(KEY).filter(c => c.adminId !== mine))); };
+/** Sends them to the friends in them: the crew, the activities I sent with my vote, and what I wrote. */
+export function shareLocalCrews() {
+  const me = meId();
+  localCrews().forEach(old => {
+    const c = createCrew(old.name, [...old.members, ...(old.invited || [])].filter(m => m.id !== me));
+    if (old.pic) setCrewPic(c, old.pic);
+    old.chat.forEach(m => { if (!("kind" in m) && m.from === me) c.chat.push({ from: me, text: m.text, at: m.at, ...(m.activityId ? { activityId: m.activityId } : {}) }); });
+    old.events.filter(e => e.activityId && e.senderId === me && isActive(e)).reverse().forEach(e => {
+      const ev = newEvent(c); updateEvent(ev, { activityId: e.activityId, meet: e.meet });
+    });
+  });
+  save(); dropLocalCrews(); notify();
+}
 export const crewById = (id: string) => myCrews().find(c => c.id === id) || null;
 export const meId = () => S.currentUserId || "me";
 export const isAdminId = (c: Crew, id: string) => c.admins.includes(id);
@@ -96,20 +279,22 @@ export function createCrew(name: string, friends: any[]): Crew {
   myCrews();
   const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
   const direct = friends.filter(u => !u.crew_join_ask), ask = friends.filter(u => u.crew_join_ask);
-  const c: Crew = { id: "g" + Date.now().toString(36), name: name.trim(), adminId: me.id, admins: [me.id], invite: makeCode(), chat: [{ text: "החבורה נוצרה", at: Date.now(), system: true }], members: [me, ...direct.map(memberFrom)], invited: ask.map(memberFrom), events: [], createdAt: Date.now() };
+  const c: Crew = { id: newId("g"), name: name.trim(), adminId: me.id, admins: [me.id], invite: inCloud() ? "" : makeCode(), chat: [{ text: "החבורה נוצרה", at: Date.now(), system: true }], members: [me, ...direct.map(memberFrom)], invited: ask.map(memberFrom), events: [], createdAt: Date.now() };
   ask.forEach(u => c.chat.push({ text: `נשלחה הזמנה ל${memberFrom(u).name}`, at: Date.now(), system: true }));
-  crews!.unshift(c); save();
+  crews!.unshift(c); rpc("create:" + c.id, "crew_create", { p_id: c.id, p_name: c.name, p_users: friends.map(u => u.id) }); save();
   return c;
 }
+/** Membership is changed by the server's own functions, never by writing rows. */
+const rpc = (key: string, fn: string, args: any) => queue([{ key, do: "rpc", fn, args }]);
 
 export function leaveCrew(c: Crew) {
   // Only I leave. If no admin is left, the next member takes over; the last member leaving removes the crew.
-  // With a backend: delete my membership row and tell the others in the chat.
   const me = meId();
+  rpc("leave:" + c.id, "crew_remove", { p_crew: c.id, p_user: me });
   c.members = c.members.filter(m => m.id !== me);
   c.admins = c.admins.filter(x => x !== me);
   c.events.forEach(ev => { delete ev.rsvp[me]; });
-  if (!c.members.length) crews = (crews || []).filter(x => x.id !== c.id);
+  if (!c.members.length || inCloud()) crews = (crews || []).filter(x => x.id !== c.id);
   else if (!c.admins.length) { c.admins = [c.members[0].id]; c.adminId = c.members[0].id; }
   else if (c.adminId === me) c.adminId = c.admins[0];
   save();
@@ -119,7 +304,7 @@ export function leaveCrew(c: Crew) {
 export function newEvent(c: Crew): CrewEvent {
   const rsvp: Record<string, Rsvp> = {};
   c.members.forEach(m => { rsvp[m.id] = null; });
-  const ev: CrewEvent = { id: "e" + Date.now().toString(36), activityId: null,
+  const ev: CrewEvent = { id: newId("e"), activityId: null,
     meet: { date: isoDay(0), time: "19:00", place: "", lat: null, lng: null }, rsvp,
     chat: [{ type: "system", text: "פעילות חדשה נפתחה בחבורה", at: Date.now() }], createdAt: Date.now(), senderId: meId(), stage: "poll", meetRsvp: {} };
   c.events.unshift(ev); save();
@@ -198,10 +383,10 @@ function freezeSnap(ev: CrewEvent, st: Stage, c: Crew): StageSnap {
   return { reviews: { ...(ev.reviews || {}) } };
 }
 /** Every stage posts a NEW message; the one before it is frozen with what had been collected. */
-function postStage(c: Crew, ev: CrewEvent, stage: Stage, extra: Partial<StageMsg> = {}) {
+function postStage(c: Crew, ev: CrewEvent, stage: Stage, extra: Partial<StageMsg> = {}, byClock = false) {
   const prev = stageMsgs(c, ev.id).slice(-1)[0];
   if (prev && !prev.snap) prev.snap = freezeSnap(ev, prev.stage, c);
-  c.chat.push({ kind: "stage", eventId: ev.id, stage, from: meId(), at: Date.now(), ...extra });
+  c.chat.push({ kind: "stage", eventId: ev.id, stage, from: byClock ? undefined : meId(), at: Date.now(), ...extra });
   ev.stage = stage;
   ev.chat.push({ type: "system", text: stage === "poll" ? "ההצבעה נפתחה" : stage === "meet" ? "תיאום פגישה" : stage === "go" ? "היום נפגשים" : "הפעילות הסתיימה, אפשר לדרג", at: Date.now() });
 }
@@ -266,7 +451,7 @@ export function answerMeet(ev: CrewEvent, v: MeetAns) {
   save();
   // the last approval on event day moves it on to meeting up
   const c = crewOf(ev);
-  if (c && after !== "cancelled" && readyToGo(c, ev)) startGo(c, ev);
+  if (c && after !== "cancelled" && readyToGo(c, ev)) syncStages(c);
 }
 /**
  * The published plan is approved when everyone still coming (said yes or maybe on the vote) has answered it
@@ -283,19 +468,19 @@ function readyToGo(c: Crew, ev: CrewEvent) {
   return !ev.held && stageOf(ev) === "meet" && (ev.meetVersion || 0) > 0 && ev.meet.date === isoDay(0) && (meetApproved(c, ev) || Date.now() >= eventStart(ev));
 }
 /** Event day: on to meeting up (also by hand from the sender). */
-export function startGo(c: Crew, ev: CrewEvent) {
+export function startGo(c: Crew, ev: CrewEvent, byClock = false) {
   if (stageOf(ev) === "go" || stageOf(ev) === "rate") return;
   ev.held = false;
-  postStage(c, ev, "go", {});
-  showNotice({ title: "היום נפגשים", body: eventTitle(ev) });
+  postStage(c, ev, "go", {}, byClock);
+  if (!byClock) showNotice({ title: "היום נפגשים", body: eventTitle(ev) });
   save();
 }
 /** After the event: rating (also by hand from the sender). */
-export function startRate(c: Crew, ev: CrewEvent) {
+export function startRate(c: Crew, ev: CrewEvent, byClock = false) {
   if (stageOf(ev) === "rate") return;
   ev.held = false;
-  postStage(c, ev, "rate", {});
-  showNotice({ title: "אפשר לדרג", body: eventTitle(ev) });
+  postStage(c, ev, "rate", {}, byClock);
+  if (!byClock) showNotice({ title: "אפשר לדרג", body: eventTitle(ev) });
   save();
 }
 /** Steps a stage the event has passed that the sender can reopen (a plan must exist to reopen תיאום). */
@@ -328,15 +513,28 @@ export function skipTo(c: Crew, ev: CrewEvent, st: Stage) {
 }
 /** Moves events along by the clock: event day starts meeting up, three hours after the start opens rating. */
 export function syncStages(c: Crew) {
+  if (inCloud()) { advanceCloud(c); return; }
   if (c.events.map(ev => unstickEmptyMeet(c, ev)).some(Boolean)) save();
   c.events.forEach(ev => {
     if (!ev.activityId || status(ev) === "cancelled" || ev.held) return;
     const st = stageOf(ev);
-    if (eventOver(ev) && st !== "rate") { if (st === "poll" || st === "meet") startGo(c, ev); startRate(c, ev); }
-    else if (readyToGo(c, ev)) startGo(c, ev);
+    if (eventOver(ev) && st !== "rate") { if (st === "poll" || st === "meet") startGo(c, ev, true); startRate(c, ev, true); }
+    else if (readyToGo(c, ev)) startGo(c, ev, true);
   });
 }
-/** Live location while meeting up. On this device only until crews have a backend, so others appear when their device shares. */
+const asked = new Map<string, number>();
+/** Shared crews: any member's app may notice the time has come; the server checks it and moves the event on, once for everyone. */
+function advanceCloud(c: Crew) {
+  c.events.forEach(ev => {
+    if (!ev.activityId || status(ev) === "cancelled" || ev.held || !(ev.meetVersion || 0)) return;
+    const next: Stage | null = eventOver(ev) && stageOf(ev) === "go" ? "rate" : readyToGo(c, ev) || (eventOver(ev) && stageOf(ev) === "meet") ? "go" : null;
+    if (!next) return;
+    const key = `advance:${ev.id}:${next}`;
+    if (Date.now() - (asked.get(key) || 0) < 60_000) return;
+    asked.set(key, Date.now()); rpc(key, "crew_advance", { p_event: ev.id, p_stage: next });
+  });
+}
+/** Live location while meeting up. It stays on this device: nobody else sees it, so only my own point is on the map. */
 export function shareLoc(ev: CrewEvent, loc: { lat: number; lng: number } | null) {
   ev.locs = { ...(ev.locs || {}) };
   if (loc) ev.locs[meId()] = { lat: loc.lat, lng: loc.lng, at: Date.now() }; else delete ev.locs[meId()];
@@ -414,7 +612,8 @@ export async function friendsToAdd(c: Crew) {
   return users.filter(u => !c.members.some(m => m.id === u.id));
 }
 export function addMembers(c: Crew, users: any[]) {
-  if (!isAdmin(c)) return;
+  if (!isAdmin(c) || !users.length) return;
+  rpc("add:" + c.id + ":" + users.map(u => u.id).join(), "crew_add", { p_crew: c.id, p_users: users.map(u => u.id) });
   users.forEach(u => {
     const m = memberFrom(u);
     if (c.members.some(x => x.id === m.id)) return;
@@ -432,6 +631,7 @@ export function removeMember(c: Crew, id: string) {
   if (!isAdmin(c) || id === c.adminId || id === meId()) return;
   const m = c.members.find(x => x.id === id);
   if (!m) return;
+  rpc(`remove:${c.id}:${id}`, "crew_remove", { p_crew: c.id, p_user: id });
   c.members = c.members.filter(x => x.id !== id);
   c.admins = c.admins.filter(x => x !== id);
   c.events.forEach(ev => { delete ev.rsvp[id]; });
@@ -440,20 +640,26 @@ export function removeMember(c: Crew, id: string) {
 }
 export function setAdmin(c: Crew, id: string, on: boolean) {
   if (!isAdmin(c) || id === c.adminId) return;
+  rpc(`admin:${c.id}:${id}`, "crew_set_admin", { p_crew: c.id, p_user: id, p_on: on });
   c.admins = on ? [...new Set([...c.admins, id])] : c.admins.filter(x => x !== id);
   save();
 }
 export function renameCrew(c: Crew, name: string) {
   if (!isAdmin(c) || !name.trim()) return;
-  c.name = name.trim(); save();
+  c.name = name.trim(); edited(c); save();
 }
+const edited = (c: Crew) => rpc("edit:" + c.id, "crew_edit", { p_crew: c.id, p_name: c.name, p_pic: c.pic || null });
 
 export const INVITE_BASE = "https://eitanosh2.github.io/ma-byam_1.0/";
 export const inviteLink = (c: Crew) => `${INVITE_BASE}?crew=${c.invite}`;
 export const inviteMessage = (c: Crew) => `הזמנה לחבורה "${c.name}" במה בי״ם:
 ${inviteLink(c)}`;
 /** A new code: the old link stops working. */
-export function resetInvite(c: Crew) { if (isAdmin(c)) { c.invite = makeCode(); save(); } }
+export function resetInvite(c: Crew) {
+  if (!isAdmin(c)) return;
+  c.invite = inCloud() ? "" : makeCode(); // shared crews get theirs from the server
+  rpc("invite:" + c.id, "crew_new_invite", { p_crew: c.id }); save();
+}
 
 // ---- asked first: invites waiting for my answer ----
 /** Crews that added me while I asked to be asked first. */
@@ -461,6 +667,7 @@ export function myCrewInvites(): Crew[] { myCrews(); return (crews || []).filter
 export function answerCrewInvite(c: Crew, accept: boolean) {
   const me = (c.invited || []).find(m => m.id === meId());
   if (!me) return;
+  if (accept) rpc("accept:" + c.id, "crew_accept", { p_crew: c.id }); else rpc("leave:" + c.id, "crew_remove", { p_crew: c.id, p_user: me.id });
   c.invited = (c.invited || []).filter(m => m.id !== me.id);
   if (accept) {
     c.members.push(me);
@@ -473,6 +680,7 @@ export function answerCrewInvite(c: Crew, accept: boolean) {
 /** An admin takes back an invite nobody answered. */
 export function cancelCrewInvite(c: Crew, id: string) {
   if (!isAdmin(c)) return;
+  rpc(`remove:${c.id}:${id}`, "crew_remove", { p_crew: c.id, p_user: id });
   c.invited = (c.invited || []).filter(m => m.id !== id); save();
 }
 
@@ -480,19 +688,37 @@ export function cancelCrewInvite(c: Crew, id: string) {
 let pending: string | null = null;
 export const pendingInvite = () => pending;
 export function setPendingInvite(code: string | null) { pending = code; notify(); }
-/** The crew behind a link code, if this device knows it. */
-export function crewByInvite(code: string): Crew | null { myCrews(); return (crews || []).find(c => c.invite === code) || null; }
-export function joinByCode(code: string): "joined" | "already" | "unknown" {
-  const c = crewByInvite(code);
-  if (!c) return "unknown";
-  if (c.members.some(m => m.id === meId())) return "already";
-  c.invited = (c.invited || []).filter(m => m.id !== meId());
-  const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
-  c.members.push(me);
-  c.events.forEach(ev => { ev.rsvp[me.id] = null; });
-  sysAll(c, `חבר חדש בחבורה: ${me.name}`);
-  save();
-  return "joined";
+export type CrewPeek = { id: string; name: string; pic: string | null; members: number; mine: boolean };
+/** The crew behind a link code: name, picture and size, and nothing else until joining. Null when the link is no good. */
+export async function crewByInvite(code: string): Promise<CrewPeek | null> {
+  if (inCloud()) {
+    const { data, error } = await sb.rpc("crew_peek", { p_code: code });
+    if (!error) return (data as any) || null;
+    if (error.code !== "PGRST202") throw error;
+  }
+  const c = readList(KEY).find(x => x.invite === code);
+  return c ? { id: c.id, name: c.name, pic: c.pic || null, members: c.members.length, mine: c.members.some(m => m.id === meId()) } : null;
+}
+/** Joins by link; resolves to the crew's id. */
+export async function joinByCode(code: string): Promise<string | null> {
+  if (inCloud()) {
+    const { data, error } = await sb.rpc("crew_join", { p_code: code });
+    if (error) throw error;
+    await pull();
+    return (data as any) || null;
+  }
+  myCrews();
+  const c = (crews || []).find(x => x.invite === code);
+  if (!c) return null;
+  if (!c.members.some(m => m.id === meId())) {
+    c.invited = (c.invited || []).filter(m => m.id !== meId());
+    const me = memberFrom({ ...(S.userProfile || {}), id: meId(), username: S.userProfile?.username || "" });
+    c.members.push(me);
+    c.events.forEach(ev => { ev.rsvp[me.id] = null; });
+    sysAll(c, `חבר חדש בחבורה: ${me.name}`);
+    save();
+  }
+  return c.id;
 }
 
 /** Sends an activity into the crew's general chat, with an optional note. */
@@ -517,5 +743,6 @@ export function postCrewChat(c: Crew, text: string) {
 /** Admins only: the crew's picture (a small data URL kept with the crew), or null to remove it. */
 export function setCrewPic(c: Crew, pic: string | null) {
   if (!isAdmin(c)) return;
-  c.pic = pic; save();
+  if (pic && pic.length > 600_000) { showNotice({ title: "התמונה גדולה מדי" }); return; }
+  c.pic = pic; c.picSig = null; edited(c); save();
 }

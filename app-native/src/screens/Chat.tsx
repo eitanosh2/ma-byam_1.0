@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { S, useApp, back, isRtl } from "@/lib/app";
+import { S, L, useApp, back, isRtl } from "@/lib/app";
 import { chatById, chatTitle, others, sendMessage } from "@/lib/chats";
 import { meId } from "@/lib/crews";
 import { openProfile } from "@/lib/social";
@@ -12,6 +12,8 @@ import { Icon } from "@/components/shared/Svg";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MuteButton, PushCard } from "@/components/notifs/NotifParts";
+import { isMuted } from "@/lib/notifPrefs";
 import { ActivityMini } from "@/components/activity/ActivityMini";
 import { activityById } from "@/lib/app";
 
@@ -32,7 +34,7 @@ export default function ChatScreen() {
   const time = (at: number) => new Date(at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
   return (
     <View className="gap-4">
-      {back_}
+      <View className="flex-row items-center justify-between">{back_}<MuteButton room={c.id} /></View>
       {o.length === 1 ? (
         // one-to-one: the picture and name are the way to their profile (back returns here)
         <Pressable trackFrom="Chat" accessibilityRole="button" accessibilityLabel={"לפרופיל של " + o[0].name} trackAs="header_profile" onPress={() => openProfile(o[0].id)}
@@ -50,13 +52,14 @@ export default function ChatScreen() {
         </View>
       )}
       <Hint icon="lock">רק מי שבצ׳אט הזה רואה אותו.</Hint>
+      {isMuted(c.id) ? <Hint icon="bellOff">{L().ntMuted}</Hint> : c.messages.length ? <PushCard /> : null}
       <View className="min-h-[200px] gap-2.5 rounded-2xl bg-accent p-3">
         {!c.messages.length ? <EmptyState scene="chatEmpty" height={90} title="שוברים את הקרח?" body="ההודעה הראשונה תמיד הכי כיפית." /> : null}
         {c.messages.map((m, i) => {
           const mine = m.from === meId();
           const who = byId[m.from] || { id: m.from, name: "?", username: "", avatar_url: null };
           return (
-            <View key={i} className={"flex-row items-end gap-2 " + (mine ? "flex-row-reverse" : "")}>
+            <View key={m.id || i} className={"flex-row items-end gap-2 " + (mine ? "flex-row-reverse" : "")}>
               {mine ? null : (
                 <Pressable trackFrom="Chat" accessibilityRole="button" accessibilityLabel={"לפרופיל של " + who.name} trackAs="sender_profile" onPress={() => openProfile(who.id)} className="active:opacity-70">
                   <UserAvatar u={asUser(who)} size={26} />

@@ -946,3 +946,48 @@ const SEND_STRINGS: Record<Lang, any> = {
   ru: { sendLabel: "Отправить друзьям", sendTitle: "Отправить…", sendSearch: "Поиск компании или друга", sendCrews: "Компании", sendChats: "Чаты", sendFriends: "Друзья", sendGroupChat: "Групповой чат", sendMembers: (n: number) => `Участников: ${n}`, sendNote: "Добавить пару слов? (необязательно)", sendBtn: (n: number) => n === 1 ? "Отправить" : `Отправить (${n})`, sentNotice: (n: number) => n === 1 ? "Отправлено!" : `Отправлено: ${n}`, sendEmpty: "Пока нет компаний, чатов или взаимных друзей." }
 };
 (Object.keys(SEND_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], SEND_STRINGS[l]));
+
+// Notifications, and crews and chats in the database (2026-12-23). What each notification says is in notifTexts.ts.
+const NOTIF_UI: Record<Lang, any> = {
+  he: {
+    ntTitle: "התראות", ntBack: "חזרה", ntClose: "סגירה", ntUnread: (n: number) => (n === 1 ? "אחת שלא נקראה" : `${n} שלא נקראו`), ntAllRead: "הכול נקרא", ntMarkAll: "סימון הכול כנקרא", ntClear: "ניקוי", ntEmpty: "אין התראות עדיין", ntMany: (n: number) => `${n} התראות חדשות`,
+    ntNow: "עכשיו", ntMin: (n: number) => (n === 1 ? "לפני דקה" : `לפני ${n} דק׳`), ntHour: (n: number) => (n === 1 ? "לפני שעה" : n === 2 ? "לפני שעתיים" : `לפני ${n} שעות`), ntDay: (n: number) => (n === 1 ? "אתמול" : n === 2 ? "לפני יומיים" : `לפני ${n} ימים`),
+    ntAskTitle: "לקבל התראות גם כשהאפליקציה סגורה?", ntAskBody: "הודעות, פגישות ובקשות מעקב. אפשר לבחור מה, ובלילה שקט.", ntAskYes: "הפעלה", ntAskNo: "לא עכשיו",
+    ntOn: "ההתראות מופעלות.", ntDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן או הטלפון.", ntOpenSettings: "להגדרות הטלפון", ntInstall: "באייפון, התראות עובדות רק אחרי הוספת האפליקציה למסך הבית: שיתוף ואז ״הוספה למסך הבית״.", ntUnsupported: "המכשיר הזה לא תומך בהתראות כשהאפליקציה סגורה.",
+    ntOutside: "כשהאפליקציה סגורה", ntKinds: { chats: ["הודעות", "צ׳אטים וחבורות"], crews: ["פעילויות בחבורות", "הזמנות, הצבעות, מקום ושעה"], meetings: ["תזכורות לפגישות", "יום לפני, ושעתיים לפני"], follows: ["מעקבים", "בקשות ועוקבים חדשים"], saved: ["פעילויות ששמרת", "יום לפני, ואם משהו השתנה"], picks: ["הצעות", "לא יותר מאחת ביום"] },
+    ntQuiet: "שקט בלילה", ntQuietHint: "בלי התראות בין 22:00 ל־7:00.", ntShabbat: "שקט בשבת", ntShabbatHint: "מיום שישי אחר הצהריים עד מוצאי שבת.", ntPreviews: "הצגת תוכן ההודעות", ntPreviewsHint: "כבוי: על מסך נעול מופיע רק ממי ההודעה, בלי התוכן ובלי מקום הפגישה.",
+    ntMute: "השתקה", ntUnmute: "ביטול השתקה", ntMuted: "מושתק, בלי התראות מכאן.", ntStatus: { cancelled: "בוטלה", full: "אין יותר מקומות", ended: "הסתיימה" },
+    cloudRefused: "משהו לא נשמר, אפשר לנסות שוב", localTitle: "יש דברים שנשמרו רק במכשיר הזה", localBody: "מה שכתבת והפעילויות ששלחת יעברו לחברים שבחבורות ובצ׳אטים האלה.", localShare: "שיתוף עם החברים", localDrop: "מחיקה מהמכשיר", localDropAsk: "למחוק לתמיד? אי אפשר לשחזר.",
+  },
+  ar: {
+    ntTitle: "الإشعارات", ntBack: "رجوع", ntClose: "إغلاق", ntUnread: (n: number) => `غير مقروءة: ${n}`, ntAllRead: "كل شيء مقروء", ntMarkAll: "تحديد الكل كمقروء", ntClear: "مسح", ntEmpty: "لا إشعارات بعد", ntMany: (n: number) => `إشعارات جديدة (${n})`,
+    ntNow: "الآن", ntMin: (n: number) => `قبل ${n} د`, ntHour: (n: number) => `قبل ${n} س`, ntDay: (n: number) => (n === 1 ? "أمس" : `قبل ${n} ي`),
+    ntAskTitle: "تلقي إشعارات أيضًا عندما يكون التطبيق مغلقًا؟", ntAskBody: "رسائل ولقاءات وطلبات متابعة. يمكن اختيار ما يصل، وليلًا هدوء.", ntAskYes: "تفعيل", ntAskNo: "ليس الآن",
+    ntOn: "الإشعارات مفعّلة.", ntDenied: "الإشعارات محظورة. يمكن تفعيلها من إعدادات المتصفح أو الهاتف.", ntOpenSettings: "إعدادات الهاتف", ntInstall: "على الآيفون تعمل الإشعارات فقط بعد إضافة التطبيق إلى الشاشة الرئيسية: مشاركة ثم «إضافة إلى الشاشة الرئيسية».", ntUnsupported: "هذا الجهاز لا يدعم الإشعارات عندما يكون التطبيق مغلقًا.",
+    ntOutside: "عندما يكون التطبيق مغلقًا", ntKinds: { chats: ["الرسائل", "المحادثات والمجموعات"], crews: ["أنشطة المجموعات", "دعوات وتصويت ومكان ووقت"], meetings: ["تذكير باللقاءات", "قبل يوم وقبل ساعتين"], follows: ["المتابعات", "طلبات ومتابعون جدد"], saved: ["أنشطة حفظتها", "قبل يوم، وإن تغيّر شيء"], picks: ["اقتراحات", "واحد في اليوم على الأكثر"] },
+    ntQuiet: "هدوء ليلًا", ntQuietHint: "بلا إشعارات بين 22:00 و7:00.", ntShabbat: "هدوء يوم السبت", ntShabbatHint: "من بعد ظهر الجمعة حتى مساء السبت.", ntPreviews: "إظهار نص الرسائل", ntPreviewsHint: "عند الإيقاف يظهر على الشاشة المقفلة اسم المرسل فقط، بلا النص وبلا مكان اللقاء.",
+    ntMute: "كتم", ntUnmute: "إلغاء الكتم", ntMuted: "مكتوم، بلا إشعارات من هنا.", ntStatus: { cancelled: "أُلغي", full: "لا أماكن متبقية", ended: "انتهى" },
+    cloudRefused: "لم يُحفظ شيء ما، يمكن المحاولة مجددًا", localTitle: "هناك أشياء محفوظة على هذا الجهاز فقط", localBody: "ما كتبته والأنشطة التي أرسلتها ستنتقل إلى الأصدقاء في هذه المجموعات والمحادثات.", localShare: "مشاركة مع الأصدقاء", localDrop: "حذف من الجهاز", localDropAsk: "حذف نهائي؟ لا يمكن الاستعادة.",
+  },
+  en: {
+    ntTitle: "Notifications", ntBack: "Back", ntClose: "Close", ntUnread: (n: number) => `${n} unread`, ntAllRead: "All read", ntMarkAll: "Mark all as read", ntClear: "Clear", ntEmpty: "No notifications yet", ntMany: (n: number) => `${n} new notifications`,
+    ntNow: "Now", ntMin: (n: number) => `${n} min ago`, ntHour: (n: number) => `${n} h ago`, ntDay: (n: number) => (n === 1 ? "Yesterday" : `${n} days ago`),
+    ntAskTitle: "Get notifications when the app is closed?", ntAskBody: "Messages, meetups and follow requests. You choose which, and nights are quiet.", ntAskYes: "Turn on", ntAskNo: "Not now",
+    ntOn: "Notifications are on.", ntDenied: "Notifications are blocked. You can allow them in your browser or phone settings.", ntOpenSettings: "Phone settings", ntInstall: "On iPhone, notifications work only once the app is on your Home Screen: Share, then “Add to Home Screen”.", ntUnsupported: "This device can't show notifications while the app is closed.",
+    ntOutside: "When the app is closed", ntKinds: { chats: ["Messages", "Chats and crews"], crews: ["Crew activities", "Invites, votes, time and place"], meetings: ["Meetup reminders", "A day before and two hours before"], follows: ["Follows", "Requests and new followers"], saved: ["Activities you saved", "The day before, and if something changes"], picks: ["Suggestions", "One a day at most"] },
+    ntQuiet: "Quiet at night", ntQuietHint: "No notifications between 22:00 and 7:00.", ntShabbat: "Quiet on Shabbat", ntShabbatHint: "From Friday afternoon until Saturday night.", ntPreviews: "Show message text", ntPreviewsHint: "Off: a locked screen shows only who wrote, not what, and not where you're meeting.",
+    ntMute: "Mute", ntUnmute: "Unmute", ntMuted: "Muted, no notifications from here.", ntStatus: { cancelled: "Cancelled", full: "No spots left", ended: "Ended" },
+    cloudRefused: "Something wasn't saved, you can try again", localTitle: "Some things are saved only on this device", localBody: "What you wrote and the activities you sent will go to the friends in these crews and chats.", localShare: "Share with friends", localDrop: "Delete from device", localDropAsk: "Delete for good? This can't be undone.",
+  },
+  ru: {
+    ntTitle: "Уведомления", ntBack: "Назад", ntClose: "Закрыть", ntUnread: (n: number) => `Непрочитанных: ${n}`, ntAllRead: "Всё прочитано", ntMarkAll: "Отметить всё как прочитанное", ntClear: "Очистить", ntEmpty: "Уведомлений пока нет", ntMany: (n: number) => `Новых уведомлений: ${n}`,
+    ntNow: "Сейчас", ntMin: (n: number) => `${n} мин назад`, ntHour: (n: number) => `${n} ч назад`, ntDay: (n: number) => (n === 1 ? "Вчера" : `${n} дн. назад`),
+    ntAskTitle: "Получать уведомления, когда приложение закрыто?", ntAskBody: "Сообщения, встречи и запросы на подписку. Можно выбрать, что присылать, а ночью тихо.", ntAskYes: "Включить", ntAskNo: "Не сейчас",
+    ntOn: "Уведомления включены.", ntDenied: "Уведомления заблокированы. Их можно разрешить в настройках браузера или телефона.", ntOpenSettings: "Настройки телефона", ntInstall: "На iPhone уведомления работают, только если добавить приложение на экран «Домой»: «Поделиться», затем «На экран „Домой“».", ntUnsupported: "Это устройство не показывает уведомления, когда приложение закрыто.",
+    ntOutside: "Когда приложение закрыто", ntKinds: { chats: ["Сообщения", "Чаты и компании"], crews: ["Активности компаний", "Приглашения, голосования, место и время"], meetings: ["Напоминания о встречах", "За день и за два часа"], follows: ["Подписки", "Запросы и новые подписчики"], saved: ["Сохранённые активности", "За день и при изменениях"], picks: ["Рекомендации", "Не больше одной в день"] },
+    ntQuiet: "Тишина ночью", ntQuietHint: "Без уведомлений с 22:00 до 7:00.", ntShabbat: "Тишина в Шаббат", ntShabbatHint: "С пятницы после обеда до вечера субботы.", ntPreviews: "Показывать текст сообщений", ntPreviewsHint: "Выключено: на заблокированном экране видно только, от кого сообщение, без текста и места встречи.",
+    ntMute: "Без звука", ntUnmute: "Включить уведомления", ntMuted: "Уведомления отсюда отключены.", ntStatus: { cancelled: "Отменено", full: "Мест больше нет", ended: "Завершено" },
+    cloudRefused: "Что-то не сохранилось, можно попробовать ещё раз", localTitle: "Кое-что сохранено только на этом устройстве", localBody: "Ваши сообщения и отправленные активности перейдут друзьям из этих компаний и чатов.", localShare: "Поделиться с друзьями", localDrop: "Удалить с устройства", localDropAsk: "Удалить навсегда? Восстановить нельзя.",
+  },
+};
+(Object.keys(NOTIF_UI) as Lang[]).forEach(l => Object.assign(STRINGS[l], NOTIF_UI[l]));

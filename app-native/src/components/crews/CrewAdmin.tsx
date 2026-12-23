@@ -4,7 +4,7 @@ import { Pressable } from "@/components/ui/pressable";
 import { go, showNotice } from "@/lib/app";
 import {
   addMembers, crewByInvite, friendsToAdd, inviteLink, inviteMessage, joinByCode, resetInvite, setPendingInvite,
-  type Crew,
+  type Crew, type CrewPeek,
 } from "@/lib/crews";
 import { copyText, shareNative, shareWhatsApp } from "@/lib/share";
 import { displayNameOf } from "@/lib/format";
@@ -29,13 +29,13 @@ export function InviteCard({ c }: { c: Crew }) {
       <Text display weight="800" size={18}>קישור הזמנה</Text>
       <Hint>מי שמקבל את הקישור ונכנס אליו יכול להצטרף לחבורה.</Hint>
       <View className="rounded-xl bg-secondary px-3 py-2.5">
-        <Text size={13} numberOfLines={1} selectable style={{ writingDirection: "ltr", textAlign: "left" }}>{link}</Text>
+        <Text size={13} numberOfLines={1} selectable style={{ writingDirection: "ltr", textAlign: "left" }}>{c.invite ? link : "…"}</Text>
       </View>
-      <Button trackFrom="CrewAdmin" label="שליחה בוואטסאפ" trackAs="invite_whatsapp" onPress={() => shareWhatsApp(inviteMessage(c))}>
+      <Button trackFrom="CrewAdmin" label="שליחה בוואטסאפ" disabled={!c.invite} trackAs="invite_whatsapp" onPress={() => shareWhatsApp(inviteMessage(c))}>
         <Icon name="send" size={16} color={pal["accent-ink"]} />
       </Button>
       <View className="flex-row gap-2">
-        <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label={copied ? "הועתק" : "העתקת קישור"}
+        <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" disabled={!c.invite} label={copied ? "הועתק" : "העתקת קישור"}
           trackAs="invite_copy" onPress={async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}>
           <Icon name={copied ? "check" : "tag"} size={16} color={pal.ink} />
         </Button>
@@ -76,13 +76,23 @@ export function AddMembersCard({ c, onDone }: { c: Crew; onDone: () => void }) {
 
 /** Shown on Social when someone opened an invite link: join or dismiss. */
 export function JoinCard({ code }: { code: string }) {
-  const c = crewByInvite(code);
+  const [c, setC] = useState<CrewPeek | null | undefined>(undefined); // undefined: still looking
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let on = true; crewByInvite(code).then(x => { if (on) setC(x); }, () => { if (on) setMsg("אין חיבור כרגע. אפשר לנסות שוב."); }); return () => { on = false; }; }, [code]);
+  const join = async () => {
+    setBusy(true);
+    try {
+      const id = await joinByCode(code);
+      if (!id) { setC(null); return; }
+      setPendingInvite(null); go("crew", { crewId: id });
+    } catch { setMsg("ההצטרפות לא הצליחה. אפשר לנסות שוב."); } finally { setBusy(false); }
+  };
   if (!c) {
     return (
       <View className="gap-2 rounded-2xl border border-border bg-card p-4">
-        <Text weight="700">הקישור לא מוביל לחבורה במכשיר הזה</Text>
-        <Text size={13.5} className="text-ink-soft">חבורות נשמרות כרגע רק במכשיר שיצר אותן. כשהן יעברו לשרת, קישור יעבוד בין מכשירים.</Text>
+        <Text weight="700">{msg || (c === undefined ? "בודקים את ההזמנה…" : "הקישור הזה כבר לא פעיל")}</Text>
+        {c === null ? <Text size={13.5} className="text-ink-soft">אפשר לבקש מהחבורה קישור חדש.</Text> : null}
         <Button trackFrom="CrewAdmin" size="sm" variant="outline" label="סגירה" trackAs="join_invite_close" onPress={() => setPendingInvite(null)} />
       </View>
     );
@@ -91,15 +101,10 @@ export function JoinCard({ code }: { code: string }) {
     <View className="items-center gap-3 rounded-2xl border border-primary bg-accent p-4">
       <CrewPic size={56} pic={c.pic} />
       <Text display weight="800" size={20} className="text-center">הזמנה לחבורה "{c.name}"</Text>
-      <Text size={13.5} className="text-center text-ink-soft">{c.members.length} חברים</Text>
+      <Text size={13.5} className="text-center text-ink-soft">{c.mine ? "כבר הצטרפת לחבורה הזאת." : c.members === 1 ? "חבר אחד" : `${c.members} חברים`}</Text>
       {msg ? <Text size={13.5} className="text-center">{msg}</Text> : null}
       <View className="w-full flex-row gap-2">
-        <Button trackFrom="CrewAdmin" className="flex-1" label="הצטרפות" trackAs="join_invite_accept" onPress={() => {
-          const r = joinByCode(code);
-          if (r === "already") { setMsg("אתם כבר בחבורה."); }
-          setPendingInvite(null);
-          go("crew", { crewId: c.id });
-        }} />
+        <Button trackFrom="CrewAdmin" className="flex-1" disabled={busy} label={c.mine ? "כניסה" : "הצטרפות"} trackAs="join_invite_accept" onPress={join} />
         <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label="לא עכשיו" trackAs="join_invite_later" onPress={() => setPendingInvite(null)} />
       </View>
     </View>
