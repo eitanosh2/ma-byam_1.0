@@ -2,6 +2,8 @@
 // L() has no fallback by design: a key missing from one language renders "undefined".
 /* eslint-disable */
 import { ACH_STRINGS } from "./achStrings";
+import { TRIAL_STRINGS } from "./trialStrings";
+import { CREW_STRINGS } from "./crewStrings";
 export type Lang = "he" | "ar" | "en" | "ru";
 export const LANG_DIR: Record<Lang, "rtl" | "ltr"> = { he: "rtl", ar: "rtl", en: "ltr", ru: "ltr" };
 export const LANG_NAME: Record<Lang, string> = { he: "עברית", ar: "العربية", en: "English", ru: "Русский" };
@@ -991,3 +993,9 @@ const NOTIF_UI: Record<Lang, any> = {
   },
 };
 (Object.keys(NOTIF_UI) as Lang[]).forEach(l => Object.assign(STRINGS[l], NOTIF_UI[l]));
+
+// Crews and personal chats (2026-12-24).
+(Object.keys(CREW_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], CREW_STRINGS[l]));
+
+// The trial run: attendance, safety, account deletion (2026-12-24).
+(Object.keys(TRIAL_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], TRIAL_STRINGS[l]));

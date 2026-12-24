@@ -96,6 +96,8 @@
   <section id="dash" class="hidden">
     <div class="tabs">
       <button class="tab on" data-tab="overview">סקירה</button>
+      <button class="tab" data-tab="trial">הניסוי</button>
+      <button class="tab" data-tab="reports" id="reportsTab">דיווחים</button>
       <button class="tab" data-tab="users">משתמשים</button>
       <button class="tab" data-tab="ach">הישגים</button>
       <button class="tab" data-tab="press">לחיצות</button>
@@ -129,6 +131,12 @@
       </div>
     </div>
 
+    <!-- The trial: invitations, attendance, returning (test accounts left out) -->
+    <div id="tab-trial" class="hidden"></div>
+
+    <!-- Safety reports sent from the app -->
+    <div id="tab-reports" class="hidden"></div>
+
     <!-- Users: raw / statistics -->
     <div id="tab-users" class="hidden">
       <div class="subtabs" data-scope="users">
@@ -138,6 +146,7 @@
 
       <div id="users-raw">
         <div class="field"><input id="userSearch" type="search" placeholder="חיפוש לפי שם, שם משתמש, בית ספר או אזור"></div>
+        <label class="muted" style="display:block;margin-bottom:8px;"><input type="checkbox" id="showTests"> להציג גם חשבונות בדיקה (כאן ובהישגים)</label>
         <div class="muted" id="userCount" style="margin-bottom:8px;"></div>
         <div class="table-outer">
           <div class="scroll-bar">
@@ -151,7 +160,7 @@
                   <th>שם תצוגה</th><th>שם משתמש</th>
                   <th>גיל</th><th>כיתה</th><th>בית ספר</th><th>אזור</th>
                   <th>סוגי פעילות</th><th>תחומי עניין</th><th>נשמר לאחרונה</th>
-                  <th>הצטרף</th><th>תפקיד</th><th>פרופיל</th>
+                  <th>הצטרף</th><th>תפקיד</th><th>פרופיל</th><th>חשבון בדיקה</th>
                 </tr>
               </thead>
               <tbody id="userRows"></tbody>
@@ -419,8 +428,8 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     $("gateMsg").textContent = message;
   }
 
-  async function callRpc(name) {
-    const { data, error } = await sb.rpc(name, { p_password: password });
+  async function callRpc(name, args) {
+    const { data, error } = await sb.rpc(name, { p_password: password, ...args });
     if (error) throw error;
     return data;
   }
@@ -442,12 +451,20 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       } catch (err) { presses = []; pressStats = null; }
       // Activity events load the same way.
       try { actStats = await callRpc("admin_activity_events_stats"); } catch (err) { actStats = null; }
+      // The trial's numbers, the reports and the list of test accounts: null while the database does not have them yet.
+      const soft = (name) => callRpc(name).catch(() => null);
+      let tests;
+      [trial, reports, tests] = await Promise.all([soft("admin_trial_stats"), soft("admin_reports_list"), soft("admin_test_accounts")]);
+      testNames = tests ? new Set(tests) : null;
       summary = s;
       $("gate").classList.add("hidden");
       $("dash").classList.remove("hidden");
       $("stamp").textContent = "עודכן: " + new Date(s.generated_at).toLocaleString("he-IL");
-      users = Array.isArray(list) ? list : [];
-      achievements = Array.isArray(achs) ? achs : [];
+      allUsers = Array.isArray(list) ? list : [];
+      allAchievements = Array.isArray(achs) ? achs : [];
+      dropTests();
+      renderTrial();
+      renderReports();
       renderOverview();
       renderUsers();
       renderAchRaw();
@@ -465,6 +482,60 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     } finally {
       btn.disabled = false;
     }
+  }
+
+  // ---- Test accounts, the trial and the reports ----
+  let trial = null, reports = null, testNames = null, allUsers = [], allAchievements = [];
+  function dropTests() {
+    const keep = (x) => $("showTests").checked || !testNames || !testNames.has(x.username);
+    users = allUsers.filter(keep);
+    achievements = allAchievements.filter(keep);
+  }
+  const NOT_READY = `<div class="panel-empty">הנתונים האלה עוד לא זמינים במסד הנתונים.</div>`;
+  const pct = (n, of) => (of ? `${Math.round((100 * n) / of)}%` : "—");
+  function renderTrial() {
+    const el = $("tab-trial"), d = trial;
+    if (!d) { el.innerHTML = NOT_READY; return; }
+    const card = (title, value, note) => `<div class="card"><div class="muted">${title}</div><div class="big">${esc(value)}</div>${note ? `<div class="muted">${note}</div>` : ""}</div>`;
+    const table = (title, heads, rows, none) => `<div class="card stat-card"${heads.length > 4 ? ' style="grid-column:1/-1"' : ""}><h2>${title}</h2><div class="table-wrap"><table><thead><tr>${heads.map((h, i) => `<th class="${i ? "num" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${rows.length
+      ? rows.map((r) => `<tr>${r.map((v, i) => `<td class="${i ? "num" : "wrap"}${i && !v ? " zero" : ""}">${esc(v)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${heads.length}" class="muted">${none}</td></tr>`}</tbody></table></div></div>`;
+    const inv = d.invites, at = d.attendance, back = d.returning, act = d.actions, via = inv.via || {};
+    const row = (html) => `<div class="panels" style="margin-bottom:18px;">${html}</div>`;
+    el.innerHTML = `<p class="muted">רק חשבונות אמיתיים: ${esc(d.accounts)}. חשבונות בדיקה שלא נספרים: ${esc(d.test_accounts)} (אפשר לשנות בלשונית "משתמשים"). מי שגולש בלי חשבון לא נספר כאן.</p>
+      <h2>הזמנת חברים</h2>${row(
+        card("הצטרפו דרך קישור של חבר", inv.joined, `${pct(inv.joined, d.accounts)} מהחשבונות`) + card("הביאו לפחות חבר אחד", inv.inviters)
+        + card("מאיפה הגיעו", `${via.app || 0} / ${via.activity || 0} / ${via.crew || 0}`, "הזמנה לאפליקציה / קישור לפעילות / קישור לחבורה"))}
+      <h2>הגעה לפעילויות</h2>${row(
+        card('סימוני "אני בפנים"', at.going, `${esc(at.going_people)} אנשים`) + card('סימוני "הייתי שם"', at.went, `${esc(at.went_people)} אנשים. דיווח עצמי, לא בדיקת נוכחות`)
+        + card('סימנו "אני בפנים" ואחר כך "הייתי שם"', at.went_after_going, `${pct(at.went_after_going, at.going)} מסימוני "אני בפנים"`)
+        + card("מפגשי חבורות שיצאו לדרך", at.meetups, `${esc(at.meetup_people)} אנשים אישרו הגעה`))}
+      <h2>חזרה לאפליקציה</h2>${row(
+        card("פתחו ביותר מיום אחד", back.two_days, `${pct(back.two_days, back.opened)} ממי שפתחו (${esc(back.opened)})`)
+        + card("חזרו שבוע או יותר אחרי ההצטרפות", back.after_week, `${pct(back.after_week, back.week_old)} מהחשבונות בני שבוע ומעלה (${esc(back.week_old)})`))}
+      <h2>פעולות</h2>${row(card("שמירות", act.saves) + card("לחיצות על הרשמה", act.signup_presses) + card("שיתופים", act.shares) + card("הודעות", act.messages) + card("ביקורות", act.reviews) + card("מעקבים מאושרים", act.friendships))}
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));">
+      ${table("לפי שבוע", ["שבוע שמתחיל ב", "הצטרפו", "מתוכם בהזמנה", "פתחו", "חזרו משבוע קודם", '"הייתי שם"'], (d.weeks || []).slice().reverse().map((w) => [fmtDate(w.week), w.joined, w.invited, w.active, w.returned, w.went]), "אין נתונים.")}
+      ${table("מי הביאו הכי הרבה חברים", ["שם משתמש", "חברים"], inv.top.map((x) => [x.username, x.n]), "עוד לא הצטרפו דרך קישור.")}
+      ${table("הפעילויות עם הכי הרבה הגעה", ["פעילות", "אני בפנים", "הייתי שם"], at.top.map((x) => [x.title, x.going, x.went]), "עוד אין סימונים.")}
+      </div>`;
+  }
+
+  const REPORT_KIND = { user: "חשבון", chat_message: "הודעה בצ'אט", crew_message: "הודעה בחבורה", crew: "חבורה", review: "ביקורת" };
+  const REPORT_REASON = { bullying: "הצקה או השפלה", sexual: "תוכן מיני", threat: "איום או סכנה", fake: "התחזות", spam: "ספאם", other: "משהו אחר" };
+  function renderReports() {
+    const open = (reports || []).filter((r) => !r.handled_at).length;
+    $("reportsTab").textContent = open ? `דיווחים (${open})` : "דיווחים";
+    $("tab-reports").innerHTML = !reports ? NOT_READY : !reports.length ? `<div class="panel-empty">עוד לא נשלחו דיווחים.</div>`
+      : `<div class="table-wrap"><table><thead><tr><th>טופל</th><th>נשלח</th><th>סיבה</th><th>על מה</th><th>מי דווח</th><th>התוכן</th><th>פרטים מהמדווח</th><th>מי דיווח</th></tr></thead><tbody>${reports.map((r) => `
+        <tr style="${r.handled_at ? "opacity:.55" : ""}"><td><input type="checkbox" data-report="${esc(r.id)}" ${r.handled_at ? "checked" : ""} aria-label="טופל"></td>
+        <td>${esc(new Date(r.created_at).toLocaleString("he-IL"))}</td><td><b>${esc(REPORT_REASON[r.reason] || r.reason)}</b></td><td>${esc(REPORT_KIND[r.kind] || r.kind)}</td>
+        <td>${esc(r.reported_name)}${r.account_deleted ? ` <span class="muted">(אין חשבון פעיל)</span>` : ""}</td><td class="wrap">${esc(r.content)}</td><td class="wrap">${esc(r.note)}</td><td>${esc(r.reporter || "החשבון נמחק")}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  async function pressBox(box, name, args, after) {
+    box.disabled = true;
+    try { await callRpc(name, args); await after(); }
+    catch (err) { box.checked = !box.checked; $("dashMsg").textContent = "השמירה נכשלה. אפשר לנסות שוב."; }
+    box.disabled = false;
   }
 
   // ---- Overview ----
@@ -501,7 +572,8 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
         <td>${fmtDate(u.created_at)}</td>
         <td>${esc(u.role)}</td>
         <td>${u.is_private ? "פרטי" : "ציבורי"}</td>
-      </tr>`).join("") || `<tr><td colspan="12" class="muted">אין משתמשים תואמים.</td></tr>`;
+        <td>${testNames ? `<input type="checkbox" data-test="${esc(u.username)}" ${testNames.has(u.username) ? "checked" : ""} aria-label="חשבון בדיקה: ${esc(u.username)}">` : ""}</td>
+      </tr>`).join("") || `<tr><td colspan="13" class="muted">אין משתמשים תואמים.</td></tr>`;
   }
 
   // ---- Users: statistics ----
@@ -947,6 +1019,8 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
   function showTab(name) {
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     $("tab-overview").classList.toggle("hidden", name !== "overview");
+    $("tab-trial").classList.toggle("hidden", name !== "trial");
+    $("tab-reports").classList.toggle("hidden", name !== "reports");
     $("tab-users").classList.toggle("hidden", name !== "users");
     $("tab-ach").classList.toggle("hidden", name !== "ach");
     $("tab-press").classList.toggle("hidden", name !== "press");
@@ -1006,6 +1080,25 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
   $("refreshBtn").addEventListener("click", loadAll);
   $("userSearch").addEventListener("input", renderUsers);
   $("achSearch").addEventListener("input", renderAchRaw);
+  const repaintPeople = () => {
+    dropTests(); renderUsers(); renderAchRaw();
+    if (!$("users-stats").classList.contains("hidden")) renderStats();
+    if (!$("ach-stats").classList.contains("hidden")) renderAchStats();
+  };
+  $("showTests").addEventListener("change", repaintPeople);
+  $("userRows").addEventListener("change", (e) => {
+    const box = e.target.closest("[data-test]"); if (!box) return;
+    pressBox(box, "admin_set_test_account", { p_username: box.dataset.test, p_on: box.checked }, async () => {
+      if (box.checked) testNames.add(box.dataset.test); else testNames.delete(box.dataset.test);
+      repaintPeople(); trial = await callRpc("admin_trial_stats").catch(() => trial); renderTrial();
+    });
+  });
+  $("tab-reports").addEventListener("change", (e) => {
+    const box = e.target.closest("[data-report]"); if (!box) return;
+    pressBox(box, "admin_report_handled", { p_id: box.dataset.report, p_on: box.checked }, () => {
+      reports.find((r) => r.id === box.dataset.report).handled_at = box.checked ? new Date().toISOString() : null; renderReports();
+    });
+  });
   $("pressSearch").addEventListener("input", renderPressRaw);
   $("actSearch").addEventListener("input", renderActRaw);
   $("screenSearch").addEventListener("input", () => screensData && renderScreens());

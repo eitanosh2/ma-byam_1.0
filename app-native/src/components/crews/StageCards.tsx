@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { S, back as navBack, go, isRtl, requestLocation } from "@/lib/app";
+import { S, back as navBack, go, isRtl, requestLocation, useT } from "@/lib/app";
+import { bidiIsolate } from "@/lib/format";
 import {
-  answer, answerMeet, attendees, canGoBackTo, canSkipTo, crewOf, goBackTo, skipTo, eventActivity, eventTitle, isSender, latestStageMsg, stageMsgs, meetCenter, meetLine, meId, shareLoc, startGo, startRate, stageOf,
-  submitReview, RSVP_LABEL, MEET_LABEL, STAGES, type Crew, type CrewEvent, type Member, type MeetAns, type Rsvp, type Stage, type StageMsg,
+  answer, answerMeet, attendees, canGoBackTo, canSkipTo, clockText, crewOf, goBackTo, skipTo, eventActivity, eventTitle, isSender, latestStageMsg, stageMsgs, meetCenter, meetLine, meId, shareLoc, startGo, startRate, stageOf,
+  submitReview, STAGES, type Crew, type CrewEvent, type Member, type MeetAns, type Rsvp, type Stage, type StageMsg,
 } from "@/lib/crews";
 import { googleDirectionsUrl, openUrl } from "@/lib/detail";
 import { asUser } from "@/components/crews/CrewParts";
@@ -18,8 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 
 const STAGE_ICON: Record<Stage, string> = { poll: "users", meet: "clock", go: "pin", rate: "star" };
-const STAGE_NAME: Record<Stage, string> = { poll: "הצבעה: מגיעים?", meet: "תיאום פגישה", go: "היום נפגשים", rate: "איך היה?" };
-const moovitUrl = (lat: number, lng: number, name: string) => `https://moovitapp.com/?to=${encodeURIComponent(name)}&tll=${lat}_${lng}&lang=he`;
+const moovitUrl = (lat: number, lng: number, name: string) => `https://moovitapp.com/?to=${encodeURIComponent(name)}&tll=${lat}_${lng}&lang=${S.lang}`;
 const nameOf = (c: Crew, id: string) => c.members.find(m => m.id === id)?.name || "?";
 
 function Faces({ ms, size = 22 }: { ms: Member[]; size?: number }) {
@@ -37,12 +37,12 @@ export function openStageBack(c: Crew, ev: CrewEvent, k: Stage) {
 
 /** The four stages as a row: done in colour with a check, the current one outlined, the rest quiet. The sender can tap a done step to go back to it. */
 export function StageStepper({ ev }: { ev: CrewEvent }) {
-  const pal = usePal();
-  const cur = STAGES.findIndex(s => s[0] === stageOf(ev));
+  const t = useT(); const pal = usePal();
+  const cur = STAGES.indexOf(stageOf(ev));
   return (
     <View accessibilityRole="progressbar" className="flex-row gap-1.5">
-      {STAGES.map(([k, label], i) => {
-        const done = i < cur, on = i === cur;
+      {STAGES.map((k, i) => {
+        const label: string = t.crStage[k], done = i < cur, on = i === cur;
         const canBack = done && canGoBackTo(ev, k);
         const canSkip = !done && !on && canSkipTo(ev, k);
         const go_ = () => {
@@ -53,13 +53,13 @@ export function StageStepper({ ev }: { ev: CrewEvent }) {
         };
         return (
           <Pressable trackFrom="StageCards" key={k} disabled={!canBack && !canSkip} accessibilityRole={canBack || canSkip ? "button" : undefined}
-            accessibilityLabel={canBack ? `חזרה לשלב ${label}` : canSkip ? `דילוג לשלב ${label}` : label} trackAs={canBack ? "stage_back" : "stage_skip"} noTrack={!canBack && !canSkip} onPress={go_}
+            accessibilityLabel={canBack ? t.crBackTo(label) : canSkip ? t.crSkipTo(label) : label} trackAs={canBack ? "stage_back" : "stage_skip"} noTrack={!canBack && !canSkip} onPress={go_}
             className={"flex-1 items-center gap-1 rounded-xl border py-2 " + (on ? "border-primary bg-accent" : "border-border bg-card") + (canBack ? " active:opacity-70" : "")} style={{ opacity: !done && !on ? 0.6 : 1 }}>
             <View className={"size-6 items-center justify-center rounded-full " + (done ? "bg-primary" : on ? "border border-primary" : "bg-secondary")}>
               {done ? <Icon name="check" size={13} color={pal["accent-ink"]} strokeWidth={2.6} /> : <Icon name={STAGE_ICON[k]} size={13} color={on ? pal.accent : pal["ink-faint"]} />}
             </View>
             <Text size={12} weight={on ? "700" : "600"} numberOfLines={1} className={on ? "text-primary" : "text-ink-soft"}>{label}</Text>
-            {canBack ? <Text size={10.5} className="text-ink-faint">חזרה</Text> : canSkip ? <Text size={10.5} className="text-ink-faint">דילוג</Text> : null}
+            {canBack ? <Text size={10.5} className="text-ink-faint">{t.crBack}</Text> : canSkip ? <Text size={10.5} className="text-ink-faint">{t.crSkip}</Text> : null}
           </Pressable>
         );
       })}
@@ -96,11 +96,11 @@ function AnswerRows<K extends string>({ options, mine, who, onPick, total }: { o
   );
 }
 
-const POLL_OPTS = [["yes", RSVP_LABEL.yes], ["maybe", RSVP_LABEL.maybe], ["no", RSVP_LABEL.no]] as const;
-const MEET_OPTS = [["ok", MEET_LABEL.ok], ["cancel", MEET_LABEL.cancel], ["bad", MEET_LABEL.bad]] as const;
+const pollOpts = (t: any) => (["yes", "maybe", "no"] as const).map(k => [k, t.crRsvp[k] as string] as const);
+const meetOpts = (t: any) => (["ok", "cancel", "bad"] as const).map(k => [k, t.crMeetAns[k] as string] as const);
 
 function PollBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean; snap?: Record<string, Rsvp> }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const rsvp = snap || ev.rsvp;
   const by = (k: Rsvp) => c.members.filter(m => (rsvp[m.id] ?? null) === k);
   const answered = c.members.filter(m => rsvp[m.id] != null).length;
@@ -108,15 +108,15 @@ function PollBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean
   return (
     <View className="gap-3">
       {a ? <ActivityMini a={a} /> : null}
-      <Text size={13} className="text-ink-soft">{live ? "מגיעים? בחירת תשובה אחת, אפשר לשנות." : "ההצבעה נסגרה"} · {answered} מתוך {c.members.length} ענו</Text>
-      <AnswerRows options={POLL_OPTS} mine={rsvp[meId()] ?? null} who={k => by(k)} total={answered} onPick={live ? k => answer(ev, k) : undefined} />
-      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="מעבר לתיאום פגישה" trackAs="go_to_meet" onPress={() => go("crew", { crewId: c.id, eventId: ev.id, view: "meet" })}><Icon name="clock" size={16} color={pal.ink} /></Button> : null}
+      <Text size={13} className="text-ink-soft">{live ? t.crPollLive : t.crPollClosed} · {t.crAnswered(answered, c.members.length)}</Text>
+      <AnswerRows options={pollOpts(t)} mine={rsvp[meId()] ?? null} who={k => by(k)} total={answered} onPick={live ? k => answer(ev, k) : undefined} />
+      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label={t.crToMeet} trackAs="go_to_meet" onPress={() => go("crew", { crewId: c.id, eventId: ev.id, view: "meet" })}><Icon name="clock" size={16} color={pal.ink} /></Button> : null}
     </View>
   );
 }
 
 function MeetBody({ c, ev, msg, live, snap }: { c: Crew; ev: CrewEvent; msg: StageMsg; live: boolean; snap?: Record<string, MeetAns | null> }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const m = msg.meet;
   const ans = snap || ev.meetRsvp || {};
   const coming = c.members.filter(x => ev.rsvp[x.id] === "yes" || ev.rsvp[x.id] === "maybe" || ans[x.id] != null);
@@ -126,8 +126,8 @@ function MeetBody({ c, ev, msg, live, snap }: { c: Crew; ev: CrewEvent; msg: Sta
   if (!m) {
     return (
       <View className="gap-3">
-        <Text className="text-ink-soft">{isSender(ev) ? "בחרו מקום ושעה, ואז כולם יאשרו." : `${nameOf(c, ev.senderId || "")} בוחר מקום ושעה…`}</Text>
-        {live && isSender(ev) ? <Button trackFrom="StageCards" label="בחירת מקום ושעה" trackAs="pick_place_time" onPress={openEditor}><Icon name="pin" size={16} color={pal["accent-ink"]} /></Button> : null}
+        <Text className="text-ink-soft">{isSender(ev) ? t.crPickThenApprove : t.crPicking(bidiIsolate(nameOf(c, ev.senderId || "")))}</Text>
+        {live && isSender(ev) ? <Button trackFrom="StageCards" label={t.crPickPlaceTime} trackAs="pick_place_time" onPress={openEditor}><Icon name="pin" size={16} color={pal["accent-ink"]} /></Button> : null}
       </View>
     );
   }
@@ -139,19 +139,19 @@ function MeetBody({ c, ev, msg, live, snap }: { c: Crew; ev: CrewEvent; msg: Sta
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-1.5"><Icon name="clock" size={15} color={pal.ink} /><Text weight="700" className="flex-1">{meetLine({ ...ev, meet: m })}</Text></View>
-      {changed ? <Text size={12.5} weight="700" className="text-primary">המקום או הזמן שונו, צריך לאשר שוב.</Text> : null}
+      {changed ? <Text size={12.5} weight="700" className="text-primary">{t.crChangedAgain}</Text> : null}
       <View className="h-[150px] overflow-hidden rounded-2xl border border-border">
-        <ActivityMap pins={[{ key: "meet", lat: ctr.lat, lng: ctr.lng, color: pal.accent }]} fitPoints={[[ctr.lat, ctr.lng]]} fitKey={`m-${msg.at}`} maxZoom={16} interactive={false} accessibilityLabel="נקודת המפגש" />
+        <ActivityMap pins={[{ key: "meet", lat: ctr.lat, lng: ctr.lng, color: pal.accent }]} fitPoints={[[ctr.lat, ctr.lng]]} fitKey={`m-${msg.at}`} maxZoom={16} interactive={false} accessibilityLabel={t.crPointMap} />
       </View>
-      <AnswerRows options={MEET_OPTS} mine={mine} who={by} total={coming.length} onPick={live && coming.some(x => x.id === meId()) ? k => answerMeet(ev, k) : undefined} />
-      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="שינוי מקום או שעה" trackAs="change_place_time" onPress={openEditor}><Icon name="pencil" size={15} color={pal.ink} /></Button> : null}
-      {live && isSender(ev) && (ev.meetVersion || 0) > 0 ? <Button trackFrom="StageCards" variant="outline" label="מעבר להיפגשות" trackAs="go_to_go" onPress={() => startGo(c, ev)}><Icon name="pin" size={15} color={pal.ink} /></Button> : null}
+      <AnswerRows options={meetOpts(t)} mine={mine} who={by} total={coming.length} onPick={live && coming.some(x => x.id === meId()) ? k => answerMeet(ev, k) : undefined} />
+      {live && isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label={t.crChangePlan} trackAs="change_place_time" onPress={openEditor}><Icon name="pencil" size={15} color={pal.ink} /></Button> : null}
+      {live && isSender(ev) && (ev.meetVersion || 0) > 0 ? <Button trackFrom="StageCards" variant="outline" label={t.crToGo} trackAs="go_to_go" onPress={() => startGo(c, ev)}><Icon name="pin" size={15} color={pal.ink} /></Button> : null}
     </View>
   );
 }
 
 function GoBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean; snap?: string[] }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const who = snap ? c.members.filter(m => snap.includes(m.id)) : attendees(c, ev);
   const ctr = meetCenter(ev);
   const locs = ev.locs || {};
@@ -175,24 +175,24 @@ function GoBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean; 
       {live ? (
         <>
           <View className="h-[220px] overflow-hidden rounded-2xl border border-border">
-            <ActivityMap pins={pins} fitPoints={pins.map(p => [p.lat, p.lng] as [number, number])} fitKey={`go-${ev.id}-${pins.length}`} maxZoom={16} interactive accessibilityLabel="מפה: נקודת המפגש והמיקום שלך" />
+            <ActivityMap pins={pins} fitPoints={pins.map(p => [p.lat, p.lng] as [number, number])} fitKey={`go-${ev.id}-${pins.length}`} maxZoom={16} interactive accessibilityLabel={t.crGoMap} />
           </View>
-          <Text size={12.5} className="text-ink-soft">המיקום שלך מופיע על המפה רק אצלך, ולא נשלח לאף אחד.</Text>
+          <Text size={12.5} className="text-ink-soft">{t.crLocPrivate}</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button trackFrom="StageCards" size="sm" variant={sharing ? "default" : "outline"} label={sharing ? "הסתרת המיקום שלי" : "הצגת המיקום שלי"} trackAs="share_location" onPress={toggle}><Icon name="locate" size={15} color={sharing ? pal["accent-ink"] : pal.ink} /></Button>
+            <Button trackFrom="StageCards" size="sm" variant={sharing ? "default" : "outline"} label={sharing ? t.crHideLoc : t.crShowLoc} trackAs="share_location" onPress={toggle}><Icon name="locate" size={15} color={sharing ? pal["accent-ink"] : pal.ink} /></Button>
             <Button trackFrom="StageCards" size="sm" variant="outline" label="Google Maps" trackAs="google_maps" onPress={() => openUrl(googleDirectionsUrl(ctr.lat, ctr.lng))}><Icon name="map" size={15} color={pal.ink} /></Button>
             <Button trackFrom="StageCards" size="sm" variant="outline" label="Moovit" trackAs="moovit" onPress={() => openUrl(moovitUrl(ctr.lat, ctr.lng, ev.meet.place || eventTitle(ev)))}><Icon name="send" size={15} color={pal.ink} /></Button>
           </View>
-          {isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label="סיום האירוע" trackAs="end_event" onPress={() => startRate(c, ev)}><Icon name="check" size={16} color={pal.ink} /></Button> : null}
+          {isSender(ev) ? <Button trackFrom="StageCards" variant="outline" label={t.crEndEvent} trackAs="end_event" onPress={() => startRate(c, ev)}><Icon name="check" size={16} color={pal.ink} /></Button> : null}
         </>
       ) : null}
-      <View className="flex-row items-center gap-2"><Faces ms={who} /><Text size={12.5} className="text-ink-soft">{who.length} אישרו הגעה</Text></View>
+      <View className="flex-row items-center gap-2"><Faces ms={who} /><Text size={12.5} className="text-ink-soft">{t.crApproved(who.length)}</Text></View>
     </View>
   );
 }
 
 function RateBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean; snap?: StageMsg["snap"] }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const reviews = snap?.reviews || ev.reviews || {};
   const came = attendees(c, ev);
   const canRate = live && came.some(m => m.id === meId());
@@ -203,17 +203,17 @@ function RateBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean
     <View className="gap-3">
       {canRate && !done ? (
         <View className="gap-2.5">
-          <Text className="text-ink-soft">מי שהגיע יכול לדרג. הדירוג והתגובה יופיעו בדף הפעילות, לא בחבורה.</Text>
+          <Text className="text-ink-soft">{t.crRateHint}</Text>
           <View accessibilityRole="radiogroup" className="flex-row gap-1.5">
             {[1, 2, 3, 4, 5].map(n => (
               <Pressable trackFrom="StageCards" key={n} accessibilityRole="radio" accessibilityLabel={`${n}`} accessibilityState={{ checked: stars === n }} trackAs={"rate_" + n} noTrack onPress={() => setStars(n)} hitSlop={4}>
                 <Icon name="star" size={34} color={n <= stars ? pal.gold || pal.accent : pal["ink-faint"]} strokeWidth={2} />
               </Pressable>))}
           </View>
-          <Input value={text} onChangeText={setText} maxLength={100} placeholder="תגובה (לא חובה)" />
-          <Button trackFrom="StageCards" disabled={!stars} label="פרסום הדירוג" trackAs="publish_rating" onPress={() => submitReview(ev, stars, text)}><Icon name="check" size={16} color={pal["accent-ink"]} /></Button>
+          <Input value={text} onChangeText={setText} maxLength={100} placeholder={t.crCommentPh} />
+          <Button trackFrom="StageCards" disabled={!stars} label={t.crPublishRate} trackAs="publish_rating" onPress={() => submitReview(ev, stars, text)}><Icon name="check" size={16} color={pal["accent-ink"]} /></Button>
         </View>
-      ) : canRate ? <Text className="text-ink-soft">תודה, הדירוג שלך נוסף לדף הפעילות.</Text> : <Text className="text-ink-soft">{live ? "רק מי שאישר הגעה יכול לדרג." : "הדירוג נסגר."}</Text>}
+      ) : canRate ? <Text className="text-ink-soft">{t.crRateThanks}</Text> : <Text className="text-ink-soft">{live ? t.crRateOnly : t.crRateClosed}</Text>}
       {Object.entries(reviews).map(([id, r]) => (
         <View key={id} className="gap-0.5 rounded-xl bg-secondary px-3 py-2">
           <View className="flex-row items-center gap-1.5"><Text weight="700" size={13}>{nameOf(c, id)}</Text><Text size={13} className="text-ink-soft">{"★".repeat(r.stars)}</Text></View>
@@ -225,7 +225,7 @@ function RateBody({ c, ev, live, snap }: { c: Crew; ev: CrewEvent; live: boolean
 
 /** Going back to the vote or to meeting up: the stage as the sender will reopen it, and a button that does it. Nothing changes until it's pressed. */
 export function StageBackEditor({ c, ev, stage }: { c: Crew; ev: CrewEvent; stage: Stage }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const [vote, setVote] = useState<Rsvp>(ev.rsvp[meId()] ?? null);
   const done = () => {
     goBackTo(c, ev, stage);
@@ -236,18 +236,18 @@ export function StageBackEditor({ c, ev, stage }: { c: Crew; ev: CrewEvent; stag
     <View className="gap-3 rounded-2xl border bg-card p-3.5" style={{ borderColor: pal.accent }}>
       <View className="flex-row items-center gap-2.5">
         <View className="size-[34px] items-center justify-center rounded-full" style={{ backgroundColor: pal.accent }}><Icon name={STAGE_ICON[stage]} size={17} color={pal["accent-ink"]} /></View>
-        <Text display weight="800" size={16} className="flex-1">חזרה לשלב: {STAGE_NAME[stage]}</Text>
+        <Text display weight="800" size={16} className="flex-1">{t.crBackToName(t.crStageName[stage])}</Text>
       </View>
       {stage === "poll" ? <>
-        <Text size={13} className="text-ink-soft">ההצבעה תיפתח שוב לכולם, והתשובות שכבר ניתנו נשמרות. אפשר לשנות כאן את התשובה שלך.</Text>
-        <AnswerRows options={POLL_OPTS} mine={vote} who={k => c.members.filter(m => (m.id === meId() ? vote : ev.rsvp[m.id] ?? null) === k)} total={c.members.filter(m => (m.id === meId() ? vote : ev.rsvp[m.id]) != null).length} onPick={k => setVote(k)} />
+        <Text size={13} className="text-ink-soft">{t.crBackPollHint}</Text>
+        <AnswerRows options={pollOpts(t)} mine={vote} who={k => c.members.filter(m => (m.id === meId() ? vote : ev.rsvp[m.id] ?? null) === k)} total={c.members.filter(m => (m.id === meId() ? vote : ev.rsvp[m.id]) != null).length} onPick={k => setVote(k)} />
       </> : <>
-        <Text size={13} className="text-ink-soft">השלב ייפתח שוב לכולם, עם המקום והשעה שנקבעו.</Text>
+        <Text size={13} className="text-ink-soft">{t.crBackGoHint}</Text>
         <View className="flex-row items-center gap-1.5"><Icon name="pin" size={15} color={pal.ink} /><Text weight="700" className="flex-1">{meetLine(ev)}</Text></View>
-        <View className="flex-row items-center gap-2"><Faces ms={attendees(c, ev)} /><Text size={12.5} className="text-ink-soft">{attendees(c, ev).length} אישרו הגעה</Text></View>
+        <View className="flex-row items-center gap-2"><Faces ms={attendees(c, ev)} /><Text size={12.5} className="text-ink-soft">{t.crApproved(attendees(c, ev).length)}</Text></View>
       </>}
-      <Button trackFrom="StageCards" label={stage === "poll" ? "סיום וחזרה להצבעה" : "חזרה לשלב ההיפגשות"} trackAs="stage_back_done" onPress={done}><Icon name="check" size={16} color={pal["accent-ink"]} /></Button>
-      <Button trackFrom="StageCards" variant="outline" label="ביטול" trackAs="stage_back_cancel" onPress={() => navBack()} />
+      <Button trackFrom="StageCards" label={stage === "poll" ? t.crBackPollDone : t.crBackGoDone} trackAs="stage_back_done" onPress={done}><Icon name="check" size={16} color={pal["accent-ink"]} /></Button>
+      <Button trackFrom="StageCards" variant="outline" label={t.crCancel} trackAs="stage_back_cancel" onPress={() => navBack()} />
     </View>
   );
 }
@@ -256,12 +256,12 @@ export function StageBackEditor({ c, ev, stage }: { c: Crew; ev: CrewEvent; stag
  * One stage message in the crew chat. The newest of an event is open (`live`); older ones shrink and fade, and a tap opens what had been collected.
  */
 export function StageCard({ c, ev, msg }: { c: Crew; ev: CrewEvent; msg: StageMsg }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const live = latestStageMsg(c, ev) === msg;
   const [open, setOpen] = useState(false);
-  const time = new Date(msg.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
-  const title = msg.stage === "meet" && (msg.version || 0) > 1 ? "עדכון: מקום או שעה" : STAGE_NAME[msg.stage];
-  const summary = msg.stage === "poll" ? eventTitle(ev) : msg.stage === "meet" ? (msg.meet ? meetLine({ ...ev, meet: msg.meet }) : "בחירת מקום ושעה") : msg.stage === "go" ? meetLine(ev) : eventTitle(ev);
+  const time = clockText(msg.at);
+  const title = msg.stage === "meet" && (msg.version || 0) > 1 ? t.crPlanUpdate : t.crStageName[msg.stage];
+  const summary = msg.stage === "poll" ? eventTitle(ev) : msg.stage === "meet" ? (msg.meet ? meetLine({ ...ev, meet: msg.meet }) : t.crPickPlaceTime) : msg.stage === "go" ? meetLine(ev) : eventTitle(ev);
   const showBody = live || open;
   const newestOfStage = stageMsgs(c, ev.id).filter(m => m.stage === msg.stage).slice(-1)[0] === msg;
   const canBack = !live && newestOfStage && canGoBackTo(ev, msg.stage);
@@ -280,11 +280,11 @@ export function StageCard({ c, ev, msg }: { c: Crew; ev: CrewEvent; msg: StageMs
         <Text size={11} className="text-ink-faint">{time}</Text>
       </Pressable>
       {canBack ? (
-        <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityLabel={`חזרה לשלב ${STAGE_NAME[msg.stage]}`} trackAs="stage_back_card" onPress={() => openStageBack(c, ev, msg.stage)} hitSlop={6}
+        <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityLabel={t.crBackTo(t.crStageName[msg.stage])} trackAs="stage_back_card" onPress={() => openStageBack(c, ev, msg.stage)} hitSlop={6}
           className="flex-row items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 active:opacity-70">
-          <Icon name="repeat" size={12} color={pal.ink} /><Text size={12} weight="700">חזרה</Text>
+          <Icon name="repeat" size={12} color={pal.ink} /><Text size={12} weight="700">{t.crBack}</Text>
         </Pressable>) : null}
-      {live ? <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityLabel="דף הפעילות" trackAs="event_page" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })} hitSlop={8}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} /></Pressable> : null}
+      {live ? <Pressable trackFrom="StageCards" accessibilityRole="button" accessibilityLabel={t.crEventPage} trackAs="event_page" onPress={() => go("crew", { crewId: c.id, eventId: ev.id })} hitSlop={8}><Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} /></Pressable> : null}
       </View>
       {showBody ? (
         <View className="mt-3">

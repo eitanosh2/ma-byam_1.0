@@ -4,6 +4,20 @@ Last full end-to-end pass: **2026-09-17**. Reviews added and verified **2026-09-
 
 ---
 
+## The trial run (2026-12-24, branch `trial-run`)
+
+What the trial has to show: interactions, invitations and attendance by Jerusalem teens aged 12-18, on the web app. State: built and tested locally; see the end of this section for what is live.
+
+- **Migration `20261224120000_trial_run.sql`** hides nine wrong listings for good (`activities.hidden_reason`, a trigger keeps the collector from publishing them again), repairs the Ramot jazz row, retires activities after their end date, and holds the database side of everything below. **Applying it marks every account that exists at that moment as a test account** (`test_accounts`); the dashboard's users tab changes that per account.
+- **Going / I was there** (`components/detail/Attendance.tsx`; `canMarkGoing`, `canMarkWent`, `toggleGoing`, `toggleWent`, `loadFriendMarks` in `lib/app.ts`): stored in `user_actions` (`going`, `went`), readable only through `friends_attendance()`, which returns people who follow each other with approval. One-way followers see nothing. Self-reported; there is no attendance check.
+- **Every shared link names the sharer** (`withSharer()` adds `&by=<username>`). `rememberInviteFrom()` keeps it with where it came from (`mb_invite_via`: app / activity / crew) until this device signs up.
+- **Safety** (`lib/safety.ts`, `components/safety/SafetySheet.tsx`): report, block, leave a chat, delete the account. Reports carry a copy of the reported text and are read on the dashboard's reports tab: **someone has to look at it during the trial**. `deleteAccount()` removes the pictures first, then calls `delete_my_account()`.
+- **Back button** (`lib/backNav.ts`): one list of what "back" closes, for Android and for browsers (one spare history entry). A new overlay has to be added to `canGoBack()` and `goBackOnce()`; a step inside a screen uses `onInnerBack()`.
+- **Notifications**: `wentAsk`, `inviteJoined`, and `savedSoon` from the server (`push_activity_reminders()`, hourly, acts at 17:00 and 21:00). `send-push` must be redeployed with the new texts.
+- **Strings**: `lib/crewStrings.ts` (crews and chats in four languages) and `lib/trialStrings.ts`. The Arabic and Russian were not read by a native speaker.
+- **Dashboard**: tabs "הניסוי" (`admin_trial_stats`) and "דיווחים" (`admin_reports_list`). Only real accounts are counted; the presses and activities tabs still include test accounts.
+- **Order when going live**: migration, then `send-push` and `scrape-activities`, then the site.
+
 ## What this is
 
 A youth activities / clubs / events discovery PWA for teens in Jerusalem. A working prototype: a real Supabase backend behind a single-file HTML/CSS/JS frontend on GitHub Pages. No build step, no framework.
@@ -216,7 +230,7 @@ An Expo (SDK 58) + Expo Router + NativeWind 4 app, one codebase for iOS, Android
 
 The only frontend is `app-native/` (Expo / React Native, web included). The Vite web port (`src/`, `vite.config.ts`, root `index.html`) was deleted; the old single-file site lives on branch `the-old-version`. `docs/` now holds the Expo **web export** of the app (base path `/ma-byam_1.0`), so GitHub Pages serves the same app as the phone build.
 
-Rebuild the site: `npm run build:web` (exports to `dist-native-web/`), then copy `_expo/`, `assets/` (stage with `git add -f docs/_expo docs/assets`: the fonts sit under a `node_modules` path that .gitignore skips), `favicon.ico`, `metadata.json`, `sw.js` and `index.html` into `docs/` (keep `docs/manifest.json` and `docs/icons/`; re-add the manifest/apple-touch-icon/theme-color `<link>`s to the copied `index.html`).
+Rebuild the site: `npm run export:web` (exports to `dist-native-web/`), then copy `_expo/`, `assets/` (stage with `git add -f docs/_expo docs/assets`: the fonts sit under a `node_modules` path that .gitignore skips), `favicon.ico`, `metadata.json`, `sw.js` and `index.html` into `docs/` (keep `docs/manifest.json` and `docs/icons/`; re-add the manifest/apple-touch-icon/theme-color `<link>`s to the copied `index.html`).
 Types come from the database's `activity_type`; guests see all four tabs and get a "log in" screen on Favorites, Social and Profile.
 
 ## Crews, chats and notifications in the database (2026-12-23)

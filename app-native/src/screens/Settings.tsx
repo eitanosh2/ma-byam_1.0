@@ -11,6 +11,7 @@ import { Seg } from "@/components/settings/Seg";
 import { PushCard, Toggle } from "@/components/notifs/NotifParts";
 import { groupOn, notifPrefs, setGroup, setNotifPrefs } from "@/lib/notifPrefs";
 import { pushState } from "@/lib/push";
+import { BlockedList, DeleteAccount } from "@/components/settings/AccountSafety";
 import type { NGroup } from "@/lib/notifTexts";
 import { Text } from "@/components/ui/text";
 import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
@@ -140,6 +141,13 @@ export default function SettingsScreen() {
             <Seg trackAs="achievement_sound" value={S.achSound ? "on" : "off"} onChange={v => setAchSound(v === "on")}
               options={[{ value: "on", label: t.soundOn }, { value: "off", label: t.soundOff }]} />
           </Row>
+        </Group>
+      )}
+
+      {loggedIn && (
+        <Group label={t.accountGroup}>
+          <Row stack title={t.sfBlockedTitle}><BlockedList /></Row>
+          <Row stack title={t.dlTitle} hint={t.dlHint}><DeleteAccount /></Row>
         </Group>
       )}
 

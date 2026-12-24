@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { useApp, followedFavoritesFor, L } from "@/lib/app";
+import { S, useApp, followedFavoritesFor, L } from "@/lib/app";
 import { displayNameOf, bidiIsolate } from "@/lib/format";
 import { Text } from "@/components/ui/text";
 import { MiniAvatar } from "./MiniAvatar";
@@ -17,10 +17,11 @@ export function BoldMarkup({ html, size = 12.5, className }: { html: string; siz
   );
 }
 
-/** Friends who saved this: names (bidi-isolated) + overlapping mini avatars. Independent of whether the viewer saved it too. */
+/** Friends who are going, or else friends who saved this: names (bidi-isolated) + overlapping mini avatars. Independent of whether the viewer saved it too. */
 export function FriendsMeta({ id, className }: { id: string; className?: string }) {
   useApp();
-  const users = followedFavoritesFor(id);
+  const going = S.friendMarks.get(id)?.going || [];
+  const users = going.length ? going : followedFavoritesFor(id);
   if (!users.length) return null;
   const shown = users.slice(0, 3);
   const names = shown.map(u => bidiIsolate(displayNameOf(u) || "?"));
@@ -29,7 +30,7 @@ export function FriendsMeta({ id, className }: { id: string; className?: string 
       <View className="flex-row">
         {shown.map((u, i) => <View key={u.id} style={i > 0 ? { marginStart: -8 } : undefined}><MiniAvatar u={u} size={19} ring /></View>)}
       </View>
-      <BoldMarkup html={L().savedByLine(names, users.length)} />
+      <BoldMarkup html={(going.length ? L().goingLine : L().savedByLine)(names, users.length)} />
     </View>
   );
 }

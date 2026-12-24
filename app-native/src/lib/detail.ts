@@ -2,7 +2,7 @@
 import { Alert, Linking, Platform, Share } from "react-native";
 import { PALETTE } from "@/theme";
 import { useScheme } from "@/components/shared/Svg";
-import { S, notify } from "@/lib/app";
+import { S, notify, withSharer } from "@/lib/app";
 
 /** Palette hex values for the current light/dark scheme (SVG strokes, map pins and other places a class cannot reach). */
 export function useColors(): Record<string, string> {
@@ -18,7 +18,7 @@ export function openUrl(url: string) {
 /** The public address of the site; an activity opens from it with ?a=<id>. */
 export const SHARE_BASE = "https://eitanosh2.github.io/ma-byam_1.0/";
 /** The link that opens one activity's own page. */
-export const activityLink = (a: any) => SHARE_BASE + "?a=" + encodeURIComponent(a.id);
+export const activityLink = (a: any) => withSharer(SHARE_BASE + "?a=" + encodeURIComponent(a.id));
 
 /** Opens the system share sheet (every app that accepts text: WhatsApp, Telegram, SMS, mail, copy…) with a message and the activity's link.
  *  Browsers without a share sheet (most computers) get the app's own list of apps instead (ShareOutSheet). */

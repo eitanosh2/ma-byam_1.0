@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { pendingInvite } from "@/lib/crews";
 import { View, useWindowDimensions } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import { S, useT, goRoot } from "@/lib/app";
@@ -47,7 +48,7 @@ export default function QuizScreen() {
 
   const persist = async () => { setBusy(true); try { await saveQuizProgress(q); } finally { setBusy(false); } };
   const goStep = async (n: number) => { await persist(); set({ step: n }); };
-  const enter = () => goRoot("home");
+  const enter = () => goRoot(pendingInvite() ? "social" : "home"); // whoever came by a crew link goes on to it
   const skip = async () => { await persist(); enter(); };
 
   const Skip = () => (

@@ -7,9 +7,10 @@ import { fmtDate } from "@/lib/format";
 import { confirmAsync, useColors } from "@/lib/detail";
 import { FillIcon, dirStyle } from "@/components/detail/parts";
 import { Icon } from "@/components/shared/Svg";
-import { Text } from "@/components/ui/text";
+import { Text, bodyFamily } from "@/components/ui/text";
 import { EmptyState, Scene } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
+import { FlagButton } from "@/components/safety/SafetySheet";
 import { textScale } from "@/lib/scale";
 
 export const REVIEW_MAX = 100;
@@ -141,6 +142,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
                       <Text display weight={named ? "700" : "400"} size={13.5} className={named ? "" : "text-ink-soft"}>{named ? r.display_name : t.anonymousName}</Text>
                       <Stars value={r.rating} size={14} />
                       <Text size={11.5} className="ms-auto text-ink-faint">{fmtDate(String(r.created_at).slice(0, 10), S.lang)}</Text>
+                      {r.id !== mine?.id ? <FlagButton target={{ kind: "review", ref: r.id, name: named ? r.display_name : t.anonymousName }} /> : null}
                     </View>
                     {r.body ? <Text size={14} style={dirStyle()}>{r.body}</Text> : null}
                   </View>
@@ -162,7 +164,7 @@ export function ReviewsBlock({ activityId }: { activityId: string }) {
               <TextInput multiline maxLength={REVIEW_MAX} placeholder={t.reviewPlaceholder} placeholderTextColor={pal["ink-faint"]} accessibilityLabel={t.reviewBodyLabel}
                 value={draft.body} onChangeText={v => setDraft(d => ({ ...d, body: v }))}
                 className="min-h-[74px] rounded-2xl border border-input bg-card px-4 py-3 text-foreground"
-                style={{ fontFamily: "Assistant_400Regular", fontSize: 15 * textScale(), ...dirStyle(), textAlignVertical: "top" }} />
+                style={{ fontFamily: bodyFamily(S.lang), fontSize: 15 * textScale(), ...dirStyle(), textAlignVertical: "top" }} />
               <View className="flex-row items-center justify-between gap-3">
                 <Pressable trackFrom="ReviewsBlock" accessibilityRole="checkbox" accessibilityState={{ checked: draft.anonymous }} trackAs="review_anonymous" onPress={() => setDraft(d => ({ ...d, anonymous: !d.anonymous }))}
                   className="flex-row items-center gap-2">

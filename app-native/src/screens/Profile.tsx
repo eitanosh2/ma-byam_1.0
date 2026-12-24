@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { onInnerBack } from "@/lib/backNav";
 import { Alert, Platform, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import * as ImagePicker from "expo-image-picker";
@@ -56,6 +57,9 @@ export default function ProfileScreen() {
     setBaseline(profileEditSnapshot(next, ""));
     setMode("edit");
   };
+
+  // the phone's back button: out of the details or the achievements first. Out of the edit form, the form's own way out asks about unsaved changes.
+  useEffect(() => { if (mode === "details" || mode === "achievements") return onInnerBack(() => { setMode("view"); return true; }); }, [mode]);
 
   if (!ps) return <View className="p-6 items-center"><Dots /></View>;
   if (mode === "view") return <ProfileView ps={ps} counts={counts} onMode={setMode} />;
@@ -226,6 +230,8 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
     if (Platform.OS === "web") { if (typeof window !== "undefined" && window.confirm(t.discardPrompt)) onLeave(); return; }
     Alert.alert(t.discardPrompt, undefined, [{ text: t.cancelBtn, style: "cancel" }, { text: t.discardBtn, style: "destructive", onPress: onLeave }]);
   };
+  const cancelNow = useRef(cancel); cancelNow.current = cancel;
+  useEffect(() => onInnerBack(() => { cancelNow.current(); return true; }), []);
   const toggle = (key: "interestTopics" | "activityTypes", v: string) =>
     set({ [key]: ps[key].includes(v) ? ps[key].filter(x => x !== v) : [...ps[key], v] } as any);
 

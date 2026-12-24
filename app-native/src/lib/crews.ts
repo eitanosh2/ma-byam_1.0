@@ -10,10 +10,10 @@
 // only ever my own (my events, answers, messages); membership goes through the crew_* functions.
 // Crews made before that, kept only on this device (store key mb_crews_v1), wait in localCrews() until their maker shares them.
 // Live location is the exception: it stays on the device.
-import { S, notify, showNotice, activityById, checkAchievements, go } from "./app";
+import { S, L, notify, showNotice, activityById, checkAchievements, go, withSharer } from "./app";
 import { sb } from "./supabase";
 import { store } from "./storage";
-import { displayNameOf } from "./format";
+import { displayNameOf, bidiIsolate, LOCALE_TAG } from "./format";
 import { inCloud, newId, queue, pull, type Op } from "./cloud";
 
 export type Rsvp = "yes" | "maybe" | "no" | null;
@@ -51,11 +51,8 @@ export type Step = "activity" | "who" | "meet" | "chat";
 export type Status = "open" | "cancelled" | "waiting";
 
 const KEY = "mb_crews_v1";
-export const STAGES: [Stage, string][] = [["poll", "הצבעה"], ["meet", "תיאום"], ["go", "היפגשות"], ["rate", "דירוג"]];
-export const MEET_LABEL = { ok: "אישור הגעה", cancel: "ביטול הגעה", bad: "הזמן או המקום לא נוח" } as const;
-export const STEPS: [Step, string][] = [["activity", "הפעילות"], ["who", "מי מגיע"], ["meet", "מתי ואיפה"], ["chat", "צ׳אט"]];
-export const RSVP_LABEL = { yes: "אגיע", maybe: "אולי", no: "לא אגיע" } as const;
-export const STATUS_LABEL: Record<Status, string> = { open: "פתוח", cancelled: "בוטל", waiting: "מחכים לתשובות" };
+/** In order. Their names, like every label here, are in crewStrings.ts. */
+export const STAGES: Stage[] = ["poll", "meet", "go", "rate"];
 
 let crews: Crew[] | null = null;
 let loadedAs = ""; // which copy `crews` holds: this device's own, or one account's
@@ -82,6 +79,24 @@ function save() {
 // ---- my rows, and which of them changed ----
 /** The app's own lines in an activity's chat; crew_messages_add in the migration lists the same ones. */
 const FIXED_LINES = /^(פעילות חדשה נפתחה בחבורה|ההצבעה נפתחה|תיאום פגישה|היום נפגשים|הפעילות הסתיימה, אפשר לדרג|הפעילות בוטלה, אף אחד לא מגיע|הפעילות נפתחה מחדש|חזרה לשלב "(הצבעה|תיאום|היפגשות|דירוג)")$/;
+const STORED_STAGE: Record<Stage, string> = { poll: "הצבעה", meet: "תיאום", go: "היפגשות", rate: "דירוג" };
+const backLine = (st: Stage) => `חזרה לשלב "${STORED_STAGE[st]}"`;
+/** Those lines, and the ones the server writes (crew_say in the migration), as they are stored: always in Hebrew. */
+const SYS_LINES = new Map([
+  ["החבורה נוצרה", "crSysMade"], ["פעילות חדשה נפתחה בחבורה", "crSysNewEvent"], ["ההצבעה נפתחה", "crSysPoll"], ["תיאום פגישה", "crSysMeet"], ["היום נפגשים", "crSysGo"],
+  ["הפעילות הסתיימה, אפשר לדרג", "crSysRate"], ["הפעילות בוטלה, אף אחד לא מגיע", "crSysCancelled"], ["הפעילות נפתחה מחדש", "crSysReopened"],
+]);
+const SYS_NAMED: [string, string][] = [["נשלחה הזמנה ל", "crSysInvited"], ["חבר חדש בחבורה: ", "crSysJoined"], ["חבר הוסר מהחבורה: ", "crSysRemoved"], ["עזיבה: ", "crSysLeft"]];
+/** A stored system line in the current language. Only for showing it: the stored text never changes. Unknown text comes back as it is. */
+export function sysLine(text: string): string {
+  const t = L();
+  const fixed = SYS_LINES.get(text);
+  if (fixed) return t[fixed];
+  const back = STAGES.find(k => text === backLine(k));
+  if (back) return t.crSysBack(t.crStage[back]);
+  const named = SYS_NAMED.find(([start]) => text.startsWith(start) && text.length > start.length);
+  return named ? t[named[1]](bidiIsolate(text.slice(named[0].length))) : text;
+}
 const iso = (at: number) => new Date(at).toISOString();
 const stageId = (c: Crew, m: StageMsg) => {
   const id = [m.eventId, m.stage, ...(m.stage === "meet" ? [m.version || 1] : [])].join(":");
@@ -298,7 +313,7 @@ export function leaveCrew(c: Crew) {
   else if (!c.admins.length) { c.admins = [c.members[0].id]; c.adminId = c.members[0].id; }
   else if (c.adminId === me) c.adminId = c.admins[0];
   save();
-  showNotice({ title: `עזבת את "${c.name}"` });
+  showNotice({ title: L().crLeft(bidiIsolate(c.name)) });
 }
 
 export function newEvent(c: Crew): CrewEvent {
@@ -347,15 +362,15 @@ export function answer(ev: CrewEvent, v: Exclude<Rsvp, null>) {
   const after = status(ev);
   if (before !== after && after === "cancelled") {
     post(ev, { type: "system", text: "הפעילות בוטלה, אף אחד לא מגיע" });
-    showNotice({ title: "הפעילות בוטלה", body: "אף אחד לא ענה \"אגיע\" או \"אולי\"." });
+    showNotice({ title: L().crCancelled, body: L().crNobodyAnswered });
   } else if (before === "cancelled" && after === "open") {
     post(ev, { type: "system", text: "הפעילות נפתחה מחדש" });
-    showNotice({ title: "הפעילות נפתחה מחדש" });
+    showNotice({ title: L().crReopened });
   }
   // everyone said yes: the sender is told it's time to set a place and time. The vote stays open until they send one.
   const c = crewOf(ev);
   if (c && stageOf(ev) === "poll" && isSender(ev) && c.members.every(m => ev.rsvp[m.id] === "yes"))
-    showNotice({ title: "כולם מגיעים!", body: "אפשר לקבוע מקום ושעה." });
+    showNotice({ title: L().crAllIn, body: L().crAllInBody });
 }
 
 // ---- stages ----
@@ -417,7 +432,7 @@ function reopenStage(c: Crew, ev: CrewEvent, st: Stage, extra: Partial<StageMsg>
   delete target.snap;
   Object.assign(target, extra);
   ev.stage = st;
-  ev.chat.push({ type: "system", text: `חזרה לשלב "${STAGES.find(x => x[0] === st)![1]}"`, at: Date.now() });
+  ev.chat.push({ type: "system", text: backLine(st), at: Date.now() });
 }
 /** The sender publishes (or changes) the place and time: a new message, and everyone answers again. */
 export function publishMeet(ev: CrewEvent) {
@@ -437,7 +452,7 @@ export function publishMeet(ev: CrewEvent) {
   }
   if (returning) reopenStage(c, ev, "meet", { version: ev.meetVersion, meet: { ...ev.meet } });
   else postStage(c, ev, "meet", { version: ev.meetVersion, meet: { ...ev.meet } });
-  showNotice({ title: !same && (ev.meetVersion || 0) > 1 ? "המקום או הזמן שונו" : "נקבעו מקום ושעה", body: meetLine(ev) });
+  showNotice({ title: !same && (ev.meetVersion || 0) > 1 ? L().crPlanChanged : L().crPlanSet, body: meetLine(ev) });
   save();
 }
 /** My answer on the published plan. Cancelling counts as "not coming". */
@@ -447,7 +462,7 @@ export function answerMeet(ev: CrewEvent, v: MeetAns) {
   if (v === "cancel") ev.rsvp[meId()] = "no";
   if (v === "ok" && ev.rsvp[meId()] !== "yes") ev.rsvp[meId()] = "yes";
   const after = status(ev);
-  if (before !== after && after === "cancelled") showNotice({ title: "הפעילות בוטלה", body: "אף אחד לא מגיע." });
+  if (before !== after && after === "cancelled") showNotice({ title: L().crCancelled, body: L().crNobodyComing });
   save();
   // the last approval on event day moves it on to meeting up
   const c = crewOf(ev);
@@ -472,7 +487,7 @@ export function startGo(c: Crew, ev: CrewEvent, byClock = false) {
   if (stageOf(ev) === "go" || stageOf(ev) === "rate") return;
   ev.held = false;
   postStage(c, ev, "go", {}, byClock);
-  if (!byClock) showNotice({ title: "היום נפגשים", body: eventTitle(ev) });
+  if (!byClock) showNotice({ title: L().crStageName.go, body: eventTitle(ev) });
   save();
 }
 /** After the event: rating (also by hand from the sender). */
@@ -480,20 +495,19 @@ export function startRate(c: Crew, ev: CrewEvent, byClock = false) {
   if (stageOf(ev) === "rate") return;
   ev.held = false;
   postStage(c, ev, "rate", {}, byClock);
-  if (!byClock) showNotice({ title: "אפשר לדרג", body: eventTitle(ev) });
+  if (!byClock) showNotice({ title: L().crCanRate, body: eventTitle(ev) });
   save();
 }
 /** Steps a stage the event has passed that the sender can reopen (a plan must exist to reopen תיאום). */
 export function canGoBackTo(ev: CrewEvent, st: Stage) {
-  const order = STAGES.map(x => x[0]);
-  return isSender(ev) && status(ev) !== "cancelled" && order.indexOf(st) < order.indexOf(stageOf(ev)) && (st !== "meet" || (ev.meetVersion || 0) > 0);
+  return isSender(ev) && status(ev) !== "cancelled" && STAGES.indexOf(st) < STAGES.indexOf(stageOf(ev)) && (st !== "meet" || (ev.meetVersion || 0) > 0);
 }
 /** The sender reopens an earlier stage: its card in the chat is live again, every answer kept, and the clock holds off until the sender moves on. */
 export function goBackTo(c: Crew, ev: CrewEvent, st: Stage) {
   if (!canGoBackTo(ev, st)) return;
   reopenStage(c, ev, st, st === "meet" ? { version: ev.meetVersion, meet: { ...ev.meet } } : {});
   ev.held = true;
-  showNotice({ title: `חזרה לשלב "${STAGES.find(x => x[0] === st)![1]}"`, body: eventTitle(ev) });
+  showNotice({ title: L().crSysBack(L().crStage[st]), body: eventTitle(ev) });
   save();
 }
 /**
@@ -501,8 +515,7 @@ export function goBackTo(c: Crew, ev: CrewEvent, st: Stage) {
  * and היפגשות / דירוג are open only once a plan has been sent.
  */
 export function canSkipTo(ev: CrewEvent, st: Stage) {
-  const order = STAGES.map(x => x[0]);
-  return isSender(ev) && status(ev) !== "cancelled" && order.indexOf(st) > order.indexOf(stageOf(ev)) && (st === "meet" || (ev.meetVersion || 0) > 0);
+  return isSender(ev) && status(ev) !== "cancelled" && STAGES.indexOf(st) > STAGES.indexOf(stageOf(ev)) && (st === "meet" || (ev.meetVersion || 0) > 0);
 }
 /** The sender jumps ahead to a later stage at once, passing through the ones between so each has its card. */
 export function skipTo(c: Crew, ev: CrewEvent, st: Stage) {
@@ -550,28 +563,41 @@ export async function submitReview(ev: CrewEvent, stars: number, text: string) {
       const { error } = await sb.from("activity_reviews").upsert({ activity_id: ev.activityId, user_id: S.currentUserId, rating: stars, body: body || null, is_anonymous: false }, { onConflict: "activity_id,user_id" });
       if (error) throw error;
       S.socialFactsCache = null;
-      showNotice({ title: "הדירוג נוסף לדף הפעילות" });
-    } catch { showNotice({ title: "הדירוג נשמר בחבורה, אבל לא עלה לדף הפעילות" }); }
+      showNotice({ title: L().crRateAdded });
+    } catch { showNotice({ title: L().crRateOnlyCrew }); }
   }
 }
 
 // ---- display helpers ----
 export const eventActivity = (ev: CrewEvent) => (ev.activityId ? activityById(ev.activityId) : null);
-export const eventTitle = (ev: CrewEvent) => eventActivity(ev)?.title || "פעילות חדשה";
+export const eventTitle = (ev: CrewEvent) => eventActivity(ev)?.title || L().crNewActivity;
 export const meetSet = (ev: CrewEvent) => !!(ev.meet.place || ev.meet.lat != null);
 export const meetSig = (ev: CrewEvent) => [ev.meet.date, ev.meet.time, ev.meet.place, ev.meet.lat, ev.meet.lng].join("|");
 export function isoDay(offset: number) {
   const d = new Date(); d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+/** For dates and times here. Arabic keeps 0-9, like the meeting times and counts beside them. */
+const localeTag = () => (S.lang === "ar" ? "ar-IL-u-nu-latn" : LOCALE_TAG[S.lang]);
+/** When a message was sent: "19:05". */
+export const clockText = (at: number) => new Date(at).toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export const shortDate = (at: number) => new Date(at).toLocaleDateString(localeTag(), { day: "numeric", month: "numeric" });
+export const monthTitle = (d: Date) => d.toLocaleDateString(localeTag(), { month: "long", year: "numeric" });
+/** The day's name alone, on a chip; Russian writes it in lower case. */
+export function weekdayText(iso: string) {
+  const d = new Date(iso + "T12:00").toLocaleDateString(localeTag(), { weekday: "long" });
+  return d.charAt(0).toUpperCase() + d.slice(1);
+}
 export function dayText(iso: string) {
-  try { return new Date(iso + "T12:00").toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" }); }
+  try { return new Date(iso + "T12:00").toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "numeric" }); }
   catch { return iso; }
 }
-/** "פעילות אחת" / "3 פעילויות" */
-export const actsText = (n: number, tail = "") => (n === 1 ? `פעילות אחת${tail}` : `${n} פעילויות${tail ? tail.replace("ת", "ות") : ""}`);
-export function meetLine(ev: CrewEvent) {
-  return [dayText(ev.meet.date), ev.meet.time ? `ב־${ev.meet.time}` : "", ev.meet.place].filter(Boolean).join(" · ");
+const planText = (m: Pick<Meet, "date" | "time" | "place">) => [dayText(m.date), m.time ? L().crAt(m.time) : "", m.place].filter(Boolean).join(" · ");
+export const meetLine = (ev: CrewEvent) => planText(ev.meet);
+/** An old "meet" message keeps its line as it was written; its sig (meetSig) has the same facts, so it can follow the language. */
+export function meetMsgLine(m: { line: string; sig: string }) {
+  const [date, time, ...rest] = (m.sig || "").split("|");
+  return /^\d{4}-\d\d-\d\d$/.test(date) && rest.length >= 3 ? planText({ date, time, place: rest.slice(0, -2).join("|") }) : m.line;
 }
 export function stepDone(ev: CrewEvent, k: Step) {
   if (k === "activity") return !!ev.activityId;
@@ -651,9 +677,8 @@ export function renameCrew(c: Crew, name: string) {
 const edited = (c: Crew) => rpc("edit:" + c.id, "crew_edit", { p_crew: c.id, p_name: c.name, p_pic: c.pic || null });
 
 export const INVITE_BASE = "https://eitanosh2.github.io/ma-byam_1.0/";
-export const inviteLink = (c: Crew) => `${INVITE_BASE}?crew=${c.invite}`;
-export const inviteMessage = (c: Crew) => `הזמנה לחבורה "${c.name}" במה בי״ם:
-${inviteLink(c)}`;
+export const inviteLink = (c: Crew) => withSharer(`${INVITE_BASE}?crew=${c.invite}`);
+export const inviteMessage = (c: Crew) => L().crInviteMsg(bidiIsolate(c.name), inviteLink(c)) as string;
 /** A new code: the old link stops working. */
 export function resetInvite(c: Crew) {
   if (!isAdmin(c)) return;
@@ -675,7 +700,7 @@ export function answerCrewInvite(c: Crew, accept: boolean) {
     sysAll(c, `חבר חדש בחבורה: ${me.name}`);
   }
   save();
-  if (accept) go("crew", { crewId: c.id }); else showNotice({ title: `ההזמנה ל"${c.name}" נדחתה` });
+  if (accept) go("crew", { crewId: c.id }); else showNotice({ title: L().crDeclined(bidiIsolate(c.name)) });
 }
 /** An admin takes back an invite nobody answered. */
 export function cancelCrewInvite(c: Crew, id: string) {
@@ -743,6 +768,6 @@ export function postCrewChat(c: Crew, text: string) {
 /** Admins only: the crew's picture (a small data URL kept with the crew), or null to remove it. */
 export function setCrewPic(c: Crew, pic: string | null) {
   if (!isAdmin(c)) return;
-  if (pic && pic.length > 600_000) { showNotice({ title: "התמונה גדולה מדי" }); return; }
+  if (pic && pic.length > 600_000) { showNotice({ title: L().crPicTooBig }); return; }
   c.pic = pic; c.picSig = null; edited(c); save();
 }

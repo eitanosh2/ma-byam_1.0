@@ -14,7 +14,7 @@
 // This runs while the app is open. When it is closed, the database pushes the crew, chat and follow kinds (push.ts,
 // migration 20261223160000). What each kind says is in notifTexts.ts, shared with the server; what may disturb is in notifPrefs.ts.
 import { AppState } from "react-native";
-import { S, notify, showNotice, go, goRoot, openDetail, matchedActivities, prefsComplete, activityById, L, type Notice } from "./app";
+import { S, notify, showNotice, go, goRoot, openDetail, matchedActivities, prefsComplete, activityById, canMarkWent, hasWent, isGoing, L, type Notice } from "./app";
 import { sb } from "./supabase";
 import { store } from "./storage";
 import { displayNameOf, localISODate } from "./format";
@@ -111,7 +111,7 @@ export function openNotif(n: Notif) { markRead(n.id); openTarget(n.to); }
 // ---- telling ----
 /** Kinds the database pushes to this account's phones and browsers. */
 const PUSHED = new Set<NotifKind>(["chatMessage", "crewMessage", "crewInvite", "crewAdded", "crewPoll", "crewMeet", "crewMeetChanged", "crewGo", "crewRate", "crewAllVoted", "crewBad", "crewCancel",
-  "remindVote", "remindMeet", "meetTomorrow", "meetToday", "meetSoon", "followRequest", "followNew", "followApproved"]);
+  "remindVote", "remindMeet", "meetTomorrow", "meetToday", "meetSoon", "followRequest", "followNew", "followApproved", "inviteJoined", "savedSoon", "wentAsk"]);
 /** One banner for everything a round brought. In the background, one system notification, unless the server already sent it. */
 function announce() {
   const items = fresh.filter(n => !n.read); fresh = [];
@@ -208,19 +208,21 @@ const meetsOn = (a: any, iso: string) => a.schedule_type === "recurring"
 /** The day before a saved activity (a weekly one: only the first time after saving), and when one is cancelled or full. */
 export function scanSaved() {
   if (!S.achievementsLoaded || !S.activities.length) return;
-  const favs = S.activities.filter(a => S.favoriteIds.has(a.id));
+  const favs = S.activities.filter(a => S.favoriteIds.has(a.id) || isGoing(a.id));
   const init = store.getItem(k("saved_init")) != null;
   favs.forEach(a => {
     const st = a.status || "open";
     if (["cancelled", "full", "ended"].includes(st)) { const t: any = L(); const key = `savedst:${a.id}:${st}`; addNotif(key, { kind: "savedClosed", p: { title: a.title, text: t.ntStatus[st] }, to: { screen: "detail", params: { id: a.id } } }, !init); }
   });
   store.setItem(k("saved_init"), "1");
+  // marked "going", and it has met since: were you there? Asked once.
+  if (S.attendanceReady) S.activities.filter(a => isGoing(a.id) && !hasWent(a.id) && canMarkWent(a)).forEach(a => addNotif(`wentq:${a.id}`, { kind: "wentAsk", p: { title: a.title }, to: { screen: "detail", params: { id: a.id } } }));
   if (new Date().getHours() < 16 || isQuietNow()) return;
-  const iso = isoDay(1);
-  const soon = favs.filter(a => (a.status || "open") === "open" && !["job", "volunteer"].includes(a.activity_type) && meetsOn(a, iso) && !keys.has("soon:" + a.id));
+  const iso = isoDay(1), soonKey = (a: any, day: string) => "soon:" + a.id + (isGoing(a.id) ? ":" + day : ""); // "going" is reminded every time
+  const soon = favs.filter(a => (a.status || "open") === "open" && !["job", "volunteer"].includes(a.activity_type) && meetsOn(a, iso) && !keys.has(soonKey(a, iso)));
   if (!soon.length) return;
-  soon.slice(1).forEach(a => keys.add("soon:" + a.id));
-  addNotif("soon:" + soon[0].id, { kind: "savedSoon", p: { title: soon.slice(0, 3).map(a => a.title).join(" · ") }, to: soon.length === 1 ? { screen: "detail", params: { id: soon[0].id } } : { screen: "favorites" } });
+  soon.slice(1).forEach(a => keys.add(soonKey(a, iso)));
+  addNotif(soonKey(soon[0], iso), { kind: "savedSoon", p: { title: soon.slice(0, 3).map(a => a.title).join(" · ") }, to: soon.length === 1 ? { screen: "detail", params: { id: soon[0].id } } : { screen: "favorites" } });
 }
 
 // ---- crews ----
@@ -296,7 +298,7 @@ export function scanChats() {
   try { upTo = JSON.parse(store.getItem(k("chats_upto")) || "{}") || {}; } catch { /* start from chats_from */ }
   let moved = false;
   const news = (id: string, all: any[]) => {
-    const out = all.filter(m => m.from && m.from !== me && arrived(m) >= from && arrived(m) > (upTo[id] || 0));
+    const out = all.filter(m => m.from && m.from !== me && !S.blocked.has(m.from) && arrived(m) >= from && arrived(m) > (upTo[id] || 0));
     if (out.length) { upTo[id] = Math.max(...out.map(arrived)); moved = true; }
     return out;
   };
@@ -316,8 +318,22 @@ export function scanChats() {
   if (moved) store.setItem(k("chats_upto"), JSON.stringify(upTo));
 }
 
+/** Someone new signed up through a link of mine. */
+async function scanInvited() {
+  const me = S.currentUserId; if (!me) return;
+  try {
+    const { data, error } = await sb.rpc("my_invited");
+    if (error || S.currentUserId !== me) return;
+    const had = store.getItem(k("invited")) != null, seen = getSet("invited"); let any = !had;
+    ((data || []) as any[]).filter(u => !seen.has(u.id)).forEach(u => { seen.add(u.id); any = true;
+      if (had) addNotif(`joined:${u.id}`, { kind: "inviteJoined", p: { who: displayNameOf(u) }, to: { screen: "otherProfile", params: { userId: u.id } } }); });
+    if (any) { putSet("invited", seen); S.socialFactsCache = null; announce(); }
+  } catch { /* offline: next round */ }
+}
+
 /** Follow requests, new followers, and approvals of my requests. Read from the server. */
 export async function scanFollows() {
+  scanInvited();
   const me = S.currentUserId; if (!me) return;
   lastFollows = Date.now();
   try {

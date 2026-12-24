@@ -2,7 +2,10 @@ import { useEffect } from "react";
 import { AppState, Linking, ScrollView, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { S, useApp, goRoot, signOutHooks } from "@/lib/app";
+import { S, useApp, goRoot, signOutHooks, loadFriendMarks, rememberInviteFrom } from "@/lib/app";
+import { startBack, syncBack } from "@/lib/backNav";
+import { loadBlocks } from "@/lib/safety";
+import SafetySheet from "@/components/safety/SafetySheet";
 import { setPendingInvite } from "@/lib/crews";
 import LoginRequired from "@/screens/LoginRequired"; import Welcome from "@/screens/Welcome"; import Auth from "@/screens/Auth"; import Quiz from "@/screens/Quiz";
 import Home from "@/screens/Home"; import Archive from "@/screens/Archive"; import Favorites from "@/screens/Favorites";
@@ -38,12 +41,14 @@ export default function Index() {
   useApp();
   useEffect(() => {
     startNotifEngine(); refreshPush();
-    const sub = AppState.addEventListener("change", s => { if (s === "active") refreshPush(); }); // the permission may have changed in the phone's settings
+    const stopBack = startBack();
+    const sub = AppState.addEventListener("change", s => { if (s === "active") { refreshPush(); loadFriendMarks(60_000); } }); // the permission may have changed in the phone's settings
     const off = listenPushTaps(openTarget);
-    return () => { sub.remove(); off(); };
+    return () => { stopBack(); sub.remove(); off(); };
   }, []);
+  useEffect(() => { syncBack(); }); // after every render
   // once signed in: crews and chats from the database, and this phone saved for push if it was allowed before (nothing is asked here)
-  useEffect(() => { if (!S.currentUserId || S.isGuest) return; startCloud(); loadNotifPrefs(); refreshPush(); return stopCloud; }, [S.currentUserId, S.isGuest]);
+  useEffect(() => { if (!S.currentUserId || S.isGuest) return; loadBlocks(); startCloud(); loadNotifPrefs(); refreshPush(); return stopCloud; }, [S.currentUserId, S.isGuest]);
   useEffect(() => { if (S.booted && S.currentUserId) openWaiting(); }, [S.booted, S.currentUserId, S.screen]);
   useEffect(() => { if (S.currentUserId) markSeen(); }, [S.screen, S.params, S.detailId, S.currentUserId]);
   // an invite link (…?crew=CODE, on the web or as mahbaim://?crew=CODE) opens the join card on the Social tab
@@ -54,7 +59,7 @@ export default function Index() {
     };
     take(typeof window !== "undefined" && window.location ? window.location.href : null);
     Linking.getInitialURL().then(take).catch(() => {});
-    const sub = Linking.addEventListener("url", e => take(e.url));
+    const sub = Linking.addEventListener("url", e => { rememberInviteFrom(e.url); take(e.url); });
     return () => sub.remove();
   }, []);
   const insets = useSafeAreaInsets();
@@ -91,7 +96,7 @@ export default function Index() {
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && !S.detailId && <MapFab />}
       {showNav && <BottomNav />}
-      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><ShareOutSheet /><NoticeBanner />
+      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><ShareOutSheet /><SafetySheet /><NoticeBanner />
     </View>
   );
 }

@@ -16,7 +16,7 @@ export async function recommendedUsers() {
     sb.from("follows").select("followee_id").eq("follower_id", S.currentUserId)
   ]);
   const excluded = new Set((myFollows || []).map((r: any) => r.followee_id));
-  const pool = ((candidates || []) as any[]).filter(u => !excluded.has(u.id) && !S.dismissedRecommendedUsers.has(u.id));
+  const pool = ((candidates || []) as any[]).filter(u => !excluded.has(u.id) && !S.blocked.has(u.id) && !S.dismissedRecommendedUsers.has(u.id));
   if (!pool.length) return [];
   const { data: shared, error } = await sb.rpc("shared_interest_counts", { p_users: pool.map(u => u.id) });
   const byUser = new Map(((error ? [] : shared || []) as any[]).map(r => [r.user_id, r.shared]));

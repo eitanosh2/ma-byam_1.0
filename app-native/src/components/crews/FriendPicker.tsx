@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { searchUsers } from "@/lib/app";
+import { searchUsers, useT } from "@/lib/app";
 import { recommendedUsers } from "@/lib/social";
 import { displayNameOf } from "@/lib/format";
 import { UserAvatar } from "@/components/social/UserAvatar";
@@ -20,7 +20,7 @@ import { Dots } from "@/components/ui/motion";
 export function FriendPicker({ friends, sel, toggle, exclude = [] }: {
   friends: any[] | null; sel: Set<string>; toggle: (id: string) => void; exclude?: string[];
 }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<any[]>([]);
   const [recs, setRecs] = useState<any[]>([]);
@@ -68,18 +68,18 @@ export function FriendPicker({ friends, sel, toggle, exclude = [] }: {
 
   return (
     <View className="gap-3">
-      <SearchField value={q} onChangeText={onType} placeholder="חיפוש לפי שם" />
+      <SearchField value={q} onChangeText={onType} placeholder={t.crSearchName} />
 
       {friends === null ? <Dots />
         : shown.length ? <View className="gap-1.5">
             {shown.map(row)}
           </View>
-        : <Text size={13.5} className="text-ink-soft">{term ? "אין פה מישהו בשם הזה. אולי איות אחר?" : "עוד אין פה חברים. חברים הם מי שעוקבים אחד אחרי השני, אז שווה להתחיל לעקוב."}</Text>}
+        : <Text size={13.5} className="text-ink-soft">{term ? t.crNoSuchName : t.crNoFriends}</Text>}
 
       {others.length ? (
         <View className="gap-1.5">
-          <Text display weight="700" size={15}>{term ? "אנשים נוספים" : "הצעות"}</Text>
-          <Text size={13} className="text-ink-soft">אפשר להוסיף אותם אחרי שהם עוקבים בחזרה.</Text>
+          <Text display weight="700" size={15}>{term ? t.crMorePeople : t.crSuggested}</Text>
+          <Text size={13} className="text-ink-soft">{t.crAfterFollow}</Text>
           {others.map(otherRow)}
         </View>
       ) : null}

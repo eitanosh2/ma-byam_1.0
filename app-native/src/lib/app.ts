@@ -100,6 +100,14 @@ export const S = {
   favoriteIds: new Set<string>(),
   favoritedAt: new Map<string, string>(),
   followedFavoritesByActivity: new Map<string, any[]>(),
+  /** Friends (mutual, approved) who marked "going" / "I was there", by activity. attendanceReady: the database knows about it. */
+  friendMarks: new Map<string, { going: any[]; went: any[] }>(),
+  attendanceReady: false,
+  /** When I marked "going", by activity. */
+  goingAt: new Map<string, string>(),
+  /** Accounts I blocked, by id. */
+  blocked: new Map<string, any>(),
+  safety: null as null | { kind: "user" | "chat_message" | "crew_message" | "crew" | "review"; ref: string; userId?: string; name?: string }, // the report / block sheet
   currentInterestTopics: [] as string[],
   myPrefs: null as any,
   earnedAchievements: new Map<string, string>(),
@@ -457,7 +465,24 @@ export async function loadFavorites() {
 
 // Two queries, not N: everyone this account follows (accepted), then every
 // favorite row any of them hold. favorites_select_visible already lets a follower read them.
+let marksAt = 0;
+/** Which friends are going to, or went to, which activity. `ifOlder`: skip when it was read more recently than this. */
+export async function loadFriendMarks(ifOlder = 0) {
+  const me = S.currentUserId;
+  if (S.isGuest || !me || Date.now() - marksAt < ifOlder) return;
+  marksAt = Date.now();
+  const { data, error } = await sb.rpc("friends_attendance");
+  if (S.currentUserId !== me) return;
+  if (error) { if (error.code === "PGRST202") S.attendanceReady = false; return; }
+  const map: typeof S.friendMarks = new Map();
+  ((data || []) as any[]).forEach(r => {
+    if (!map.has(r.activity_id)) map.set(r.activity_id, { going: [], went: [] });
+    map.get(r.activity_id)![r.kind as "going" | "went"].push(r);
+  });
+  S.friendMarks = map; S.attendanceReady = true; notify();
+}
 export async function loadFollowedFavoritesMap() {
+  loadFriendMarks();
   S.followedFavoritesByActivity = new Map();
   if (S.isGuest || !S.currentUserId) return;
   const { data: rel } = await sb.from("follows").select("followee_id").eq("follower_id", S.currentUserId).eq("status", "accepted");
@@ -620,7 +645,7 @@ export async function loadAchievementState() {
     sb.from("user_achievements").select("key, earned_at").eq("user_id", S.currentUserId),
     sb.from("user_events").select("kind, day").eq("user_id", S.currentUserId),
     sb.from("user_preferences").select("*").eq("user_id", S.currentUserId).maybeSingle(),
-    sb.from("user_actions").select("kind, ref").eq("user_id", S.currentUserId)
+    sb.from("user_actions").select("kind, ref, at").eq("user_id", S.currentUserId)
   ]);
   // A schema without the table (the page can be newer than the database) simply has no achievements.
   if (ach.error) { console.warn("achievements unavailable:", ach.error.message); return; }
@@ -628,7 +653,7 @@ export async function loadAchievementState() {
   (ev.data || []).forEach((row: any) => { S.myEventKinds.add(row.kind); if (row.kind === "open") S.myOpenDays.add(row.day); });
   // user_actions is newer than the rest: until its migration is applied, its achievements just don't count yet.
   if (acts.error) console.warn("user_actions unavailable:", acts.error.message);
-  (acts.data || []).forEach((row: any) => actionSet(row.kind).add(row.ref));
+  (acts.data || []).forEach((row: any) => { actionSet(row.kind).add(row.ref); if (row.kind === "going") S.goingAt.set(row.ref, row.at); });
   S.myPrefs = prefs.data || null;
   S.currentInterestTopics = S.myPrefs?.interest_topics || [];
   S.achievementsLoaded = true;
@@ -656,26 +681,61 @@ export async function logUserEvent(kind: "open" | "search" | "filter") {
 const actionSet = (kind: string) => { let v = S.myActions.get(kind); if (!v) { v = new Set(); S.myActions.set(kind, v); } return v; };
 export const myActionRefs = (kind: string) => S.myActions.get(kind) || new Set<string>();
 /** Records a counted action once per (kind, ref): a day the map was opened, an activity shared or gone to. */
-export async function logAction(kind: "map" | "share" | "went", ref: string) {
+export async function logAction(kind: "map" | "share" | "went" | "going", ref: string) {
   if (!S.achievementsLoaded || !S.currentUserId || myActionRefs(kind).has(ref)) return;
   actionSet(kind).add(ref); notify();
   const { error } = await sb.from("user_actions")
     .upsert({ user_id: S.currentUserId, kind, ref }, { onConflict: "user_id,kind,ref", ignoreDuplicates: true });
   if (error) console.warn("action not recorded:", error.message);
   checkAchievements();
+  return !error;
 }
-/** "I went" on trust: only for a saved activity that has already started. Tapping again takes it back. */
+const isActivity = (a: any) => !!a?.id && !["job", "volunteer"].includes(a.activity_type);
+const meetsOnDay = (a: any, iso: string) => a.schedule_type === "recurring"
+  ? (a.recurrence_days || []).includes(new Date(iso + "T12:00").getDay()) && (!a.start_date || a.start_date <= iso) && (!a.end_date || a.end_date >= iso)
+  : a.start_date === iso;
+const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return localISODate(d); };
+/** Marks friends can see. Guests see the button too: it leads to signing up. */
+export const isGoing = (id: string) => myActionRefs("going").has(id);
+export function canMarkGoing(a: any) {
+  if (!isActivity(a) || (a.status || "open") !== "open" || !(S.isGuest || S.attendanceReady)) return false;
+  const last = a.end_date || (a.schedule_type !== "recurring" ? a.start_date : null);
+  return !last || last >= localISODate(new Date());
+}
+/** Takes back "going" or "I was there". Returns whether the server agreed. */
+async function unlogAction(kind: "went" | "going", id: string) {
+  myActionRefs(kind).delete(id); notify();
+  const { error } = await sb.from("user_actions").delete().eq("user_id", S.currentUserId).eq("kind", kind).eq("ref", id);
+  if (error) { actionSet(kind).add(id); notify(); toast(L().sfFailed); }
+  return !error;
+}
+export async function toggleGoing(id: string) {
+  if (!S.currentUserId) return;
+  if (isGoing(id)) { if (await unlogAction("going", id)) { S.goingAt.delete(id); toast(L().goOff); } return; }
+  S.goingAt.set(id, new Date().toISOString());
+  const ok = await logAction("going", id);
+  if (ok) toast(L().goSaved);
+  else if (ok === false) { myActionRefs("going").delete(id); S.goingAt.delete(id); notify(); toast(L().sfFailed); } // friends must not be promised what was not saved
+}
+/** "I was there" on trust: for an activity I saved or marked "going", once it has met since then. Tapping again takes it back. */
 export const hasWent = (id: string) => myActionRefs("went").has(id);
 export function canMarkWent(a: any) {
-  if (!a?.id || !S.currentUserId || S.isGuest || !S.favoriteIds.has(a.id) || !a.start_date) return false;
-  return a.start_date <= localISODate(new Date());
+  if (!isActivity(a) || !S.currentUserId || S.isGuest) return false;
+  if (hasWent(a.id)) return true;
+  const marks = [S.goingAt.get(a.id), S.favoritedAt.get(a.id)].filter(Boolean) as string[];
+  if (!marks.length) return false;
+  const now = new Date(), begun = !a.start_time || now.toTimeString().slice(0, 5) >= String(a.start_time).slice(0, 5);
+  const met = (iso: string) => meetsOnDay(a, iso) && (iso !== inDays(0) || begun);
+  if (a.schedule_type !== "recurring") return !!a.start_date && (a.start_date < inDays(0) || met(inDays(0)));
+  const since = localISODate(new Date(marks.sort()[0]));
+  for (let n = 0; n > -90; n--) { const iso = inDays(n); if (iso < since) break; if (met(iso)) return true; }
+  return false;
 }
 export async function toggleWent(id: string) {
   if (!S.currentUserId) return;
-  if (!hasWent(id)) { await logAction("went", id); toast(L().wentSaved); return; }
-  myActionRefs("went").delete(id); notify();
-  const { error } = await sb.from("user_actions").delete().eq("user_id", S.currentUserId).eq("kind", "went").eq("ref", id);
-  if (error) console.warn(error.message);
+  if (hasWent(id)) { await unlogAction("went", id); return; }
+  const ok = await logAction("went", id);
+  if (ok) toast(L().wentSaved); else if (ok === false) { myActionRefs("went").delete(id); notify(); toast(L().sfFailed); }
 }
 
 /** "Name · Silver" for a stored key. */
@@ -955,7 +1015,7 @@ export async function searchUsers(query: string) {
   if (!q) return [];
   const { data } = await sb.from("users").select("id, username, display_name, avatar_url, is_private")
     .or(`username.ilike.${q}*,display_name.ilike.*${q}*`).neq("id", S.currentUserId!).limit(20);
-  const rows: any[] = data || [];
+  const rows: any[] = ((data || []) as any[]).filter(u => !S.blocked.has(u.id));
   if (!rows.length) return rows;
   const { data: rel } = await sb.from("follows").select("followee_id, status")
     .eq("follower_id", S.currentUserId!).in("followee_id", rows.map(r => r.id));
@@ -999,6 +1059,7 @@ export async function usernameTaken(name: string) {
 function clearAccountState() {
   S.currentUserId = null; S.favoriteIds = new Set(); S.favoritedAt = new Map();
   S.followedFavoritesByActivity = new Map(); S.currentInterestTopics = [];
+  S.friendMarks = new Map(); S.attendanceReady = false; S.goingAt = new Map(); S.blocked = new Map(); S.safety = null; marksAt = 0;
   resetAchievementState();
 }
 
@@ -1072,6 +1133,7 @@ export async function logIn(username: string, password: string): Promise<{ ok: b
     const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: existing.email, password })) as any;
     if (error) throw error;
     store.removeItem("mb_guest");
+    claimInviter(username); // a new account whose credit did not get through; the database refuses older ones
     await proceedAfterAuth(data.user.id, data.user?.user_metadata?.username || username, "login");
     return { ok: true };
   } catch (err) {
@@ -1123,24 +1185,31 @@ export async function boot() {
   }
 }
 
-/** An invite link (?invite=<username>) is remembered until this device signs up, then credited once. */
+/** Every link shared from the app names who shared it (?invite= on the plain invitation, &by= on an activity or a crew).
+ *  Whoever opens it with no account is remembered with it until this device signs up, and then the sharer is credited, once. */
 export const inviteLink = (username: string) => SHARE_BASE_URL + "?invite=" + encodeURIComponent(username);
+export const withSharer = (url: string) => { const u = !S.isGuest && S.currentUserId ? S.userProfile?.username : null; return u ? url + (url.includes("?") ? "&" : "?") + "by=" + encodeURIComponent(u) : url; };
 const SHARE_BASE_URL = "https://eitanosh2.github.io/ma-byam_1.0/";
+export function rememberInviteFrom(url?: string | null) {
+  if (!url || S.currentUserId) return;
+  const m = /[?&](invite|by)=([^&#]+)/.exec(url); if (!m) return;
+  let u = ""; try { u = decodeURIComponent(m[2]); } catch { return; }
+  if (!USERNAME_RE.test(u)) return;
+  store.setItem("mb_invite", u);
+  store.setItem("mb_invite_via", m[1] === "invite" ? "app" : /[?&]crew=/.test(url) ? "crew" : "activity");
+}
 async function rememberInvite() {
-  try {
-    let u: string | null = null;
-    if (Platform.OS === "web") u = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("invite") : null;
-    else { const url = await Linking.getInitialURL(); const m = url && /[?&]invite=([^&#]+)/.exec(url); u = m ? decodeURIComponent(m[1]) : null; }
-    if (u && USERNAME_RE.test(u)) store.setItem("mb_invite", u);
-  } catch { /* no invite */ }
+  try { rememberInviteFrom(Platform.OS === "web" ? (typeof window !== "undefined" ? window.location.href : null) : await Linking.getInitialURL()); } catch { /* no invite */ }
 }
 async function claimInviter(myUsername: string) {
-  const u = store.getItem("mb_invite");
+  const u = store.getItem("mb_invite"), via = store.getItem("mb_invite_via") || "app";
   if (!u) return;
-  store.removeItem("mb_invite");
-  if (u.toLowerCase() === myUsername.toLowerCase()) return;
-  const { error } = await sb.rpc("claim_inviter", { p_username: u });
-  if (error) console.warn("invite not credited:", error.message);
+  if (u.toLowerCase() !== myUsername.toLowerCase()) {
+    let { error } = await sb.rpc("claim_inviter", { p_username: u, p_via: via });
+    if (error?.code === "PGRST202") ({ error } = await sb.rpc("claim_inviter", { p_username: u })); // a database from before p_via
+    if (error) { console.warn("invite not credited:", error.message); if (!error.code) return; } // the network, not a refusal: kept for the next sign-in
+  }
+  store.removeItem("mb_invite"); store.removeItem("mb_invite_via");
 }
 
 /** A shared link (?a=<activity id>) opens that activity once the app is up. A visitor with no account is let in as a guest first. */

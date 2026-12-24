@@ -10,7 +10,7 @@ import { LANG_DIR } from "@/lib/strings";
 import { CATEGORY_COLOR, placeOf } from "@/lib/format";
 import { Icon } from "@/components/shared/Svg";
 import { SvgXml } from "react-native-svg";
-import { Text } from "@/components/ui/text";
+import { Text, bodyFamily } from "@/components/ui/text";
 import { Chip } from "@/components/home/Chip";
 import { KIND_EMOJI } from "@/components/ui/emoji";
 import { tint, listInk } from "@/lib/colors";
@@ -208,7 +208,7 @@ export default function FilterSheet() {
           <Icon name="search" size={18} color={pal.ink} strokeWidth={2.3} />
           <TextInput value={q} onChangeText={setQ} placeholder={t.searchPlaceholder} placeholderTextColor={pal["ink-soft"]} returnKeyType="next"
             onSubmitEditing={next} accessibilityLabel={t.sxTextLabel}
-            style={{ flex: 1, minWidth: 0, paddingVertical: 14, color: pal.ink, fontFamily: "Assistant_700Bold", fontSize: 15 * textScale(), textAlign: "auto", outlineStyle: "none" } as any} />
+            style={{ flex: 1, minWidth: 0, paddingVertical: 14, color: pal.ink, fontFamily: bodyFamily(S.lang, "700"), fontSize: 15 * textScale(), textAlign: "auto", outlineStyle: "none" } as any} />
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterInterest}</Text>
         <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>

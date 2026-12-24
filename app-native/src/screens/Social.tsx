@@ -59,7 +59,7 @@ export default function SocialScreen() {
       <ScreenTitle sub={t.socialSub}>{t.socialTitle}</ScreenTitle>
       {/* one search for everything: people, crews and chats */}
       <View className="flex-row items-center gap-2.5">
-        <SearchField value={q} onChangeText={onType} placeholder="חיפוש אנשים, חבורות וצ׳אטים…" returnKeyType="search" className="flex-1" />
+        <SearchField value={q} onChangeText={onType} placeholder={t.crSearchAll} returnKeyType="search" className="flex-1" />
         {S.userProfile?.username ? (
           <Pressable trackFrom="Social" accessibilityRole="button" accessibilityLabel={t.inviteBtn}
             trackAs="invite" onPress={() => shareUrl(t.inviteBtn, t.inviteMsg, inviteLink(S.userProfile.username))}
@@ -77,19 +77,19 @@ export default function SocialScreen() {
         const none = !results.length && !hit.length && !chats.length;
         return (
           <View className="gap-5">
-            <CrewsList list={hit} title="חבורות" />
-            <ChatsSection rows={chats} title="צ׳אטים" />
+            <CrewsList list={hit} title={t.crCrews} />
+            <ChatsSection rows={chats} title={t.crChatsFound} />
             {results.length ? <View className="gap-3">
-              <SectionTitle>אנשים</SectionTitle>
+              <SectionTitle>{t.crPeople}</SectionTitle>
               <View className="gap-2">{results.map(u => (
                 <UserRow key={u.id} u={u} action={<FollowButton userId={u.id} isPrivate={!!u.is_private} relationship={u.relationship} onChange={() => runSearch(q.trim())} />} />))}</View>
             </View> : null}
-            {none ? <EmptyState scene="noResults" height={90} body="אופס, אין פה כלום. אולי מילה אחרת?" /> : null}
+            {none ? <EmptyState scene="noResults" height={90} body={t.crNothingFound} /> : null}
           </View>
         );
       })() : <>
-        <CrewsList empty={"עוד אין חבורה? זה הזמן להקים אחת עם החבר׳ה."} end={<NewCrewToggle open={newCrew} trackAs="new_crew" onPress={() => setNewCrew(!newCrew)} />} />
-        <ChatsSection canCreate empty="שקט פה. אולי לשלוח למישהו היי? רק מי שבצ׳אט רואה אותו." />
+        <CrewsList empty={t.crNoCrews} end={<NewCrewToggle open={newCrew} trackAs="new_crew" onPress={() => setNewCrew(!newCrew)} />} />
+        <ChatsSection canCreate empty={t.crNoChats} />
       </>}
 
       {requests.length > 0 && (

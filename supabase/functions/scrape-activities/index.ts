@@ -181,6 +181,9 @@ function agesFromTitle(t: string): [number | null, number | null] | null {
     const [a, b] = [+m[1], +m[2]].sort((x, y) => x - y);
     if (a >= 5 && b <= 25) return [a, b];
   }
+  // "ספורטף 2-3": a toddlers' class whose title ends in its ages. Not a group's, a level's or a part's number.
+  m = t.match(/(?<!(?:קבוצה|קבוצות|רמה|רמות|שלב|שלבים|חלק|מחזור)\s*)(?<![\d:.\/])\b([1-4])\s*[-–]\s*([2-9])\s*$/);
+  if (m && +m[1] < +m[2]) return [+m[1], +m[2]];
   m = t.match(/(?<!\d)(\d{1,2})\s*(?:\+|ומעלה)/);
   if (m && +m[1] >= 5 && +m[1] <= 25) return [+m[1], null];
   m = t.match(new RegExp(`${L}${G}\\s*ומעלה`));

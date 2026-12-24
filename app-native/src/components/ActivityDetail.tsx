@@ -5,13 +5,14 @@ import { Pressable } from "@/components/ui/pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   S, useApp, L as getT, isRtl, closeDetail, go, toggleFavorite, activityStatusInfo, followedFavoritesFor, activityById
-  , goRoot, logAction, canMarkWent, hasWent, toggleWent
+  , goRoot, logAction, loadFriendMarks
 } from "@/lib/app";
 import { kindLabel, factRowsFor, ctaForKind, priceCompact, displayNameOf, bidiIsolate } from "@/lib/format";
 import { useColors, openUrl, splitSavedBy, shareActivity } from "@/lib/detail";
 import { trackActivity } from "@/lib/track";
 import { Icon } from "@/components/shared/Svg";
 import { UserRowAvatars } from "@/components/detail/friends";
+import { Attendance } from "@/components/detail/Attendance";
 import { DetailMap } from "@/components/detail/DetailMap";
 import { ActivityImage, FillIcon, RoundBtn, dirStyle } from "@/components/detail/parts";
 import { ReviewsBlock } from "@/components/reviews/ReviewsBlock";
@@ -94,7 +95,7 @@ export default function ActivityDetail() {
   // The row vanished (cache replaced by a smaller live list): leave rather than show an empty screen.
   useEffect(() => { if (id && !activityById(id)) closeDetail(); }, [id, a]);
   // A new activity opens at the top of its sheet.
-  useEffect(() => { if (id) { scroll.current?.scrollTo({ y: 0, animated: false }); setMoreOpen(false); setDescLong(false); } }, [id]);
+  useEffect(() => { if (id) { loadFriendMarks(60_000); scroll.current?.scrollTo({ y: 0, animated: false }); setMoreOpen(false); setDescLong(false); } }, [id]);
 
   if (!a) return null;
   const t = getT();
@@ -153,6 +154,8 @@ export default function ActivityDetail() {
               </View>))}
           </View>
 
+          <Attendance a={a} onOpen={userId => openProfileFromDetail(userId, a.id)} />
+
           {(a.description && a.description !== a.title) || a.short_description ? (
             <View className="gap-4 border-b border-border py-6">
               {a.description && a.description !== a.title ? <View>
@@ -170,7 +173,6 @@ export default function ActivityDetail() {
             </View>) : null}
 
           <View className="gap-6 py-6">
-            {canMarkWent(a) ? <WentPill id={a.id} /> : null}
             <DetailMap a={a} />
             {a.id ? <DetailFriends activityId={a.id} /> : null}
             {a.id ? <ReviewsBlock activityId={a.id} /> : null}
@@ -214,19 +216,5 @@ export default function ActivityDetail() {
         </View>
       </View>}
     </Animated.View>
-  );
-}
-
-/** "I went" on trust (2026-12-11): shown on a saved activity once it has started; counts toward the real-life achievements. */
-function WentPill({ id }: { id: string }) {
-  const t = getT(); const pal = useColors();
-  const on = hasWent(id);
-  return (
-    <Pressable trackFrom="ActivityDetail" accessibilityRole="button" accessibilityState={{ selected: on }} trackAs="went" onPress={() => toggleWent(id)}
-      className="flex-row items-center gap-2 self-start rounded-full px-4 py-2.5 active:opacity-80"
-      style={{ backgroundColor: on ? pal.forest : "transparent", borderWidth: 1.5, borderColor: pal.forest }}>
-      <Icon name={on ? "check" : "pin"} size={16} color={on ? "#FFFFFF" : pal.forest} strokeWidth={2.2} />
-      <Text weight="700" size={14} style={{ color: on ? "#FFFFFF" : pal.forest }}>{on ? t.wentYes : t.wentAsk}</Text>
-    </Pressable>
   );
 }

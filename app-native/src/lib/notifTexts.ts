@@ -79,10 +79,14 @@ export const NOTIF_TEXTS = {
     he: () => ["השאלון עוד לא הושלם", "כמה שאלות קצרות, וההמלצות יתאימו לך הרבה יותר."], ar: () => ["لم يكتمل الاستبيان بعد", "بضعة أسئلة قصيرة، وستناسبك التوصيات أكثر."],
     en: () => ["Your questionnaire isn't finished", "A few short questions, and the suggestions will fit you much better."], ru: () => ["Анкета ещё не заполнена", "Несколько коротких вопросов, и рекомендации станут точнее."] },
   savedSoon: { group: "saved", icon: "calendar",
-    he: p => ["מחר: פעילות ששמרת", p.title], ar: p => ["غدًا: نشاط حفظته", p.title], en: p => ["Tomorrow: an activity you saved", p.title], ru: p => ["Завтра: сохранённая активность", p.title] },
+    he: p => ["מחר: פעילות מהרשימה שלך", p.title], ar: p => ["غدًا: نشاط من قائمتك", p.title], en: p => ["Tomorrow: an activity on your list", p.title], ru: p => ["Завтра: активность из твоего списка", p.title] },
   savedClosed: { group: "saved", icon: "alert",
     he: p => ["עדכון בפעילות ששמרת", p.text ? `${p.title} · ${p.text}` : p.title], ar: p => ["تحديث لنشاط حفظته", p.text ? `${p.title} · ${p.text}` : p.title],
     en: p => ["Update to an activity you saved", p.text ? `${p.title} · ${p.text}` : p.title], ru: p => ["Изменение в сохранённой активности", p.text ? `${p.title} · ${p.text}` : p.title] },
+  wentAsk: { group: "saved", icon: "pin",
+    he: p => ["היית שם? אפשר לסמן", p.title], ar: p => ["هل كنت هناك؟ يمكن وضع علامة", p.title], en: p => ["Were you there? You can mark it", p.title], ru: p => ["Получилось сходить? Можно отметить", p.title] },
+  inviteJoined: { group: "follows", icon: "users",
+    he: p => [`הצטרפות דרך הקישור שלך: ${iso(p.who)}`], ar: p => [`انضمام عبر رابطك: ${iso(p.who)}`], en: p => [`${iso(p.who)} joined with your link`], ru: p => [`Регистрация по вашей ссылке: ${iso(p.who)}`] },
 } satisfies Record<string, Entry>;
 export type NotifKind = keyof typeof NOTIF_TEXTS;
 

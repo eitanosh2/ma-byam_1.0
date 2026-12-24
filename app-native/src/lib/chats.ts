@@ -3,7 +3,7 @@
 // Storage: the database (chats, chat_members, chat_messages; RLS lets only the people in a chat read it), with a copy on the
 // device. A chat's id is its members' ids, sorted and joined by "_", so the same people always share one chat.
 // Chats from before that, kept only on this device (store key mb_chats_v1), wait in localChats() until they are shared.
-import { notify, checkAchievements } from "./app";
+import { notify, checkAchievements, L } from "./app";
 import { store } from "./storage";
 import { memberFrom, meId, applyCrews, crewsFallBack, forgetCrews, insertCrewMessage, sameCrewRow, type Member } from "./crews";
 import { inCloud, newId, queue, setCloudHandlers } from "./cloud";
@@ -29,11 +29,13 @@ function save() { persist(); notify(); checkAchievements(); }
 
 export const lastAt = (c: PChat) => (c.messages.length ? c.messages[c.messages.length - 1].at : c.createdAt);
 /** Only the chats I am in, newest first. */
-export const myChats = (): PChat[] => load().filter(c => c.members.some(m => m.id === meId())).sort((a, b) => lastAt(b) - lastAt(a));
+/** A chat of two with someone I blocked is left out. */
+const withBlocked = (c: PChat) => c.members.length === 2 && c.members.some(m => S.blocked.has(m.id));
+export const myChats = (): PChat[] => load().filter(c => c.members.some(m => m.id === meId()) && !withBlocked(c)).sort((a, b) => lastAt(b) - lastAt(a));
 export const chatById = (id: string) => myChats().find(c => c.id === id) || null;
 export const others = (c: PChat) => c.members.filter(m => m.id !== meId());
 /** The other people's names: "נועה" or "נועה, איתי, יואב". */
-export const chatTitle = (c: PChat) => others(c).map(m => m.name).join(", ") || "צ׳אט";
+export const chatTitle = (c: PChat) => others(c).map(m => m.name).join(", ") || L().crChat;
 
 /** One friend opens (or returns to) the same one-to-one chat; several make a group chat. */
 export function startChat(friends: any[]): PChat {
@@ -63,6 +65,15 @@ export function sendMessage(c: PChat, text: string) {
 /** Sends an activity into the chat, with an optional note. */
 export function sendActivityToChat(c: PChat, activityId: string, note = "") { add(c, { text: note.trim(), at: Date.now(), activityId }); }
 
+/** Out of the chat: it goes from my list, and nothing new arrives. Opening it again with the same people brings it back. */
+export function leaveChat(c: PChat) {
+  load(); all = all!.filter(x => x !== c);
+  queue([{ key: "leave:" + c.id, do: "rpc", fn: "chat_leave", args: { p_chat: c.id } }]);
+  save();
+}
+/** In a chat of two, whether the other person is still there. */
+export const otherLeft = (c: PChat) => c.members.length === 2 && others(c).some(m => (m as any).left);
+
 export function searchChats(q: string): PChat[] {
   const t = q.trim().toLowerCase();
   if (!t) return [];
@@ -76,7 +87,7 @@ function applyChats(list: any[]) {
   const old = new Map(load().map(c => [c.id, c]));
   all = list.map(r => Object.assign(old.get(r.id) || {}, {
     id: r.id, createdAt: ms(r.createdAt), messages: (r.messages || []).map(fromRow),
-    members: (r.members || []).map((m: any) => ({ id: m.id, name: m.name, username: m.username || "", avatar_url: m.avatar_url || null })),
+    members: (r.members || []).map((m: any) => ({ id: m.id, name: m.name, username: m.username || "", avatar_url: m.avatar_url || null, ...(m.left ? { left: true } : {}) })),
   }) as PChat);
   persist();
 }

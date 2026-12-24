@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { isRtl } from "@/lib/app";
-import { isoDay, dayText } from "@/lib/crews";
+import { isRtl, useT } from "@/lib/app";
+import { isoDay, dayText, monthTitle } from "@/lib/crews";
 import { usePal } from "@/components/social/useInk";
 import { Icon } from "@/components/shared/Svg";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export function PickerField({ icon, value, open, onPress, label, trackAs }: { ic
 
 /** A month at a time, Sunday first; days before today are greyed out, no upper limit. Picking a day commits it. */
 export function CalendarCard({ value, onPick }: { value: string; onPick: (iso: string) => void }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const today = isoDay(0);
   const start = new Date((value >= today ? value : today) + "T12:00");
   const [ym, setYm] = useState({ y: start.getFullYear(), m: start.getMonth() });
@@ -38,20 +38,20 @@ export function CalendarCard({ value, onPick }: { value: string; onPick: (iso: s
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
   const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
-  const title = new Date(ym.y, ym.m, 1).toLocaleDateString("he-IL", { month: "long", year: "numeric" });
+  const title = monthTitle(new Date(ym.y, ym.m, 1));
   return (
     <View className="gap-2 rounded-2xl border border-border bg-card p-3">
       <View className="flex-row items-center">
-        <Pressable trackFrom="MeetPickers" accessibilityRole="button" accessibilityLabel="החודש הקודם" disabled={atFirst} trackAs="cal_prev" noTrack onPress={() => shift(-1)} hitSlop={8} className="size-9 items-center justify-center rounded-full" style={{ opacity: atFirst ? 0.3 : 1 }}>
+        <Pressable trackFrom="MeetPickers" accessibilityRole="button" accessibilityLabel={t.crPrevMonth} disabled={atFirst} trackAs="cal_prev" noTrack onPress={() => shift(-1)} hitSlop={8} className="size-9 items-center justify-center rounded-full" style={{ opacity: atFirst ? 0.3 : 1 }}>
           <Icon name={isRtl() ? "chevron" : "chevronBack"} size={18} color={pal.ink} />
         </Pressable>
         <Text display weight="800" size={15} className="flex-1 text-center">{title}</Text>
-        <Pressable trackFrom="MeetPickers" accessibilityRole="button" accessibilityLabel="החודש הבא" trackAs="cal_next" noTrack onPress={() => shift(1)} hitSlop={8} className="size-9 items-center justify-center rounded-full">
+        <Pressable trackFrom="MeetPickers" accessibilityRole="button" accessibilityLabel={t.crNextMonth} trackAs="cal_next" noTrack onPress={() => shift(1)} hitSlop={8} className="size-9 items-center justify-center rounded-full">
           <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal.ink} />
         </Pressable>
       </View>
       <View className="flex-row">
-        {["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"].map(d => <Text key={d} size={12} weight="700" className="flex-1 text-center text-ink-faint">{d}</Text>)}
+        {t.daysShort.map((d: string) => <Text key={d} size={12} weight="700" className="flex-1 text-center text-ink-faint">{d}</Text>)}
       </View>
       {weeks.map((w, wi) => (
         <View key={wi} className="flex-row">
@@ -121,7 +121,7 @@ const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i));
 
 /** Hours and minutes wheels in 24-hour time, like an alarm clock; "אישור" commits. Always laid out HH:MM, even in RTL. */
 export function TimeWheelCard({ value, onPick }: { value: string; onPick: (hhmm: string) => void }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const [h0, m0] = (value || "19:00").split(":");
   const [h, setH] = useState(HOURS.includes(h0) ? h0 : "19");
   const [m, setM] = useState(MINUTES.includes(m0) ? m0 : "00");
@@ -129,11 +129,11 @@ export function TimeWheelCard({ value, onPick }: { value: string; onPick: (hhmm:
     <View className="items-center gap-3 rounded-2xl border border-border bg-card p-3">
       <View style={{ height: ROW * SHOWN, direction: "ltr" }} className="flex-row items-center justify-center">
         <View pointerEvents="none" className="absolute inset-x-0 rounded-xl" style={{ top: ROW * Math.floor(SHOWN / 2), height: ROW, backgroundColor: pal["chip-bg"] }} />
-        <Wheel values={HOURS} value={h} onChange={setH} label="שעות" />
+        <Wheel values={HOURS} value={h} onChange={setH} label={t.crHours} />
         <Text display weight="800" size={24}>:</Text>
-        <Wheel values={MINUTES} value={m} onChange={setM} label="דקות" />
+        <Wheel values={MINUTES} value={m} onChange={setM} label={t.crMinutes} />
       </View>
-      <Button trackFrom="MeetPickers" size="sm" label={`אישור · ${h}:${m}`} trackAs="time_ok" onPress={() => onPick(`${h}:${m}`)}>
+      <Button trackFrom="MeetPickers" size="sm" label={`${t.crOk} · ${h}:${m}`} trackAs="time_ok" onPress={() => onPick(`${h}:${m}`)}>
         <Icon name="check" size={15} color={pal["accent-ink"]} />
       </Button>
     </View>

@@ -8,6 +8,7 @@ import { LANG_DIR } from "@/lib/strings";
 import { displayNameOf, bidiIsolate } from "@/lib/format";
 import { BannerArt, Icon } from "@/components/shared/Svg";
 import { UserAvatar } from "@/components/social/UserAvatar";
+import { isBlocked, openSafety, unblockUser } from "@/lib/safety";
 import { FollowButton } from "@/components/social/FollowButton";
 import { usePal } from "@/components/social/useInk";
 import { FavRow } from "@/components/activity/FavRow";
@@ -54,7 +55,7 @@ export default function OtherProfileScreen() {
       });
     })();
     return () => { live = false; };
-  }, [userId, tick, S.activities.length]);
+  }, [userId, tick, S.activities.length, S.blocked]);
 
   const rtl = LANG_DIR[S.lang] === "rtl";
   const goBack = () => {
@@ -103,7 +104,12 @@ export default function OtherProfileScreen() {
           {stat(counts.following, t.followingLabel)}
           {stat(counts.saved, t.pinnedLabel, true)}
         </View>
-        <FollowButton userId={user.id} isPrivate={!!user.is_private} relationship={relationship} onChange={() => setTick(x => x + 1)} />
+        {isBlocked(user.id)
+          ? <Pressable trackFrom="OtherProfile" accessibilityRole="button" trackAs="unblock" onPress={async () => { await unblockUser(user.id); setTick(x => x + 1); }} className="min-h-9 justify-center rounded-md border border-input px-4 active:opacity-80"><Text weight="700">{t.sfUnblock}</Text></Pressable>
+          : <FollowButton userId={user.id} isPrivate={!!user.is_private} relationship={relationship} onChange={() => setTick(x => x + 1)} />}
+        <Pressable trackFrom="OtherProfile" accessibilityRole="button" trackAs="report_or_block" onPress={() => openSafety({ kind: "user", ref: user.id, userId: user.id, name: displayNameOf(user) })} className="min-h-9 flex-row items-center gap-1.5 px-2 active:opacity-70">
+          <Icon name="flag" size={14} color={pal["ink-faint"]} /><Text size={13} className="text-ink-soft">{t.sfMenu}</Text>
+        </Pressable>
       </View>
 
       <Block title={t.interestsHeading}>

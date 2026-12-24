@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { go, isRtl, showNotice, celebrate, L, notify, activityById } from "@/lib/app";
-import { actsText, answerCrewInvite, createCrew, dropLocalCrews, loadFriends, localCrews, shareLocalCrews, myCrewInvites, myCrews, status, STATUS_LABEL, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
+import { go, isRtl, showNotice, celebrate, L, useT, notify, activityById } from "@/lib/app";
+import { answerCrewInvite, clockText, createCrew, dropLocalCrews, loadFriends, localCrews, shareLocalCrews, myCrewInvites, myCrews, shortDate, status, type Crew, type CrewEvent, type Member, type Status } from "@/lib/crews";
 import { chatTitle, dropLocalChats, lastAt, localChats, myChats, others, shareLocalChats, startChat, type PChat } from "@/lib/chats";
 import { displayNameOf, bidiIsolate } from "@/lib/format";
 import { UserAvatar } from "@/components/social/UserAvatar";
@@ -32,12 +32,12 @@ export function CrewPic({ size = 44, pic }: { size?: number; pic?: string | null
 }
 
 export function StatusBadge({ ev }: { ev: CrewEvent }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const s: Status = status(ev);
   const tone = s === "open" ? { bg: pal["accent-wash"], fg: pal.accent } : s === "cancelled" ? { bg: pal["chip-bg"], fg: pal.danger } : { bg: pal["chip-bg"], fg: pal["ink-soft"] };
   return (
     <View className="self-start rounded-full px-2.5 py-0.5" style={{ backgroundColor: tone.bg }}>
-      <Text weight="700" size={12} style={{ color: tone.fg }}>{STATUS_LABEL[s]}</Text>
+      <Text weight="700" size={12} style={{ color: tone.fg }}>{t.crStatus[s]}</Text>
     </View>
   );
 }
@@ -54,19 +54,19 @@ export function Hint({ children, icon }: { children: string; icon?: string }) {
 
 /** "יאללה חבורה חדשה" next to the Social title; opens the card in place. */
 export function NewCrewToggle({ trackAs, open, onPress }: { trackAs?: string; open: boolean; onPress: () => void }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   return (
     <Pressable trackFrom="CrewParts" accessibilityRole="button" accessibilityState={{ expanded: open }} trackAs={trackAs} onPress={onPress}
       className={"flex-row items-center gap-1.5 rounded-full px-3.5 py-2 active:opacity-80 " + (open ? "border border-input bg-card" : "bg-primary")}>
       <Icon name={open ? "x" : "plus"} size={16} color={open ? pal.ink : pal["accent-ink"]} strokeWidth={2.3} />
-      <Text weight="700" size={13.5} className={open ? "text-foreground" : "text-primary-foreground"}>{open ? "סגירה" : "יאללה חבורה חדשה"}</Text>
+      <Text weight="700" size={13.5} className={open ? "text-foreground" : "text-primary-foreground"}>{open ? t.crClose : t.crNewCrew}</Text>
     </Pressable>
   );
 }
 
 /** The new-crew card: a name, then who joins (mutual friends only). */
 export function NewCrewCard({ onDone }: { onDone: () => void }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const [name, setName] = useState("");
   const [friends, setFriends] = useState<any[] | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -75,10 +75,10 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
 
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setErr(""); };
   const create = () => {
-    if (!name.trim()) { setErr("צריך לתת שם לחבורה."); return; }
+    if (!name.trim()) { setErr(t.crNeedName); return; }
     const c = createCrew(name, (friends || []).filter(u => sel.has(u.id)));
-    celebrate({ kind: "crew", title: L().crewMadeTitle(bidiIsolate(c.name)), body: L().crewMadeBody });
-    showNotice({ title: `החבורה "${c.name}" נוצרה` });
+    celebrate({ kind: "crew", title: t.crewMadeTitle(bidiIsolate(c.name)), body: t.crewMadeBody });
+    showNotice({ title: t.crMadeNotice(bidiIsolate(c.name)) });
     onDone();
     go("crew", { crewId: c.id });
   };
@@ -88,15 +88,15 @@ export function NewCrewCard({ onDone }: { onDone: () => void }) {
       <View className="flex-row items-center gap-3">
         <CrewPic size={52} />
         <View className="flex-1 gap-1">
-          <Text weight="700" size={13} className="text-ink-soft">שם החבורה</Text>
-          <Input value={name} onChangeText={v => { setName(v); setErr(""); }} maxLength={30} placeholder="למשל: החבורה מהשכונה"
+          <Text weight="700" size={13} className="text-ink-soft">{t.crCrewName}</Text>
+          <Input value={name} onChangeText={v => { setName(v); setErr(""); }} maxLength={30} placeholder={t.crNamePh}
             invalid={!!err && !name.trim()} className="min-h-11" />
         </View>
       </View>
-      <Text display weight="700" size={16}>מי מצטרף? <Text size={13.5} className="text-ink-soft">· רק חברים{sel.size ? ` · נבחרו ${sel.size}` : ""}</Text></Text>
+      <Text display weight="700" size={16}>{t.crWhoJoins} <Text size={13.5} className="text-ink-soft">· {t.crFriendsOnly}{sel.size ? ` · ${t.crPicked(sel.size)}` : ""}</Text></Text>
       <FriendPicker friends={friends} sel={sel} toggle={toggle} />
       {err ? <Text accessibilityRole="alert" weight="600" size={13.5} className="text-destructive">{err}</Text> : null}
-      <Button trackFrom="CrewParts" variant="plate" label="יאללה, יוצרים חבורה!" trackAs="new_crew_create" onPress={create} />
+      <Button trackFrom="CrewParts" variant="plate" label={t.crCreate} trackAs="new_crew_create" onPress={create} />
     </View>
   );
 }
@@ -122,23 +122,24 @@ export function LocalOnlyCard() {
 
 /** Crews waiting for my answer (I chose to be asked first in Settings): join or decline. */
 export function CrewInvites() {
+  const t = useT();
   const list = myCrewInvites();
   if (!list.length) return null;
   return (
     <View className="gap-3">
-      <SectionTitle>הזמנות לחבורות</SectionTitle>
+      <SectionTitle>{t.crInvites}</SectionTitle>
       <View className="gap-2">{list.map(c => (
         <View key={c.id} className="gap-2.5 rounded-2xl border border-primary bg-accent p-3">
           <View className="flex-row items-center gap-3">
             <CrewPic size={46} pic={c.pic} />
             <View className="flex-1">
               <Text weight="700" numberOfLines={1}>{c.name}</Text>
-              <Text size={13} numberOfLines={1} className="text-ink-soft">{c.members.length} חברים · {c.members.slice(0, 3).map(m => m.name).join(", ")}</Text>
+              <Text size={13} numberOfLines={1} className="text-ink-soft">{t.crMembers(c.members.length)} · {c.members.slice(0, 3).map(m => bidiIsolate(m.name)).join(", ")}</Text>
             </View>
           </View>
           <View className="flex-row gap-2">
-            <Button trackFrom="CrewParts" size="sm" className="flex-1" label="הצטרפות" trackAs="crew_invite_accept" onPress={() => answerCrewInvite(c, true)} />
-            <Button trackFrom="CrewParts" size="sm" variant="outline" className="flex-1" label="לא תודה" trackAs="crew_invite_decline" onPress={() => answerCrewInvite(c, false)} />
+            <Button trackFrom="CrewParts" size="sm" className="flex-1" label={t.crJoin} trackAs="crew_invite_accept" onPress={() => answerCrewInvite(c, true)} />
+            <Button trackFrom="CrewParts" size="sm" variant="outline" className="flex-1" label={t.crNoThanks} trackAs="crew_invite_decline" onPress={() => answerCrewInvite(c, false)} />
           </View>
         </View>))}
       </View>
@@ -147,12 +148,12 @@ export function CrewInvites() {
 }
 
 /** "החבורות שלי": one row per crew. `list` narrows it to search matches. */
-export function CrewsList({ list = myCrews(), title = "החבורות שלי", empty, end }: { list?: Crew[]; title?: string; empty?: string; end?: ReactNode }) {
-  const pal = usePal(); const lift = useLift();
-  if (!list.length) return empty ? <EmptyBlock title={title} text={empty} icon="users" end={end} /> : null;
+export function CrewsList({ list = myCrews(), title, empty, end }: { list?: Crew[]; title?: string; empty?: string; end?: ReactNode }) {
+  const t = useT(); const pal = usePal(); const lift = useLift();
+  if (!list.length) return empty ? <EmptyBlock title={title ?? t.crMyCrews} text={empty} icon="users" end={end} /> : null;
   return (
     <View className="gap-3">
-      <View className="flex-row items-center justify-between gap-3"><SectionTitle>{title}</SectionTitle>{end}</View>
+      <View className="flex-row items-center justify-between gap-3"><SectionTitle>{title ?? t.crMyCrews}</SectionTitle>{end}</View>
       <View className="gap-2">{list.map(c => {
         const open = c.events.filter(e => status(e) !== "cancelled").length;
         return (
@@ -161,7 +162,7 @@ export function CrewsList({ list = myCrews(), title = "החבורות שלי", e
             <CrewPic size={46} pic={c.pic} />
             <View className="flex-1">
               <Text weight="700" numberOfLines={1}>{c.name}</Text>
-              <Text size={13} numberOfLines={1} className="text-ink-soft">{c.members.length} חברים{open ? ` · ${actsText(open)}` : ""}</Text>
+              <Text size={13} numberOfLines={1} className="text-ink-soft">{t.crMembers(c.members.length)}{open ? ` · ${t.crActs(open)}` : ""}</Text>
             </View>
             <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} />
           </Pressable></Cascade>
@@ -173,40 +174,40 @@ export function CrewsList({ list = myCrews(), title = "החבורות שלי", e
 
 const timeText = (at: number) => {
   const d = new Date(at), now = new Date();
-  return d.toDateString() === now.toDateString() ? d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
+  return d.toDateString() === now.toDateString() ? clockText(at) : shortDate(at);
 };
 
 /** The friend picker for a new personal chat: one friend, or several for a group chat. */
 function NewChatCard({ onDone }: { onDone: () => void }) {
-  const pal = usePal();
+  const t = useT(); const pal = usePal();
   const [friends, setFriends] = useState<any[] | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   useEffect(() => { loadFriends().then(setFriends); }, []);
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); };
   return (
     <View className="gap-3 rounded-2xl border border-border bg-card p-4">
-      <Text display weight="700" size={16}>עם מי מדברים? <Text size={13.5} className="text-ink-soft">· אחד או כמה חברים{sel.size ? ` · נבחרו ${sel.size}` : ""}</Text></Text>
+      <Text display weight="700" size={16}>{t.crWhoTalk} <Text size={13.5} className="text-ink-soft">· {t.crOneOrMore}{sel.size ? ` · ${t.crPicked(sel.size)}` : ""}</Text></Text>
       <FriendPicker friends={friends} sel={sel} toggle={toggle} />
       <View className="flex-row gap-2">
-        <Button trackFrom="CrewParts" className="flex-1" disabled={!sel.size} label="פתיחת צ׳אט"
+        <Button trackFrom="CrewParts" className="flex-1" disabled={!sel.size} label={t.crOpenChat}
           trackAs="new_chat_open" onPress={() => { const c = startChat((friends || []).filter(u => sel.has(u.id))); onDone(); go("chat", { chatId: c.id }); }} />
-        <Button trackFrom="CrewParts" variant="outline" className="flex-1" label="ביטול" trackAs="new_chat_cancel" onPress={onDone} />
+        <Button trackFrom="CrewParts" variant="outline" className="flex-1" label={t.crCancel} trackAs="new_chat_cancel" onPress={onDone} />
       </View>
     </View>
   );
 }
 
 /** "צ'אטים": personal chats, one row each, newest first. Only the people in a chat see it. */
-export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: { rows?: PChat[]; title?: string; empty?: string; canCreate?: boolean }) {
-  const pal = usePal(); const lift = useLift();
+export function ChatsSection({ rows, title, empty, canCreate }: { rows?: PChat[]; title?: string; empty?: string; canCreate?: boolean }) {
+  const t = useT(); const pal = usePal(); const lift = useLift();
   const [picking, setPicking] = useState(false);
   const list = rows ?? myChats();
   if (!list.length && !canCreate && !empty) return null;
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
-        <SectionTitle>{title}</SectionTitle>
-        {canCreate ? <Button trackFrom="CrewParts" size="sm" variant="outline" label={picking ? "סגירה" : "צ׳אט חדש"} trackAs={picking ? "new_chat_close" : "new_chat"} onPress={() => setPicking(!picking)}>
+        <SectionTitle>{title ?? t.crChats}</SectionTitle>
+        {canCreate ? <Button trackFrom="CrewParts" size="sm" variant="outline" label={picking ? t.crClose : t.crNewChat} trackAs={picking ? "new_chat_close" : "new_chat"} onPress={() => setPicking(!picking)}>
           <Icon name={picking ? "x" : "plus"} size={15} color={pal.ink} /></Button> : null}
       </View>
       {picking ? <NewChatCard onDone={() => setPicking(false)} /> : null}
@@ -222,7 +223,7 @@ export function ChatsSection({ rows, title = "צ'אטים", empty, canCreate }: 
                     <Text weight="700" numberOfLines={1} className="flex-1">{chatTitle(c)}</Text>
                     <Text size={12} className="text-ink-faint">{timeText(lastAt(c))}</Text>
                   </View>
-                  <Text size={13} numberOfLines={1} className="text-ink-soft">{last ? last.text || activityById(last.activityId || null)?.title || "" : "עוד אין הודעות"}</Text>
+                  <Text size={13} numberOfLines={1} className="text-ink-soft">{last ? last.text || activityById(last.activityId || null)?.title || "" : t.crNoMessages}</Text>
                 </View>
               </Pressable></Cascade>
             );
