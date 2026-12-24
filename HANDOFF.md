@@ -16,6 +16,7 @@ What the trial has to show: interactions, invitations and attendance by Jerusale
 - **Notifications**: `wentAsk`, `inviteJoined`, and `savedSoon` from the server (`push_activity_reminders()`, hourly, acts at 17:00 and 21:00). `send-push` must be redeployed with the new texts.
 - **Strings**: `lib/crewStrings.ts` (crews and chats in four languages) and `lib/trialStrings.ts`. The Arabic and Russian were not read by a native speaker.
 - **Dashboard**: tabs "הניסוי" (`admin_trial_stats`) and "דיווחים" (`admin_reports_list`). Only real accounts are counted; the presses and activities tabs still include test accounts.
+- **Live since 2026-12-24:** only `20261223170000_lock_user_role.sql` (API requests cannot change `users.role`; before it, any signed-in account could make itself admin). The rest of this section is not live yet.
 - **Order when going live**: migration, then `send-push` and `scrape-activities`, then the site.
 
 ## What this is
