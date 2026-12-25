@@ -1,19 +1,19 @@
 # מה בי״ם — Project Handoff
 
-Last full end-to-end pass: **2026-09-17**. Reviews added and verified **2026-09-22** (that pass covered reviews only, not the whole app). Read `CLAUDE.md` for architecture; this file is the operational picture — links, credentials, state, and the traps.
+Links, commands and app description brought up to date **2026-12-25** (documents only; the app was type-checked, not re-tested). Last full end-to-end pass: **2026-09-17**, on the old single-file site. Read `CLAUDE.md` for architecture; this file is the operational picture: links, credentials, state, and the traps. Sections with a date describe that date; the newest are at the end.
 
 ---
 
 ## What this is
 
-A youth activities / clubs / events discovery PWA for teens in Jerusalem. A working prototype: a real Supabase backend behind a single-file HTML/CSS/JS frontend on GitHub Pages. No build step, no framework.
+An app for teens in Jerusalem to find activities, clubs, events, jobs and volunteering, and to arrange going together. One Expo / React Native codebase (`app-native/`) for iOS, Android and web, on a real Supabase backend. GitHub Pages serves the web export from `docs/`.
 
 ## Links
 
 | | |
 |---|---|
-| **Live app** | https://noarappproject.github.io/ma-byam_1.0/ |
-| **Repo** | https://github.com/noarappproject/ma-byam_1.0 — branch `master`, Pages serves `/docs` |
+| **Live app** | https://eitanosh2.github.io/ma-byam_1.0/ |
+| **Repo** | https://github.com/eitanosh2/ma-byam_1.0 — branch `master`, Pages serves `/docs` |
 | **Supabase dashboard** | https://supabase.com/dashboard/project/soncpzmasqcjxcawhqqw |
 | **Local repo root** | `C:\Users\shild\OneDrive\Desktop\מה בי-ם` |
 
@@ -47,7 +47,9 @@ If it keeps being annoying, the real fixes are upgrading to Pro or a scheduled p
 
 ---
 
-## Current state — what's built and verified
+## State on 2026-09-17 (the old single-file site)
+
+> Kept as history. That site is now on branch `the-old-version`. For today's app see "One app: React Native" and "Crews, chats and notifications in the database" at the end.
 
 Verified against the live site on 2026-09-17, logged in as `testuser_mb1`, reads **and** writes:
 
@@ -61,7 +63,9 @@ Verified against the live site on 2026-09-17, logged in as `testuser_mb1`, reads
 - **i18n** — he / ar / en / ru, 255 keys, all four blocks at parity
 - **PWA** — installable via Add to Home Screen. No service worker, so **no offline support, by design.**
 
-### Visual identity — settled, don't reopen
+### Visual identity of the old site
+
+> Replaced on 2026-12-07 by the white-and-blue look ("React Native app", below).
 
 A **risograph event-flyer press**: one riso ink set on two substrates (warm paper for light, black stock for dark), 11 category inks, generated inline-SVG artwork per activity, Rubik + Assistant. The direction contract is an HTML comment at the top of `<body>` in `docs/index.html` — **read it before changing anything visual.**
 
@@ -80,15 +84,19 @@ A **risograph event-flyer press**: one riso ink set on two substrates (warm pape
 ## Commands
 
 ```
-supabase db push                # apply pending migrations in supabase/migrations/
-supabase migration new <name>   # scaffold a migration
-supabase migration list         # check local vs remote sync
-npm run make-icons              # regenerate PWA icons from tools/make-icons.mjs
+npx supabase db push --dry-run --remote   # show pending migrations
+npx supabase db push --remote             # apply them (without --remote, CLI 3.8 targets the local stack)
+npx supabase migration new <name>         # scaffold a migration
+npx supabase migration list --remote      # check local vs remote sync
+npx supabase functions deploy <name>      # scrape-activities or send-push
+cd app-native && npm run typecheck        # the only automated check
+npm run build:web                         # web export (then copy into docs/, see "One app: React Native")
+npm run make-icons                        # regenerate the PWA icons
 ```
 
-Deployment is automatic: push to `master`, GitHub Pages rebuilds from `/docs`. There is no test suite and no linter.
+GitHub Pages rebuilds from `/docs` on every push to `master`, but `docs/` holds a built export: a source change reaches the site only after the export is rebuilt and committed. There are no tests and no linter.
 
-**Frontend and database deploy independently.** `docs/index.html` ships via Pages the moment you push; the schema only changes when you run `supabase db push`. The frontend can therefore be newer than the DB — `loadAndApplyProfile()` deliberately retries without newer columns so a missing one degrades to "not set" instead of blanking the whole profile. Add new optional columns to `PROFILE_NEW_COLS`.
+**Frontend and database deploy independently.** The export in `docs/` ships via Pages the moment you push; the schema only changes when you run `supabase db push`. The frontend can therefore be newer than the DB — `loadAndApplyProfile()` deliberately retries without newer columns so a missing one degrades to "not set" instead of blanking the whole profile. Add new optional columns to `PROFILE_NEW_COLS`.
 
 ---
 
@@ -96,8 +104,8 @@ Deployment is automatic: push to `master`, GitHub Pages rebuilds from `/docs`. T
 
 - **Username-based login on top of Supabase's email/password auth.** Username maps to a placeholder `<username>@mahbaim.app` **only at signup**.
 - **Login does not re-derive the email** from the typed username — it looks up the stored `public.users.email` first, then signs in with that. Deliberate fix; don't "simplify" it.
-- **Changing a username never touches the Auth email.** `auth.updateUser({email})` is broken in this project — it rejects with a misleading error referencing the *old* email. Username changes only update `user_metadata.username` and `public.users.username`.
-- Username rules: starts with a letter, then letters/digits/`_`. Password 6–10 chars.
+- **Usernames are fixed after sign-up**; people change `display_name` instead. (`auth.updateUser({email})` is broken in this project, so the placeholder email could not follow a new username.)
+- Usernames: English letters, digits and `_`, 3–20. Passwords: 6–20, at least one letter and one digit (`USERNAME_RE` / `PASSWORD_RE` in `app-native/src/lib/format.ts`).
 - **Confirm-email is OFF** in the Supabase dashboard (Authentication → Sign In / Providers → Email) — required, since placeholder emails can't receive mail. No real email is ever sent.
 - Guest mode is a pure `localStorage.mb_guest` flag — zero Supabase writes.
 - Network failures are separated from bad credentials: `withTimeout()` bounds every call that gates a button, and `isNetworkFailure()` picks the `errServerDown` message. Before this, a paused backend left the sign-in button disabled forever with no message, and otherwise reported the outage as a wrong password.
@@ -106,9 +114,9 @@ Deployment is automatic: push to `master`, GitHub Pages rebuilds from `/docs`. T
 
 ## Database
 
-Schema lives in `supabase/migrations/*.sql`, applied in timestamp order — 13 migrations, local and remote in sync as of 2026-09-22. Several tables were rebuilt after creation, so **read the most recent migration touching a table, not its original `CREATE`.**
+Schema lives in `supabase/migrations/*.sql`, applied in timestamp order. As of 2026-12-25 there are 42 files, all applied. The last, `20261223170000_lock_user_role.sql` (nobody can change their own `role`), had been applied without being committed; its file was restored from the database's migration record. Several tables were rebuilt after creation, so **read the most recent migration touching a table, not its original `CREATE`.**
 
-Tables: `users`, `activities` (48-field model, 22 seeded rows — 18 fictional, 4 real, see below), `favorites`, `follows`, `user_preferences`, `registrations`, `activity_reviews`. Storage bucket `avatars` (public read, owner-only write, `<user_id>/avatar.<ext>` and `<user_id>/banner.<ext>`).
+Tables: `users`, `activities` (also holds jobs and volunteering), `favorites`, `follows`, `user_preferences`, `activity_reviews`, `user_achievements`, `user_events`, `user_actions`, `venue_coords`, `scrape_runs`; crews and chats (`crews`, `crew_members`, `crew_events`, `crew_answers`, `crew_messages`, `chats`, `chat_members`, `chat_messages`); push (`push_tokens`, `notification_prefs`, `push_log`, `push_config`); dashboard (`dashboard_access`, `button_presses`, `activity_events`); `registrations` (unused). Storage: `avatars` (public read, owner-only write, `<user_id>/avatar.<ext>` and `<user_id>/banner.<ext>`) and `listing-images` (public).
 
 RLS is on everywhere. Notable: `favorites`'s select policy is wider than owner-only — an accepted follower can read a followee's favourites, which is what powers "friends who saved this". `canViewProfile()` is the single visibility rule the UI and that policy implement in parallel.
 
@@ -180,7 +188,7 @@ Two more kinds of listing, each (until 2026-12-07) in its own table (migrations 
   - **How the logo name would be used.** Most pages name the place only in the logo picture; the text is a description. Firecrawl OCRs a direct image URL (its default `image` parser; `parsers: ["image"]`, markdown), and `logoName()` takes the first line that reads like a name. Rules: the logo name becomes the title unless the text itself names the item (a heading, or "X הינו…" — then the logo name goes to `organization_name`); only pages with a single item (a shared picture names nobody); `name_source` = `logo` / `heading` / `text` and `logo_text` (everything OCR read, `""` = read, nothing there) record it so a bad reading can be found. A picture already read (same bytes → same bucket URL with `logo_text` set) is not read again, and OCR stops starting new reads after `OCR_BUDGET_MS` (100 s) so the 150 s limit holds; the rest are read on the next run. ~60 credits the first run, then only new logos. **Not yet seen on real logos** — OCR of stylised Hebrew logos may be poor; check `name_source`/`logo_text` after the first run.
   - `source_url` = `canva:volunteer-booklet#<name from the text>` — deliberately the text's name, not the OCR one, so a slightly different OCR reading can't create a new row.
 - **`listings`** is a `security_invoker` view over the published rows of all three tables (`listing_type`, `subtype`, title, description, organization, location, neighbourhood, ages, image, status, source_url, updated_at) for a combined feed.
-- **The app does not show jobs or volunteering yet.** Master's `jobs` *category* on `activities` (2026-12-06, the map commit) is a separate, earlier idea with no rows; the UI work should decide whether that chip reads from the `jobs` table.
+- **The app shows jobs and volunteering** since 2026-12-09, as their own rows on Home; volunteering was published by `20261209120000_publish_volunteering.sql`.
 - **State on 2026-12-07:** both migrations applied; `VOLUNTEER_BOOKLET_URL` set; the function deployed with the owner's OK (`verify_jwt` still on). Dry runs on the live function: jobs (`?source=10&dry=1`) 22 found / 19 kept; booklet (`?source=11&dry=1`) 77 pages, hidden [17], 63 items, school year תשפ"ז, 59 pictures. The tables are still empty — the Sunday cron writes them. **Running a source by hand without seeing the secret:** `supabase db query --remote --yes` with `select net.http_post(url := '…/scrape-activities?source=N&dry=1', headers := jsonb_build_object('Authorization','Bearer <publishable key>','x-scraper-secret',(select decrypted_secret from vault.decrypted_secrets where name='scraper_secret')), timeout_milliseconds := 150000)`, then read `net._http_response` by the returned id (`--read-only`) a minute later.
 - **Not scrapeable:** `jerusalem.muni.il` — every Firecrawl engine fails — which is also where "בירת הנוער" is published.
 - **Not yet built:** unpublishing a row whose source activity disappears (today it just stops refreshing, silently).
@@ -189,7 +197,9 @@ Two more kinds of listing, each (until 2026-12-07) in its own table (migrations 
 - **A Supabase personal access token and the project's `service_role` key appeared in an old conversation transcript.** Rotating them was suggested and, as far as this file knows, never confirmed done. Worth closing out.
 - The repo was renamed once (`mah-baim-app` → `ma-byam_1.0`); renaming again changes the Pages URL.
 
-## React frontend (branch `react-shadcn`, not yet cut over)
+## React frontend (branch `react-shadcn`): abandoned
+
+> Deleted on 2026-12-09 in favour of `app-native/`. Kept as history; none of these paths exist on `master`.
 
 The single-file `docs/index.html` is being replaced by a Vite + React + TypeScript + Tailwind 4 + shadcn/ui app (RTL). **Until cutover `docs/index.html` is still the legacy app and Pages still serves it.** Dev: `npm run dev` (http://localhost:5173/ma-byam_1.0/). Check build: `MB_OUT=dist npx vite build`. **Cutover** (after the owner approves): `git mv docs/index.html docs/legacy/index.html` (prefix its `manifest.json`/`icons/`/`vendor/` hrefs with `../`), then `npm run build`, which writes `docs/index.html` + hashed `docs/assets/` (`base` = `/ma-byam_1.0/`, `emptyOutDir` off because `docs/` also holds icons, manifest, variants). Commit the build output; no service worker.
 
@@ -201,15 +211,15 @@ The single-file `docs/index.html` is being replaced by a Vite + React + TypeScri
 - **Activity columns** are listed in `ACTIVITY_COLS` in `app.ts`; jobs/volunteering are rows of `activities` (`activity_type`, category `jobs`/`volunteer`) — description/organization/location may be null.
 - **Known gaps / untested:** side-by-side visual comparison with legacy is incomplete; profile edit save, avatar/banner upload, quiz name/details step, follow/approve buttons, address search and real geolocation were not exercised; last-favourite un-save has no collapse animation; guests see no save heart.
 
-## React Native app (branch `react-native`, folder `app-native/`)
+## React Native app (folder `app-native/`, on `master`)
 
-An Expo (SDK 58) + Expo Router + NativeWind 4 app, one codebase for iOS, Android and web. It reuses the web React port's logic; only the screens are rewritten in React Native. **Nothing is published to any store; `docs/` is untouched** (the PWA keeps serving from `docs/`).
+An Expo (SDK 58) + Expo Router + NativeWind 4 app, one codebase for iOS, Android and web. It reuses the web React port's logic; only the screens are rewritten in React Native. **Nothing is published to any store.** Its web export is what `docs/` serves.
 
-- **Run:** `cd app-native && npm install && npx expo start`, then scan the QR code with Expo Go on a phone (same Wi-Fi), or press `w` for web. Type-check: `npm run typecheck`. Web export: `npm run export:web` -> `../dist-native-web/` (git-ignored; base path `/ma-byam_1.0` set in `app.json` `experiments.baseUrl`; preview with any static server that serves that folder under `/ma-byam_1.0/`). Not cut over to Pages.
+- **Run:** `cd app-native && npm install && npx expo start`, then scan the QR code with Expo Go on a phone (same Wi-Fi), or press `w` for web. Type-check: `npm run typecheck`. Web export: `npm run export:web` -> `../dist-native-web/` (git-ignored; base path `/ma-byam_1.0` set in `app.json` `experiments.baseUrl`; preview with any static server that serves that folder under `/ma-byam_1.0/`). Publishing to Pages: see the next section.
 - **Structure:** `app/_layout.tsx` (fonts, `boot()`, root `direction` from the language, PortalHost) and `app/index.tsx` (the single route: screen switch + bottom nav + overlays). Navigation is the web port's own `go/back/goRoot` stack in `src/lib/app.ts`, not file routes. `src/lib/*` is the web port's data layer with native swaps: `storage.ts` (sync cache over AsyncStorage, hydrated at boot), `supabase.ts` (session in AsyncStorage), location via `expo-location`, theme via NativeWind `colorScheme`, text size via `scale.ts`. `src/art/art.ts` + `components/shared/Svg.tsx` render the flat SVG art with `react-native-svg` (CSS variables resolved from `src/theme.ts`). UI: `components/ui/*` shadcn/Reusables-style (cva + NativeWind); `global.css` holds the owner's tokens, `tailwind.config.js` maps them onto shadcn names.
 - **Look (2026-12-07, owner's call): white ground, one strong colour — blue `#0077B6` — and neutral greys**, modelled on a booking-app reference the owner supplied (search pill on top, rows of square-picture cards, big full-width cards for the full list, a floating dark "מפה" pill over Home, an icon-over-name bottom bar, a detail page with the title centred, a three-fact outlined box, an organizer row, black line icons and a show-more button). This replaces the butter-yellow ground **in `app-native/` only**; the legacy `docs/index.html` keeps its palette. Tokens are in `global.css` and `src/theme.ts` (keep the two in sync; `field` is the grey outline of inputs and chips); shadows in `src/lib/ui.ts`. Chips and selected states use the blue only — the category inks now paint just the generated posters. Home's rows scroll sideways (no dots); `ListingCard` is the big card, `FavRow` the plain row for Favorites/Archive/profiles. The drawings (Wall, light rail, posters) are unchanged apart from a pale-blue sky (`art-ground`) and white silhouettes (`ART_PAPER`).
 - **RTL:** Hebrew default. Language switch needs no reload (root `direction`); `I18nManager.forceRTL` is also set for the next launch. On react-native-web `start/end` and `ps-/pe-` ignore the root direction (resolve to left/right): use flex rows or per-language checks there.
-- **Native vs web differences:** maps = `react-native-maps` (OSM tiles, `mapType="none"` on Android, no key) on device, Leaflet in `ActivityMap.web.tsx` on web, both showing a venue card instead of a popup; avatar/banner picked with `expo-image-picker` and uploaded as ArrayBuffer; select fields are bottom sheets; confirms use `Alert` (device) / `confirm` (web); search goes to the archive on submit; Home's card rows are sideways scroll rows (horizontal ScrollView, snapping per card) instead of one-post carousels; favourites sort is chips; edit-profile save bar is not sticky (also repeated at the foot).
+- **Native vs web differences:** maps = a WebView with OSM tiles (no key) on device, Leaflet in `ActivityMap.web.tsx` on web, both showing a venue card instead of a popup; avatar/banner picked with `expo-image-picker` and uploaded as ArrayBuffer; select fields are bottom sheets; confirms use `Alert` (device) / `confirm` (web); search goes to the archive on submit; Home's card rows are sideways scroll rows (horizontal ScrollView, snapping per card) instead of one-post carousels; favourites sort is chips; edit-profile save bar is not sticky (also repeated at the foot).
 - **Not verified:** nothing was run on a physical device or in Expo Go (only the Metro web target and a web export); native maps, image picker, geolocation, swipe gestures, Arabic/Russian passes, quiz screens and profile save/upload were not exercised. Rebuilding with `npx expo start` on a phone is the next check.
 
 ## One app: React Native (2026-12-09)
