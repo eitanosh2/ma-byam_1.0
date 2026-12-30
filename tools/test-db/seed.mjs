@@ -51,7 +51,19 @@ async function clear() {
       const ids = [...new Set(rows.map((r) => r.chat_id))];
       for (let j = 0; j < ids.length; j += 20) await rest(`chats?id=in.(${ids.slice(j, j + 20).join(",")})`, { method: "DELETE", prefer: "return=minimal" });
     }
-    await eachLimited(users, 6, (u) => must(target, `/auth/v1/admin/users/${u.id}`, { method: "DELETE", key, body: {} })); // everything else of theirs goes with them
+    // What friends share goes first. Left to the accounts, two of them removed at once can wait for each other's rows, and Supabase answers 500.
+    for (let i = 0; i < users.length; i += 50) {
+      const ids = `in.(${users.slice(i, i + 50).map((u) => u.id).join(",")})`;
+      for (const shared of [`crews?admin_id=${ids}`, `follows?follower_id=${ids}`, `follows?followee_id=${ids}`]) await rest(shared, { method: "DELETE", prefer: "return=minimal" });
+    }
+    const remove = (u) => api(target, `/auth/v1/admin/users/${u.id}`, { method: "DELETE", key, body: {} }); // everything else of theirs goes with them
+    const again = [];
+    await eachLimited(users, 6, async (u) => { if (!(await remove(u)).ok) again.push(u); });
+    for (const u of again) { // one at a time, and now a failure counts
+      const r = await remove(u);
+      if (!r.ok && r.status !== 404) throw new Error(`removing ${u.username} answered ${r.status}: ${JSON.stringify(r.data).slice(0, 300)}`);
+    }
+    if (again.length) console.log(`  ${again.length} accounts needed a second try`);
     removed += users.length;
   }
   await rest(`activities?source_url=like.${encodeURIComponent(ACTIVITY_PAGE)}*`, { method: "DELETE", prefer: "return=minimal" });
