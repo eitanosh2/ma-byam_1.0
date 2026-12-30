@@ -255,3 +255,17 @@ Types come from the database's `activity_type`; guests see all four tabs and get
 - **Privacy:** outside the app a notification names the sender but not the message, place or time, unless the person turns previews on. Live location on the meeting map never leaves the device.
 - **Permission** is asked only from a button. Quiet hours (22:00-7:00) are on by default, Shabbat (Friday 15:30 to Saturday 20:30) is optional; the hours are in `isQuietNow()` and in the migration's `is_quiet()`, keep the two in step.
 - **Not verified:** a push on a real phone (needs an EAS build with FCM and APNs credentials) and a push in a real browser. (Realtime was checked against the live project with one account: a crew message arrived in about a second.)
+
+## Test database (2026-12-30)
+
+A separate Supabase project, `ma-byam-test`, with the structure of the live one and made-up data. The scripts are in `tools/test-db/` (`npm install` there first) and never touch the live project: each one stops if a variable is missing or points at it.
+
+**State (2026-12-30): rehearsed only on a local Postgres, not yet applied to the real test project.** There, all 43 migrations applied to an empty database without errors, and the data, the access checks, the app and the dashboard worked. Sign-in was a stand-in; Realtime, Storage and notifications were not tried.
+
+- **Variables:** `TEST_SUPABASE_URL`, `TEST_SUPABASE_ANON_KEY`, `TEST_SUPABASE_SERVICE_KEY`, and `TEST_SUPABASE_DB_URL` for a direct setup only. Never in a file that is committed. **Confirm email** has to be off in the test project.
+- **Structure:** `npm run setup`, or `npm run sql-file` and paste `.test-db/setup.sql` into the test project's SQL Editor (cloud sessions have no direct database connection). It ends with four checks that all have to say OK. The migrations run as adjusted copies: the live address and key are replaced, and all scheduled jobs are removed, so nothing retires old activities or sends reminders there.
+- **Two additions to the migrations:** the grants of the six oldest tables, which no migration contains (see "Two traps around migrations"), and full table access for the server key, which adds the data.
+- **Data:** `npm run seed`, `npm run clear`, `npm run reseed`: 200 accounts, `test_001` to `test_200`, passwords in `.test-db/passwords.json` (git-ignored). `npm run check` signs in as three of them and tries what they may and may not do. The trial dashboard counts them as real accounts.
+- **App and dashboard:** `npm run app`, `npm run app:build` (into `.test-db/web`, never into `docs/`), `npm run dashboard` (then `?db=test`). The setting is `EXPO_PUBLIC_DB=test`, passed by the script and not kept in a `.env` file; without it the build is the live one.
+- **After adding a migration:** `npm run rehearse -- --write-expected` (Linux, Postgres and Docker) and commit `expected-structure.json`; then `npm run setup`, or `npm run sql-file -- --after=<last applied file>`.
+- **Found on the way, not fixed:** a published activity with `schedule_type = 'one_time'` and no `start_date` leaves the whole app blank (`fmtDate()` in `format.ts`). The collector's own rows did not have this in the code read here, but nothing in the database prevents it.

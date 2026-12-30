@@ -281,6 +281,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ?db=test: the test database (tools/test-db, "npm run dashboard"). Its address is in a file that is made there and never committed,
+// so this works only on a computer that has it. Without ?db=test nothing here runs.
+if (new URLSearchParams(location.search).get("db") === "test") document.write('<script src="test-db.local.js"><\/script>');
+</script>
+<script>
 // Generated from app-native/src/art/achBadge.ts and app-native/src/lib/achDefs.ts. Re-generate when either changes.
 const HEART = "M12 20.6C5.2 16.2 3 12.7 3 9.6 3 6.9 5.1 5 7.5 5c1.9 0 3.4 1 4.5 2.6C13.1 6 14.6 5 16.5 5 18.9 5 21 6.9 21 9.6c0 3.1-2.2 6.6-9 11z";
 const STAR = "M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z";
@@ -388,8 +393,15 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
 </script>
 <script>
 (() => {
-  const SUPABASE_URL = "https://soncpzmasqcjxcawhqqw.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_Js1OgoSr1x7INhSfR_hfwQ_0aTH1vIW";
+  const LIVE = { url: "https://soncpzmasqcjxcawhqqw.supabase.co", key: "sb_publishable_Js1OgoSr1x7INhSfR_hfwQ_0aTH1vIW" };
+  const useTest = new URLSearchParams(location.search).get("db") === "test";
+  const test = window.MB_TEST_DB;
+  if (useTest && (!test?.url || !test?.key || test.url === LIVE.url)) { // never fall back to the live one
+    document.body.textContent = "אין כאן הגדרות למסד הנתונים לבדיקות. מריצים: npm run dashboard בתיקייה tools/test-db";
+    return;
+  }
+  const { url: SUPABASE_URL, key: SUPABASE_ANON_KEY } = useTest ? test : LIVE;
+  if (useTest) document.querySelector("h1").textContent += " · מסד נתונים לבדיקות";
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });

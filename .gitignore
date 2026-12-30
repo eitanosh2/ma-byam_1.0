@@ -7,3 +7,7 @@ supabase/.temp/
 
 .env
 .env.local
+
+# test database: generated passwords, SQL and builds
+.test-db/
+docs/admin/test-db.local.js

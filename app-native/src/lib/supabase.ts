@@ -3,8 +3,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 
 // Public client key — safe in the frontend (see CLAUDE.md "Notes").
-export const SUPABASE_URL = "https://soncpzmasqcjxcawhqqw.supabase.co";
-export const SUPABASE_ANON_KEY = "sb_publishable_Js1OgoSr1x7INhSfR_hfwQ_0aTH1vIW";
+const LIVE = { url: "https://soncpzmasqcjxcawhqqw.supabase.co", key: "sb_publishable_Js1OgoSr1x7INhSfR_hfwQ_0aTH1vIW" };
+// The test database, only when the build asks for it (tools/test-db, `npm run app`). Without the setting it is always the live
+// one; with it, a missing or live address stops the app rather than quietly using real people's data.
+const TEST = { url: process.env.EXPO_PUBLIC_TEST_SUPABASE_URL || "", key: process.env.EXPO_PUBLIC_TEST_SUPABASE_ANON_KEY || "" };
+const useTest = process.env.EXPO_PUBLIC_DB === "test";
+if (useTest && (!TEST.url || !TEST.key || TEST.url === LIVE.url || TEST.key === LIVE.key)) throw new Error("EXPO_PUBLIC_DB=test needs the test database's own address and key");
+export const SUPABASE_URL = useTest ? TEST.url : LIVE.url;
+export const SUPABASE_ANON_KEY = useTest ? TEST.key : LIVE.key;
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   // Session storage: AsyncStorage on native (the web client keeps using localStorage).
   auth: { storage: Platform.OS === "web" ? undefined : AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },

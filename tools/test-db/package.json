@@ -1,0 +1,22 @@
+{
+  "name": "mah-baim-test-db",
+  "private": true,
+  "description": "Scripts for the separate test database (see HANDOFF.md, \"Test database\"). Its own package, so the app's dependencies stay untouched.",
+  "type": "module",
+  "scripts": {
+    "check-target": "node target.mjs",
+    "sql-file": "node setup.mjs --sql-file",
+    "setup": "node setup.mjs",
+    "seed": "node seed.mjs",
+    "clear": "node seed.mjs --clear",
+    "reseed": "node seed.mjs --reset",
+    "check": "node check.mjs",
+    "app": "node app.mjs start",
+    "app:build": "node app.mjs build",
+    "dashboard": "node app.mjs dashboard",
+    "rehearse": "node rehearsal/rehearse.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
