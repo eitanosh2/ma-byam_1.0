@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+web, iOS and Android from one Expo / React Native codebase (`app-native/`). Only the web build is published.
 
 ## Users
 
@@ -16,7 +16,7 @@ Let teens in Jerusalem discover activities, clubs ("חוגים"), and events tha
 
 ## Positioning
 
-*(Inferred from evidence, not confirmed.)* An independent citywide directory that aggregates activities across many separate Jerusalem providers, rather than one organization listing only its own programming. The seeded organization names span municipal departments (עיריית ירושלים), community centers (מתנ"סים), a municipal science center, private studios (e.g. סטודיו סאונדסקייפ), and NGOs (e.g. עמותת רוח טובה). The data model backs this up structurally: `activities` has no `created_by`/ownership column, and writes are gated by `role` (`organizer`/`admin`) rather than per-organization accounts — meaning listings are centrally curated by a small editorial team, not self-published by each provider. Whether the project is formally affiliated with the Jerusalem municipality or fully independent is not established by the code; the repo/account naming (`noarappproject`, a personal-looking GitHub account) leans independent, but this is not confirmed and should be checked before it drives any official-looking branding decision.
+*(Inferred from evidence, not confirmed.)* An independent citywide directory that aggregates activities across many separate Jerusalem providers, rather than one organization listing only its own programming. The seeded organization names span municipal departments (עיריית ירושלים), community centers (מתנ"סים), a municipal science center, private studios (e.g. סטודיו סאונדסקייפ), and NGOs (e.g. עמותת רוח טובה). The data model backs this up structurally: `activities` has no `created_by`/ownership column, and writes are gated by `role` (`organizer`/`admin`) rather than per-organization accounts — meaning listings are centrally curated by a small editorial team, not self-published by each provider. Whether the project is formally affiliated with the Jerusalem municipality or fully independent is not established by the code; the repo/account naming (personal-looking GitHub accounts) leans independent, but this is not confirmed and should be checked before it drives any official-looking branding decision.
 
 ## Operating Context
 
@@ -27,14 +27,16 @@ Let teens in Jerusalem discover activities, clubs ("חוגים"), and events tha
 
 ## Capabilities and Constraints
 
-- Search, category/topic filtering, and a one-card swipeable browse UI over the activity catalog, plus a dedicated Favorites list (star/unstar, its own search/filter/sort, full-detail view).
-- Account system: username-based signup/login (not email-first), a one-time skippable onboarding questionnaire (age, grade, area, interests), a profile with avatar, and Settings (theme, text size, language, sign-out).
+- Search and shared filters (interest, type, area, distance, day, price), sideways rows of cards by kind, a map, and a Favorites list. Jobs and volunteering appear beside activities.
+- Going together: crews (חבורות) with a vote, a meeting plan and a rating for each activity, personal chats, sending an activity to a crew or a friend, and notifications.
+- Achievements with levels, star reviews, and following other users.
+- Account system: username-based signup/login (not email-first), a one-time skippable onboarding questionnaire (age, school, grade, area, interests; first and last names are deliberately not collected), a profile with avatar, and Settings (theme, text size, language, sign-out).
 - Terminology: an "activity" (`item_kind`) is a recurring/scheduled offering; an "event" is typically one-off. `schedule_type` distinguishes one-time / series / recurring.
 - Undecided product facts, currently dormant in the schema:
   - `sector` (general/religious/haredi/arab) exists as a column on `activities` but has no value in the current demo data and is not filterable or displayed anywhere in the UI.
   - `is_accessible` / `accessibility_note` are populated on demo activities but are likewise never displayed or filterable — the in-app "Accessibility" settings screen only controls the viewer's own text size, not activity filtering.
   - Whether these become first-class commitments (e.g. a sector filter, an accessibility badge/filter) or stay dormant fields is not decided by the product owner as of this writing.
-- Demo dataset (22 activities, 18 fictional + 4 real ones scraped from live sources 2026-09-22) — not a real content pipeline yet.
+- Real listings only: a weekly scraper reads the organizers' own pages. The invented demo activities were deleted on 2026-09-23.
 - No real email is ever sent or received, by design (placeholder emails back Supabase Auth internally).
 
 ## Brand Commitments
@@ -43,9 +45,9 @@ Name: "מה בי״ם" (Mah Ba'im). No other confirmed brand voice, personality, 
 
 ## Evidence on Hand
 
-- 22 rows in the Supabase `activities` table (mirrored into the frontend's demo array): 18 fictional seed rows plus 4 real activities scraped from live pages on 2026-09-22 (see CLAUDE.md and migration `20260922130000_seed_real_jerusalem_youth_activities.sql`).
-- Test account: `admin` / `123456`, plus several throwaway test accounts from development — none of these are real users or real usage data.
-- No testimonials, case studies, press coverage, or analytics/usage data exist. Do not fabricate any of these in future work.
+- Activities, jobs and volunteering in the Supabase `activities` table, all read from live sources (listed in `supabase/functions/scrape-activities/sources.json`).
+- Test account: see `CLAUDE.md`. Test accounts are not real users or real usage data.
+- Usage data: button presses and activity events of signed-in accounts, on the admin dashboard (`docs/admin/`). No testimonials, case studies or press coverage exist. Do not fabricate any of these in future work.
 
 ## Product Principles
 
