@@ -62,8 +62,11 @@ export function layoutKind(a: any): "event" | "club" | "activity" {
   return "activity";
 }
 
-export function fmtDate(iso: string, lang: Lang) {
-  const d = new Date(iso + "T00:00:00");
+/** A date, or a full timestamp, in words; "" when it is missing or unreadable, because Intl throws on those and that blanks the whole app. */
+export function fmtDate(iso: string | null | undefined, lang: Lang) {
+  if (!iso) return "";
+  const d = new Date(iso.length === 10 ? iso + "T00:00:00" : iso);
+  if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat(LOCALE_TAG[lang] || "he-IL", { day: "numeric", month: "long", year: "numeric" }).format(d);
 }
 
@@ -80,10 +83,10 @@ export function whenText(a: any, lang: Lang) {
     if (!days) return { main: t.scheduleAtOrganizer, sub: fmtTimeRange(a, t) };
     return { main: t.weeklyOn(days), sub: [fmtTimeRange(a, t), a.end_date ? "" : t.noEndDate].filter(Boolean).join(" · ") };
   }
-  const range = a.end_date && a.end_date !== a.start_date
-    ? `${fmtDate(a.start_date, lang)} – ${fmtDate(a.end_date, lang)}`
-    : fmtDate(a.start_date, lang);
-  return { main: range, sub: fmtTimeRange(a, t) };
+  const start = fmtDate(a.start_date, lang);
+  if (!start) return { main: t.scheduleAtOrganizer, sub: fmtTimeRange(a, t) }; // published without a date
+  const end = a.end_date !== a.start_date ? fmtDate(a.end_date, lang) : "";
+  return { main: end ? `${start} – ${end}` : start, sub: fmtTimeRange(a, t) };
 }
 
 export function ageText(a: any, t: Dict) {
