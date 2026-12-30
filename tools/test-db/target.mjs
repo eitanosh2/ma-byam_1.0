@@ -34,6 +34,9 @@ export function testTarget(need = []) {
   const missing = ["url", ...need].filter((k) => !all[k]).map((k) => names[k]);
   if (missing.length) stop(`missing environment variables: ${missing.join(", ")}. Nothing was done.`);
 
+  // A label or a note saved instead of the key would otherwise only show up later, as a 401.
+  for (const k of ["anon", "service"]) if (all[k] && /\s/.test(all[k])) stop(`${names[k]} is not a key: it has spaces in it.`);
+
   let host;
   try { host = new URL(all.url); } catch { stop("TEST_SUPABASE_URL is not a web address."); }
   const ref = /^([a-z0-9]{20})\.supabase\.co$/.exec(host.hostname)?.[1];
