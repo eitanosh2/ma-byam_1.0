@@ -3,6 +3,7 @@
 //   npm run setup                         applies directly (needs TEST_SUPABASE_DB_URL and an open connection to it)
 //   npm run sql-file                      writes .test-db/setup.sql instead, to paste into the test project's SQL Editor
 //   npm run sql-file -- --after=<name>    only the migrations after that one, for a test database that is already set up
+//   npm run sql-file -- --checks          only the four checks at the end; they change nothing and can run at any time
 //
 // The files in supabase/migrations/ are read and never changed. The copies that run have the live project's address and key
 // replaced with ones that lead nowhere, and all scheduled jobs are removed at the end.
@@ -104,6 +105,13 @@ export function writeSqlFile(after) {
   return { file, count: all.length - from };
 }
 
+/** The four checks alone, for a database this computer cannot reach directly. Reads only. */
+function writeChecksFile() {
+  const file = join(outDir(), "checks.sql");
+  writeFileSync(file, `-- For the SQL Editor of the TEST project. Changes nothing. Four lines come back, each has to say OK.\n${checksSql()};\n`, { mode: 0o600 });
+  return file;
+}
+
 export async function connect(target) {
   const { default: pg } = await import("pg");
   const url = new URL(target.db); url.searchParams.delete("sslmode");
@@ -142,7 +150,9 @@ async function applyDirectly() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes("--sql-file")) {
+  if (process.argv.includes("--checks")) {
+    console.log(`Wrote ${writeChecksFile()}\nOpen the TEST project (ma-byam-test) → SQL Editor, paste the whole file and press Run. Four lines come back; each has to say OK.`);
+  } else if (process.argv.includes("--sql-file")) {
     const { file, count } = writeSqlFile(process.argv.find((a) => a.startsWith("--after="))?.slice(8));
     console.log(`Wrote ${count} migrations to ${file}\nOpen the TEST project (ma-byam-test) → SQL Editor, paste the whole file and press Run. It ends with four checks.`);
   } else await applyDirectly();
