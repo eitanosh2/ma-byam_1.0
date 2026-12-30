@@ -2,6 +2,35 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Working in parallel (rules for every session, local or cloud)
+
+Several sessions may work on this repo at once. These rules keep them from overwriting each other or changing the live app by accident. They were set by the owner on 2026-12-30; only the owner can waive one.
+
+**Before starting**
+1. `git fetch`, then create your own branch from the latest `origin/trial-run`, named for the task (`fix-chat-scroll`). After the trial's code is merged into `master`, start from `origin/master` instead. Never commit straight to `trial-run` or `master`, and never share a branch or a working folder with another session.
+2. State your area: the files or folders the task needs. Look at what other unmerged branches touch (`git branch -r --no-merged origin/trial-run`, then `git diff --name-only origin/trial-run...origin/<branch>`; old branches from finished work can be ignored). If an active one overlaps, tell the owner and wait, or take a part that doesn't overlap.
+
+**Shared files: one session at a time**
+- `app-native/src/lib/app.ts`, `strings.ts`, `crews.ts`, `app-native/src/components/ui/`, `components/fields/`, `app-native/global.css`, `src/theme.ts`, `package.json` and the lock files, `CLAUDE.md`, `HANDOFF.md`.
+- Two tasks that both need substantial changes in one of these run one after the other. Otherwise keep the edit small: add only your own lines; don't reformat, reorder or rename. Put new code in a new file where that makes sense.
+- `supabase/migrations/`: only one session at a time writes migrations. Never edit or rename an existing one; add a new file whose timestamp is later than every migration on any active branch.
+
+**While working**
+- Stay in the stated area. Report a problem found elsewhere; don't fix it in the same branch.
+- Commit and push your own branch often: uncommitted work in a paused cloud session can be lost.
+- Never force-push a shared branch, and never delete or reset another session's branch or changes.
+
+**Merging: one branch at a time, only after the owner approves**
+1. Merge the latest `origin/trial-run` into your branch. Resolve conflicts by keeping both sides' intent; if that isn't clear, ask.
+2. Run `npm run typecheck` in `app-native/` and check the changed screens again. Report failures; don't merge with any.
+3. Merge into `trial-run` and push. Every other open branch then repeats step 1 before its own merge.
+
+**Only the launch session, on the owner's computer, with the owner's explicit OK each time**
+- Pushing or merging to `master` (GitHub Pages publishes from it), and rebuilding the generated site in `docs/`. Other sessions never commit `docs/index.html`, `docs/_expo/`, `docs/assets/` or `docs/sw.js`.
+- `supabase db push`, `supabase functions deploy`, and any change to production data, secrets or settings.
+
+**Stress and load tests** run only against a separate test Supabase project with made-up users, never against production (`soncpzmasqcjxcawhqqw`) or the live site.
+
 ## Project overview
 
 מה בי״ם ("Mah Ba'im") is a youth activities/clubs/events discovery PWA for teens in Jerusalem. It's a working prototype: a single-file HTML/CSS/JS frontend backed by Supabase (Postgres + Auth + Storage), deployed via GitHub Pages.
