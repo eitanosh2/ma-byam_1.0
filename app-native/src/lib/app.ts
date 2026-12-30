@@ -1050,6 +1050,10 @@ export const passwordProblem = (pw: string) => {
 };
 /** Taken regardless of case (the hidden e-mail is lower-cased). _ and % are ilike wildcards, so escaped. */
 export async function usernameTaken(name: string) {
+  const asked = await withTimeout(sb.rpc("username_taken", { p_username: name })) as any;
+  if (!asked.error) return !!asked.data;
+  if (asked.error.code !== "PGRST202") throw asked.error;
+  // a database from before username_taken()
   const pattern = name.replace(/[\\%_]/g, c => "\\" + c);
   const { data, error } = await withTimeout(sb.from("users").select("id").ilike("username", pattern).limit(1)) as any;
   if (error) throw error;
@@ -1124,13 +1128,22 @@ export async function signUp(username: string, password: string): Promise<{ ok: 
     return { ok: false, msg: isNetworkFailure(err) ? L().errServerDown : L().errSignupFailed };
   }
 }
+/** The stored address of an account, or null. Guests cannot read public.users, so the database answers for one exact username. */
+async function loginEmail(username: string): Promise<string | null> {
+  const asked = await withTimeout(sb.rpc("login_email", { p_username: username })) as any;
+  if (!asked.error) return asked.data || null;
+  if (asked.error.code !== "PGRST202") throw asked.error;
+  // a database from before login_email()
+  const { data, error } = await withTimeout(sb.from("users").select("email").eq("username", username).maybeSingle()) as any;
+  if (error) throw error;
+  return data?.email || null;
+}
 /** Log in. Looks up the stored e-mail by username rather than re-deriving it (deliberate: see HANDOFF). */
 export async function logIn(username: string, password: string): Promise<{ ok: boolean; field?: "username"; msg?: string }> {
   try {
-    const { data: existing, error: lookupError } = await withTimeout(sb.from("users").select("email").eq("username", username).maybeSingle()) as any;
-    if (lookupError) throw lookupError;
-    if (!existing) return { ok: false, field: "username", msg: L().errLoginFailed };
-    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: existing.email, password })) as any;
+    const email = await loginEmail(username);
+    if (!email) return { ok: false, field: "username", msg: L().errLoginFailed };
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password })) as any;
     if (error) throw error;
     store.removeItem("mb_guest");
     claimInviter(username); // a new account whose credit did not get through; the database refuses older ones
