@@ -25,7 +25,8 @@ import {
 
 export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
-  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications";
+  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications"
+  | "rights" | "contact";
 
 /** onPress: what a tap opens. notif: it came from the inbox, so a newer one may take its place in the queue. */
 export type Notice = { title: string; body?: string; achKey?: string; ms?: number; notif?: boolean; onPress?: () => void };
@@ -49,7 +50,8 @@ const ACTIVITY_COLS = [
   "registration_url", "registration_deadline", "capacity", "spots_left", "participants_count",
   "source_url", "source_name", "status", "image_url", "created_at", "lat", "lng",
   "activity_type", "subtype", "contact_name", "contact_note", "requirements", "employment_type",
-  "hourly_wage", "pay_note", "youth_role", "school_year", "group_friendly"
+  "hourly_wage", "pay_note", "youth_role", "school_year", "group_friendly",
+  "contact_phone", "contact_email"
 ].join(",");
 const ACTIVITIES_CACHE_KEY = "mb_activities_v1";
 const PROFILE_BASE_COLS = "username, avatar_url, theme_pref, text_size, language, is_private";
@@ -81,6 +83,7 @@ export const S = {
   navKind: "tab" as "tab" | "push" | "back",
   navAt: Date.now(),
   params: {} as any,            // per-screen params: archive {mode,q}, otherProfile {userId}, followList {kind,userId}, profile {mode}
+  helpOpen: false, // the help sheet (components/help)
   detailId: null as string | null,   // activity detail is an overlay over any screen
   filterSheetOpen: false,
   filtersOpen: false,
@@ -341,8 +344,19 @@ export function typeGroupOf(a: any): string {
 export const GROUP_ART: Record<string, string> = { clubs: "sport", shows: "stage", events: "music", workshops: "learning", camps: "nature", jobs: "jobs", volunteer: "volunteer", other: "gaming" };
 export const activitiesOfGroup = (key: string) => S.activities.filter(a => typeGroupOf(a) === key);
 const priceOf = (a: any): number | null => (a.price == null || a.price === "" || isNaN(Number(a.price)) ? null : Number(a.price));
+/** While the jobs section is in development, only the newest few are shown (owner's task 9). A saved one stays in Favorites. */
+export const JOBS_MAX = 10;
+let jobsOf: any[] | null = null, jobsIn = new Set<any>();
+export function jobShown(a: any) {
+  if (jobsOf !== S.activities) {
+    jobsOf = S.activities;
+    jobsIn = new Set(S.activities.filter(x => x.activity_type === "job").sort((x, y) => (Date.parse(y.created_at || "") || 0) - (Date.parse(x.created_at || "") || 0)).slice(0, JOBS_MAX));
+  }
+  return jobsIn.has(a);
+}
 export function passesPF(a: any) {
   const pf = S.pf;
+  if (a.activity_type === "job" && !jobShown(a)) return false;
   if (pf.cats.length && !pf.cats.includes(a.category)) return false;
   if (pf.kinds.length && !pf.kinds.includes(detailKind(a))) return false;
   if (pf.places.length && !pf.places.includes(placeOf(a))) return false;
@@ -681,7 +695,7 @@ export async function logUserEvent(kind: "open" | "search" | "filter") {
 const actionSet = (kind: string) => { let v = S.myActions.get(kind); if (!v) { v = new Set(); S.myActions.set(kind, v); } return v; };
 export const myActionRefs = (kind: string) => S.myActions.get(kind) || new Set<string>();
 /** Records a counted action once per (kind, ref): a day the map was opened, an activity shared or gone to. */
-export async function logAction(kind: "map" | "share" | "went" | "going", ref: string) {
+export async function logAction(kind: "map" | "share" | "went" | "going" | "buddy", ref: string) {
   if (!S.achievementsLoaded || !S.currentUserId || myActionRefs(kind).has(ref)) return;
   actionSet(kind).add(ref); notify();
   const { error } = await sb.from("user_actions")
@@ -702,8 +716,8 @@ export function canMarkGoing(a: any) {
   const last = a.end_date || (a.schedule_type !== "recurring" ? a.start_date : null);
   return !last || last >= localISODate(new Date());
 }
-/** Takes back "going" or "I was there". Returns whether the server agreed. */
-async function unlogAction(kind: "went" | "going", id: string) {
+/** Takes back a mark ("going", "I was there", "I want a friend"). Returns whether the server agreed. */
+export async function unlogAction(kind: "went" | "going" | "buddy", id: string) {
   myActionRefs(kind).delete(id); notify();
   const { error } = await sb.from("user_actions").delete().eq("user_id", S.currentUserId).eq("kind", kind).eq("ref", id);
   if (error) { actionSet(kind).add(id); notify(); toast(L().sfFailed); }

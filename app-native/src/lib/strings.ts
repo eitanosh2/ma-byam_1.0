@@ -3,11 +3,16 @@
 /* eslint-disable */
 import { ACH_STRINGS } from "./achStrings";
 import { TRIAL_STRINGS } from "./trialStrings";
+import { TASK_STRINGS } from "./taskStrings";
 import { CREW_STRINGS } from "./crewStrings";
 export type Lang = "he" | "ar" | "en" | "ru";
 export const LANG_DIR: Record<Lang, "rtl" | "ltr"> = { he: "rtl", ar: "rtl", en: "ltr", ru: "ltr" };
 export const LANG_NAME: Record<Lang, string> = { he: "עברית", ar: "العربية", en: "English", ru: "Русский" };
 export const AGE_VALUES = ["12", "13", "14", "15", "16", "17", "18"];
+/** The ages offered, as [stored, shown]. "<12" and "18+" are stored the same in every language; an older plain "18" is still shown as it is. */
+export const ageOptions = (t: Dict): [string, string][] => [["<12", t.ageUnder12], ...AGE_VALUES.slice(0, -1).map(v => [v, v] as [string, string]), ["18+", t.age18Up]];
+export const ageLabel = (v: string | null | undefined, t: Dict) => ageOptions(t).find(o => o[0] === v)?.[1] || v || "";
+export const ageValue = (label: string, t: Dict) => ageOptions(t).find(o => o[1] === label)?.[0] || label || null;
 export type Dict = Record<string, any>;
 export const STRINGS: Record<Lang, Dict> = {
     he: {
@@ -999,3 +1004,4 @@ const NOTIF_UI: Record<Lang, any> = {
 
 // The trial run: attendance, safety, account deletion (2026-12-24).
 (Object.keys(TRIAL_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], TRIAL_STRINGS[l]));
+(Object.keys(TASK_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], TASK_STRINGS[l])); // after the trial's: "going" is now "interested"

@@ -9,13 +9,14 @@ const ROOTS = new Set(["welcome", "quiz"]);
 const inner: (() => boolean)[] = [];
 export function onInnerBack(f: () => boolean) { inner.push(f); notify(); return () => { const i = inner.lastIndexOf(f); if (i >= 0) inner.splice(i, 1); }; }
 
-export const canGoBack = () => !!(S.celebrations.length || S.safety || S.mapSheetId || S.shareOut || S.sendActivityId || S.detailId || S.filterSheetOpen || S.filtersOpen
+export const canGoBack = () => !!(S.celebrations.length || S.safety || S.helpOpen || S.mapSheetId || S.shareOut || S.sendActivityId || S.detailId || S.filterSheetOpen || S.filtersOpen
   || inner.length || S.stack.length || !(ROOTS.has(S.screen) || S.screen === "home"));
 
 export function goBackOnce(): boolean {
   if (!canGoBack()) return false;
   if (S.celebrations.length) dismissCelebration();
   else if (S.safety) { S.safety = null; notify(); }
+  else if (S.helpOpen) { S.helpOpen = false; notify(); }
   else if (S.mapSheetId) { S.mapSheetId = null; notify(); }
   else if (S.shareOut) { S.shareOut = null; notify(); }
   else if (S.sendActivityId) { S.sendActivityId = null; notify(); }

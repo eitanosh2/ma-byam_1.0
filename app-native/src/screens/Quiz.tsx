@@ -3,7 +3,7 @@ import { pendingInvite } from "@/lib/crews";
 import { View, useWindowDimensions } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import { S, useT, goRoot } from "@/lib/app";
-import { AGE_VALUES } from "@/lib/strings";
+import { ageLabel, ageOptions, ageValue } from "@/lib/strings";
 import { isleArtSvg, QUIZ_ISLES } from "@/art/art";
 import { sceneSvg } from "@/art/scenes";
 import { Svg } from "@/components/shared/Svg";
@@ -89,7 +89,7 @@ export default function QuizScreen() {
         <Text display weight="800" size={26}>{t.demoTitle}</Text>
         <Text className="text-ink-soft">{t.demoSubtitle}</Text>
         <View className="gap-3.5">
-          <SelectField trackAs="age" noTrack className="flex-none" label={t.ageQLabel} options={AGE_VALUES} value={q.ageRange} onChange={v => set({ ageRange: v || null })} />
+          <SelectField trackAs="age" noTrack className="flex-none" label={t.ageQLabel} options={ageOptions(t).map(o => o[1])} value={ageLabel(q.ageRange, t)} onChange={v => set({ ageRange: ageValue(v, t) })} />
           <TextField className="flex-none" label={t.schoolQLabel} value={q.school} maxLength={60} onChange={v => set({ school: v })} />
           <SelectField trackAs="grade" noTrack className="flex-none" label={t.gradeQLabel} options={t.gradeOptions.map((g: any) => g[1])} value={q.gradeLabel}
             onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ gradeLabel: v, grade: m ? m[0] : null }); }} />

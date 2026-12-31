@@ -6,6 +6,7 @@ import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { useCol } from "@/lib/home";
 import { SHADOW } from "@/lib/ui";
+import { HELP_BAR_H } from "@/components/help/HelpSheet";
 
 export const KIND_KEYS: Record<string, string> = Object.fromEntries(["club", "course", "workshop", "lecture", "event", "show", "camp", "tour", "competition", "other", "job", "volunteer"].map(k => [k, k]));
 
@@ -61,7 +62,7 @@ export function PfTags() {
 export function MapFab() {
   const t = useT(); const pal = useCol(); const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", start: 0, end: 0, bottom: 78 + insets.bottom, alignItems: "center" }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", start: 0, end: 0, bottom: 78 + HELP_BAR_H + insets.bottom, alignItems: "center" }}>
       <Pressable trackFrom="PfBar" accessibilityRole="button" accessibilityLabel={t.homeMapBtn} trackAs="map" onPress={() => go("map")}
         className="flex-row items-center gap-2 rounded-full px-5 py-3.5 active:scale-95" style={[SHADOW.float, { backgroundColor: pal.accent }]}>
         <Text weight="700" size={14} style={{ color: pal["accent-ink"] }}>{t.mapTab}</Text>

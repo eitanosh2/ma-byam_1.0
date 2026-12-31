@@ -2,7 +2,7 @@ import * as React from "react";
 import { useState } from "react";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { S, useT, back, doSignOut, isRtl, setLocationEnabled, setAchSound } from "@/lib/app";
+import { S, useT, go, back, doSignOut, isRtl, setLocationEnabled, setAchSound } from "@/lib/app";
 import { LANG_NAME, type Lang } from "@/lib/strings";
 import { saveProfileField, changeLanguage, changeTheme, changeTextSize } from "@/lib/settings";
 import { Icon, useScheme } from "@/components/shared/Svg";
@@ -143,6 +143,11 @@ export default function SettingsScreen() {
           </Row>
         </Group>
       )}
+
+      <Group label={t.rtMore}>
+        <Row title={t.rtTitle}><Button trackFrom="Settings" variant="outline" size="sm" label={t.setOpen} trackAs="rights" onPress={() => go("rights")} /></Row>
+        <Row title={t.cfTitle}><Button trackFrom="Settings" variant="outline" size="sm" label={t.setOpen} trackAs="contact" onPress={() => go("contact")} /></Row>
+      </Group>
 
       {loggedIn && (
         <Group label={t.accountGroup}>

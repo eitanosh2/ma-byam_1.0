@@ -18,6 +18,11 @@ import { startCloud, stopCloud, closeCloud, forgetCloud, setFollowsHandler } fro
 import { loadNotifPrefs } from "@/lib/notifPrefs";
 import BottomNav from "@/components/BottomNav";
 import { MapFab } from "@/components/home/PfBar";
+import HelpSheet, { HelpBar, showsHelpBar } from "@/components/help/HelpSheet";
+import { JobsBar, onJobsPage } from "@/components/home/JobsBar";
+import Rights from "@/screens/Rights"; import Contact from "@/screens/Contact";
+import { refreshTasks } from "@/lib/tasks";
+import { watchUsage } from "@/lib/usage";
 import NoticeBanner from "@/components/NoticeBanner";
 import ActivityDetail from "@/components/ActivityDetail";
 import FilterSheet from "@/components/FilterSheet";
@@ -30,7 +35,8 @@ import { ScreenEnter } from "@/components/ui/motion";
 // Navigation is the same screen + back-stack as the web port (lib/app.ts: go / back / goRoot).
 // Expo Router hosts it as the single route.
 const SCREENS = { welcome: Welcome, auth: Auth, quiz: Quiz, home: Home, archive: Archive, favorites: Favorites, social: Social,
-  profile: Profile, settings: Settings, otherProfile: OtherProfile, followList: FollowList, map: MapScreen, crew: Crew, chat: Chat, notifications: Notifications };
+  profile: Profile, settings: Settings, otherProfile: OtherProfile, followList: FollowList, map: MapScreen, crew: Crew, chat: Chat, notifications: Notifications,
+  rights: Rights, contact: Contact };
 const NO_NAV = new Set(["welcome", "auth", "quiz"]);
 
 signOutHooks.before.push(unregisterPush, closeCloud);
@@ -42,11 +48,12 @@ export default function Index() {
   useEffect(() => {
     startNotifEngine(); refreshPush();
     const stopBack = startBack();
-    const sub = AppState.addEventListener("change", s => { if (s === "active") { refreshPush(); loadFriendMarks(60_000); } }); // the permission may have changed in the phone's settings
+    const sub = AppState.addEventListener("change", s => { if (s === "active") { refreshPush(); loadFriendMarks(60_000); refreshTasks(); } }); // the permission may have changed in the phone's settings
     const off = listenPushTaps(openTarget);
     return () => { stopBack(); sub.remove(); off(); };
   }, []);
-  useEffect(() => { syncBack(); }); // after every render
+  useEffect(() => { syncBack(); watchUsage(); }); // after every render
+  useEffect(() => { refreshTasks(); }, [S.currentUserId, S.isGuest, S.achievementsLoaded]);
   // once signed in: crews and chats from the database, and this phone saved for push if it was allowed before (nothing is asked here)
   useEffect(() => { if (!S.currentUserId || S.isGuest) return; loadBlocks(); startCloud(); loadNotifPrefs(); refreshPush(); return stopCloud; }, [S.currentUserId, S.isGuest]);
   useEffect(() => { if (S.booted && S.currentUserId) openWaiting(); }, [S.booted, S.currentUserId, S.screen]);
@@ -90,13 +97,15 @@ export default function Index() {
   }
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+      {onJobsPage() && <JobsBar />}
       {/* keyed by screen so the scroll position resets when the screen changes */}
       <ScrollView key={S.screen === "crew" ? `crew-${S.params?.eventId || ""}-${S.params?.step || ""}-${S.params?.view || ""}` : S.screen} className="flex-1" contentContainerClassName="mx-auto w-full gap-5 px-3.5 pb-10 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showNav}>
         <ScreenEnter>{gated ? <LoginRequired kind={S.screen} /> : <Screen />}</ScreenEnter>
       </ScrollView>
       {S.screen === "home" && S.activitiesStatus === "ready" && !S.detailId && <MapFab />}
+      {showNav && showsHelpBar() && <HelpBar />}
       {showNav && <BottomNav />}
-      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><ShareOutSheet /><SafetySheet /><NoticeBanner />
+      <ActivityDetail /><FilterSheet /><FiltersSheet /><MapSheet /><SendSheet /><ShareOutSheet /><HelpSheet /><SafetySheet /><NoticeBanner />
     </View>
   );
 }

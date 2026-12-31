@@ -9,6 +9,7 @@ import { Chip } from "@/components/home/Chip";
 import { DayCircles } from "@/components/FilterSheet";
 import { archiveList } from "@/screens/Archive";
 import { useCol } from "@/lib/home";
+import { presentCategories, presentKinds } from "@/lib/present";
 
 const BINS = 24;
 const priceOf = (a: any): number | null => (a.price == null || a.price === "" || isNaN(Number(a.price)) ? null : Number(a.price));
@@ -137,12 +138,12 @@ export default function FiltersSheet() {
             </Section>
             <Section title={t.secType}>
               <Segmented trackAs="type" value={kind} onChange={v => { pf.kinds = v === "all" ? [] : [v]; logUserEvent("filter"); notify(); }}
-                options={[["all", t.typeAll], ["club", t.kindClub], ["event", t.kindEvent], ["activity", t.kindActivity]]} />
+                options={([["all", t.typeAll], ["club", t.kindClub], ["event", t.kindEvent], ["activity", t.kindActivity]] as [string, string][]).filter(([k]) => k === "all" || presentKinds([k]).length > 0)} />
             </Section>
             <Section title={t.secPrice}><PriceHistogram /></Section>
             <Section title={t.secDays}><DayCircles /></Section>
             <Section title={t.secInterest}>
-              <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
+              <View className="flex-row flex-wrap gap-2">{presentCategories(Object.keys(t.categories)).map(c =>
                 <Chip grid key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} trackAs="category" onClick={() => pfToggle("cats", c)} />)}</View>
             </Section>
           </ScrollView>

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import { useT, S, goRoot, signUp, logIn, usernameProblem, passwordProblem, usernameTaken, isRtl } from "@/lib/app";
+import { reportFailedLogin } from "@/lib/tasks";
 import { LoginArt } from "@/components/auth/LoginArt";
 import { Icon, useScheme } from "@/components/shared/Svg";
 import { PALETTE } from "@/theme";
@@ -56,6 +57,7 @@ export default function AuthScreen() {
     const res = signup ? await signUp(name, password) : await logIn(name, password);
     setBusy(false);
     if (res.ok) return;
+    if (!signup && res.msg === t.errLoginFailed) reportFailedLogin(name);
     if (signup && res.field === "username") { setUMsg({ text: res.msg! }); uRef.current?.focus(); return; }
     setError(res.msg || ""); setErrField(res.field || "");
   }

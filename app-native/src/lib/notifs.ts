@@ -24,6 +24,7 @@ import { NOTIF_TEXTS, notifText, outsideText, type NParams, type NotifKind } fro
 import { groupOn, isMuted, isQuietNow, notifPrefs } from "./notifPrefs";
 import { pushOn, showLocal } from "./push";
 import { listening } from "./cloud";
+import { allBuddyMatches, signupQuestions } from "./tasks";
 
 export type { NotifKind };
 /** title and body only on ones saved before the texts were translated. */
@@ -111,7 +112,7 @@ export function openNotif(n: Notif) { markRead(n.id); openTarget(n.to); }
 // ---- telling ----
 /** Kinds the database pushes to this account's phones and browsers. */
 const PUSHED = new Set<NotifKind>(["chatMessage", "crewMessage", "crewInvite", "crewAdded", "crewPoll", "crewMeet", "crewMeetChanged", "crewGo", "crewRate", "crewAllVoted", "crewBad", "crewCancel",
-  "remindVote", "remindMeet", "meetTomorrow", "meetToday", "meetSoon", "followRequest", "followNew", "followApproved", "inviteJoined", "savedSoon", "wentAsk"]);
+  "remindVote", "remindMeet", "meetTomorrow", "meetToday", "meetSoon", "followRequest", "followNew", "followApproved", "inviteJoined", "savedSoon", "wentAsk", "buddyMatch", "signupAsk"]);
 /** One banner for everything a round brought. In the background, one system notification, unless the server already sent it. */
 function announce() {
   const items = fresh.filter(n => !n.read); fresh = [];
@@ -223,6 +224,12 @@ export function scanSaved() {
   if (!soon.length) return;
   soon.slice(1).forEach(a => keys.add(soonKey(a, iso)));
   addNotif(soonKey(soon[0], iso), { kind: "savedSoon", p: { title: soon.slice(0, 3).map(a => a.title).join(" · ") }, to: soon.length === 1 ? { screen: "detail", params: { id: soon[0].id } } : { screen: "favorites" } });
+}
+
+/** A friend and I both want company for the same activity, and "did you sign up?". Both are read by tasks.ts. */
+export function scanTasks() {
+  allBuddyMatches().forEach(({ id, u }) => { const a = activityById(id); if (a) addNotif(`buddy:${u.id}:${id}`, { kind: "buddyMatch", p: { who: displayNameOf(u), title: a.title }, to: { screen: "detail", params: { id } } }); });
+  signupQuestions().forEach(q => addNotif(`signup:${q.activity_id}`, { kind: "signupAsk", p: { title: q.title }, to: { screen: "home" } }));
 }
 
 // ---- crews ----
@@ -369,7 +376,7 @@ export function startNotifEngine() {
   const tick = () => {
     if (!S.currentUserId || !S.booted) return;
     markSeen();
-    [scanCrews, scanChats, scanCrewReminders, scanSaved, scanFriendSaves, scanActivities, scanSuggestion, scanQuiz].forEach(f => { try { f(); } catch (e) { console.warn(e); } });
+    [scanCrews, scanChats, scanCrewReminders, scanSaved, scanTasks, scanFriendSaves, scanActivities, scanSuggestion, scanQuiz].forEach(f => { try { f(); } catch (e) { console.warn(e); } });
     announce();
     if (looking() && Date.now() - lastFollows > (listening() ? 15 : 3) * 60_000) scanFollows();
   };

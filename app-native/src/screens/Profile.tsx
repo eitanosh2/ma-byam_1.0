@@ -4,7 +4,7 @@ import { Alert, Platform, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import * as ImagePicker from "expo-image-picker";
 import { S, useT, useApp, go, goRoot, toast, isRtl, loadSocialCounts } from "@/lib/app";
-import { AGE_VALUES } from "@/lib/strings";
+import { ageLabel, ageOptions, ageValue } from "@/lib/strings";
 import { displayNameOf } from "@/lib/format";
 import { isleArtSvg, DETAILS_ISLE, sprigSvg, groveArtSvg, achievementsArtSvg } from "@/art/art";
 import { Svg } from "@/components/shared/Svg";
@@ -183,7 +183,7 @@ function ProfileDetails({ ps, onMode, onEdit }: { ps: ProfileState; onMode: (m: 
       <View className="gap-3">
         <SecHead>{t.personalDetailsHeading}</SecHead>
         <View className="flex-row flex-wrap justify-between gap-y-3.5">
-          <Cell label={t.ageShort} value={ps.ageRange} />
+          <Cell label={t.ageShort} value={ageLabel(ps.ageRange, t)} />
           <Cell label={t.schoolLabelShort} value={ps.school} />
           <Cell label={t.gradeLabelShort} value={ps.gradeLabel} />
           <Cell label={t.areaShort} value={ps.area} />
@@ -308,7 +308,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
       <View className="gap-3">
         <SecHead>{t.personalDetailsHeading}</SecHead>
         <View className="flex-row gap-3">
-          <SelectField trackAs="edit_age" noTrack label={t.ageShort} options={AGE_VALUES} value={ps.ageRange} onChange={v => set({ ageRange: v })} />
+          <SelectField trackAs="edit_age" noTrack label={t.ageShort} options={ageOptions(t).map(o => o[1])} value={ageLabel(ps.ageRange, t)} onChange={v => set({ ageRange: ageValue(v, t) || "" })} />
           <SelectField trackAs="edit_grade" noTrack label={t.gradeLabelShort} options={t.gradeOptions.map((g: any) => g[1])} value={ps.gradeLabel}
             onChange={v => { const m = t.gradeOptions.find((g: any) => g[1] === v); set({ grade: m ? m[0] : null, gradeLabel: v }); }} />
         </View>
