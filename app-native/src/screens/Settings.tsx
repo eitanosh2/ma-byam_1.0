@@ -16,6 +16,7 @@ import type { NGroup } from "@/lib/notifTexts";
 import { Text } from "@/components/ui/text";
 import { ScreenTitle, SectionTitle } from "@/components/ui/headings";
 import { Button } from "@/components/ui/button";
+import { RecoveryRow } from "@/components/settings/RecoveryRow";
 
 const Group = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <View className="w-full gap-[9px]">
@@ -105,6 +106,7 @@ export default function SettingsScreen() {
             <Seg trackAs="crew_join" value={S.userProfile?.crew_join_ask ? "ask" : "auto"} onChange={v => saveProfileField("crew_join_ask", v === "ask")}
               options={[{ value: "auto", label: t.crewAskAuto }, { value: "ask", label: t.crewAskAsk }]} />
           </Row>
+          <RecoveryRow />
         </Group>
       )}
 

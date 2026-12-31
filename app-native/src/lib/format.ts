@@ -211,6 +211,8 @@ export const localISODate = (d: Date) =>
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 export const PASSWORD_CHARS_RE = /^[A-Za-z0-9!@#$%^&*()_+\-=.,?]*$/;
 export const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9!@#$%^&*()_+\-=.,?]{6,20}$/;
+/** A real address, for recovery only. The same rule is in supabase/functions/recover-account. */
+export const EMAIL_RE = /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[^\s@<>"',;:.]{2,}$/;
 
 // The account's hidden e-mail (login looks up the stored one; this is signup only).
 export function usernameToEmail(username: string) {

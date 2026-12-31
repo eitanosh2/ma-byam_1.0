@@ -4,6 +4,7 @@
 import { ACH_STRINGS } from "./achStrings";
 import { TRIAL_STRINGS } from "./trialStrings";
 import { TASK_STRINGS } from "./taskStrings";
+import { RECOVERY_STRINGS } from "./recoveryStrings";
 import { CREW_STRINGS } from "./crewStrings";
 export type Lang = "he" | "ar" | "en" | "ru";
 export const LANG_DIR: Record<Lang, "rtl" | "ltr"> = { he: "rtl", ar: "rtl", en: "ltr", ru: "ltr" };
@@ -1005,3 +1006,4 @@ const NOTIF_UI: Record<Lang, any> = {
 // The trial run: attendance, safety, account deletion (2026-12-24).
 (Object.keys(TRIAL_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], TRIAL_STRINGS[l]));
 (Object.keys(TASK_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], TASK_STRINGS[l])); // after the trial's: "going" is now "interested"
+(Object.keys(RECOVERY_STRINGS) as Lang[]).forEach(l => Object.assign(STRINGS[l], RECOVERY_STRINGS[l])); // forgotten password, log-in fixes

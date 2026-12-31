@@ -348,7 +348,7 @@ function ProfileEdit({ ps, setPs, baseline, setBaseline, password, setPassword, 
         <Text size={13} className="text-ink-soft">{t.loginNote}</Text>
         <View className="justify-center">
           <Input value={password} onChangeText={v => { setPassword(v); setPassMsg(""); }} placeholder={t.newPasswordPlaceholder} accessibilityLabel={t.newPasswordPlaceholder}
-            maxLength={20} secureTextEntry={!showPass} autoCapitalize="none" autoCorrect={false} invalid={!!passMsg}
+            maxLength={64} secureTextEntry={!showPass} autoCapitalize="none" autoCorrect={false} invalid={!!passMsg}
             style={{ writingDirection: "ltr", textAlign: "left", paddingEnd: 48 }} />
           <Pressable trackFrom="Profile" accessibilityRole="button" accessibilityLabel={showPass ? t.hidePasswordLabel : t.showPasswordLabel} trackAs="edit_show_password" onPress={() => setShowPass(!showPass)}
             style={{ position: "absolute", end: 6 }} className="size-10 items-center justify-center"><Ic name={showPass ? "eyeOff" : "eye"} tone="soft" /></Pressable>

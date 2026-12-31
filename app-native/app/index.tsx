@@ -20,7 +20,7 @@ import BottomNav from "@/components/BottomNav";
 import { MapFab } from "@/components/home/PfBar";
 import HelpSheet, { HelpBar, showsHelpBar } from "@/components/help/HelpSheet";
 import { JobsBar, onJobsPage } from "@/components/home/JobsBar";
-import Rights from "@/screens/Rights"; import Contact from "@/screens/Contact";
+import Rights from "@/screens/Rights"; import Contact from "@/screens/Contact"; import Recovery from "@/screens/Recovery";
 import { refreshTasks } from "@/lib/tasks";
 import { watchUsage } from "@/lib/usage";
 import NoticeBanner from "@/components/NoticeBanner";
@@ -36,8 +36,8 @@ import { ScreenEnter } from "@/components/ui/motion";
 // Expo Router hosts it as the single route.
 const SCREENS = { welcome: Welcome, auth: Auth, quiz: Quiz, home: Home, archive: Archive, favorites: Favorites, social: Social,
   profile: Profile, settings: Settings, otherProfile: OtherProfile, followList: FollowList, map: MapScreen, crew: Crew, chat: Chat, notifications: Notifications,
-  rights: Rights, contact: Contact };
-const NO_NAV = new Set(["welcome", "auth", "quiz"]);
+  rights: Rights, contact: Contact, recovery: Recovery };
+const NO_NAV = new Set(["welcome", "auth", "quiz", "recovery"]);
 
 signOutHooks.before.push(unregisterPush, closeCloud);
 signOutHooks.after.push(forgetCloud);

@@ -29,7 +29,17 @@ Built and tested on a local copy of the database with made-up users. Not live.
 - **Jobs** show at most `JOBS_MAX` rows with an "in development" note. Jobs and volunteering offer only "near me".
 - **`YAFIT_LINK`** in `lib/tasks.ts` is null, so that button is hidden until it is approved.
 - **Known limits**: points are computed by the app, so a determined person could fake first place; check the winner by hand before giving a prize. Failed logins are reported by the app, so a script calling the API directly is not seen. Alerts go to `role = 'admin'` accounts that allowed notifications.
-- **Order when going live**: migration, then `send-push` (new texts), then the site and `docs/admin/`.
+- **Order when going live**: both migrations (this one and `20261231130000`), then `send-push` (new texts) and `recover-account`, then the site and `docs/admin/`.
+
+### Forgotten password, log-in fixes and the bot check (2026-12-31)
+
+- **Recovery** (`lib/recovery.ts`, `components/auth/Forgot.tsx`, `screens/Recovery.tsx`, function `recover-account`, migration `20261231130000_password_recovery.sql`): an optional address, confirmed by an 8-digit code, kept in `recovery_emails`. **Never copy it to `public.users`**: every signed-in account can read that table. The `users.email` / auth address stays the `@mahbaim.app` placeholder. The reset answers the same whether or not an account has an address.
+- **It is off until the email service is connected.** The function needs the secrets `BREVO_API_KEY` and `MAIL_FROM` (Brevo; the sender confirmed there). Without them the app hides the email field, and "forgot password" opens the report form. No new build is needed after setting them.
+- `recover-account` is deployed without the JWT check (`supabase/config.toml`), because whoever forgot the password has no session; it checks the session itself for the address.
+- **Report from the log-in screen** (`send_signin_report`): the one thing written without an account. The username in it was typed, not checked: never give anyone access to an account because of it alone.
+- **Bot check** (`lib/botCheck.ts`, `components/auth/BotCheck*.tsx`): Cloudflare Turnstile, off while `TURNSTILE_SITE_KEY` is null. **Order**: put the site key in, publish the app, and only then switch on Authentication > Bot and Abuse Protection in Supabase (with the secret key). The other way round nobody can sign up or log in. It applies to log-in too, and `docs/admin/` is not affected.
+- `login_address()` finds the account in any case. When the guest-profile change (`login_email()`) is merged, keep `loginAddress()` in `logIn`; it does the same job.
+- Tried with a local stand-in for sign-in, the email service and Turnstile. Not tried: a real email, the real Turnstile widget, and the widget on a phone.
 
 ## What this is
 
@@ -133,7 +143,7 @@ GitHub Pages rebuilds from `/docs` on every push to `master`, but `docs/` holds 
 - **Login does not re-derive the email** from the typed username — it looks up the stored `public.users.email` first, then signs in with that. Deliberate fix; don't "simplify" it.
 - **Usernames are fixed after sign-up**; people change `display_name` instead. (`auth.updateUser({email})` is broken in this project, so the placeholder email could not follow a new username.)
 - Usernames: English letters, digits and `_`, 3–20. Passwords: 6–20, at least one letter and one digit (`USERNAME_RE` / `PASSWORD_RE` in `app-native/src/lib/format.ts`).
-- **Confirm-email is OFF** in the Supabase dashboard (Authentication → Sign In / Providers → Email) — required, since placeholder emails can't receive mail. No real email is ever sent.
+- **Confirm-email is OFF** in the Supabase dashboard (Authentication → Sign In / Providers → Email) — required, since placeholder emails can't receive mail. Supabase itself never sends email; the recovery codes go through `recover-account`.
 - Guest mode is a pure `localStorage.mb_guest` flag — zero Supabase writes.
 - Network failures are separated from bad credentials: `withTimeout()` bounds every call that gates a button, and `isNetworkFailure()` picks the `errServerDown` message. Before this, a paused backend left the sign-in button disabled forever with no message, and otherwise reported the outage as a wrong password.
 

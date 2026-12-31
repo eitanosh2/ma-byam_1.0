@@ -26,7 +26,7 @@ import {
 export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
   | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications"
-  | "rights" | "contact";
+  | "rights" | "contact" | "recovery";
 
 /** onPress: what a tap opens. notif: it came from the inbox, so a newer one may take its place in the queue. */
 export type Notice = { title: string; body?: string; achKey?: string; ms?: number; notif?: boolean; onPress?: () => void };
@@ -1058,8 +1058,10 @@ export const usernameProblem = (name: string) => {
   if (name.length < 3) return L().errUsernameShort;
   return USERNAME_RE.test(name) ? "" : L().errUsernameChars;
 };
+export const PASSWORD_MAX = 20;
 export const passwordProblem = (pw: string) => {
   if (!PASSWORD_CHARS_RE.test(pw)) return L().errPasswordChars;
+  if (pw.length > PASSWORD_MAX) return L().errPasswordLong;
   return PASSWORD_RE.test(pw) ? "" : L().errPasswordRule;
 };
 /** Taken regardless of case (the hidden e-mail is lower-cased). _ and % are ilike wildcards, so escaped. */
@@ -1119,12 +1121,18 @@ function maybeWelcomeBack(last: string | null, loggedIn: boolean) {
   S.celebrations.unshift({ kind: "welcomeBack", title: t.missedTitle, body: lines.join(" "), fresh });
   notify();
 }
-/** Sign up. Resolves to {field?, error?}. Caller shows messages. */
-export async function signUp(username: string, password: string): Promise<{ ok: boolean; field?: "username" | "password"; msg?: string }> {
+/** What Supabase Auth refused for a reason that is not the name or the password. */
+function authRefusal(err: any): string | null {
+  if (isNetworkFailure(err)) return L().errServerDown;
+  if (err?.code === "captcha_failed" || /captcha/i.test(err?.message || "")) return L().errBotCheck;
+  return err?.status === 429 ? L().errTooMany : null;
+}
+/** Sign up. Resolves to {field?, error?}. Caller shows messages. `captchaToken`: from the bot check, when it is on. */
+export async function signUp(username: string, password: string, captchaToken?: string): Promise<{ ok: boolean; field?: "username" | "password"; msg?: string }> {
   try {
     if (await usernameTaken(username)) return { ok: false, field: "username", msg: L().errUsernameTaken };
     const { data, error } = await withTimeout(sb.auth.signUp({
-      email: usernameToEmail(username), password, options: { data: { username, full_name: username } }
+      email: usernameToEmail(username), password, options: { data: { username, full_name: username }, captchaToken }
     })) as any;
     if (error && /already registered|already exists/i.test(error.message || "")) return { ok: false, field: "username", msg: L().errUsernameTaken };
     if (error) throw error;
@@ -1135,16 +1143,25 @@ export async function signUp(username: string, password: string): Promise<{ ok: 
     return { ok: true };
   } catch (err) {
     console.error(err);
-    return { ok: false, msg: isNetworkFailure(err) ? L().errServerDown : L().errSignupFailed };
+    return { ok: false, msg: authRefusal(err) || L().errSignupFailed };
   }
 }
+/** The stored address behind a username, typed in any case. */
+async function loginAddress(username: string): Promise<string | null> {
+  const asked = await withTimeout(sb.rpc("login_address", { p_username: username })) as any;
+  if (!asked.error) return asked.data || null;
+  if (asked.error.code !== "PGRST202") throw asked.error;
+  // a database from before login_address()
+  const { data, error } = await withTimeout(sb.from("users").select("email").eq("username", username).maybeSingle()) as any;
+  if (error) throw error;
+  return data?.email || null;
+}
 /** Log in. Looks up the stored e-mail by username rather than re-deriving it (deliberate: see HANDOFF). */
-export async function logIn(username: string, password: string): Promise<{ ok: boolean; field?: "username"; msg?: string }> {
+export async function logIn(username: string, password: string, captchaToken?: string): Promise<{ ok: boolean; field?: "username"; msg?: string }> {
   try {
-    const { data: existing, error: lookupError } = await withTimeout(sb.from("users").select("email").eq("username", username).maybeSingle()) as any;
-    if (lookupError) throw lookupError;
-    if (!existing) return { ok: false, field: "username", msg: L().errLoginFailed };
-    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: existing.email, password })) as any;
+    const email = await loginAddress(username);
+    if (!email) return { ok: false, field: "username", msg: L().errLoginFailed };
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password, options: { captchaToken } })) as any;
     if (error) throw error;
     store.removeItem("mb_guest");
     claimInviter(username); // a new account whose credit did not get through; the database refuses older ones
@@ -1152,7 +1169,7 @@ export async function logIn(username: string, password: string): Promise<{ ok: b
     return { ok: true };
   } catch (err) {
     console.error(err);
-    return { ok: false, msg: isNetworkFailure(err) ? L().errServerDown : L().errLoginFailed };
+    return { ok: false, msg: authRefusal(err) || L().errLoginFailed };
   }
 }
 export function enterAsGuest() {
