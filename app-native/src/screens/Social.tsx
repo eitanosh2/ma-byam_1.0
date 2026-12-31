@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
-import { S, useT, searchUsers, approveRequest, denyOrRemove, inviteLink } from "@/lib/app";
-import { shareUrl } from "@/lib/detail";
+import { S, useT, searchUsers, approveRequest, denyOrRemove } from "@/lib/app";
+import { inviteFriends } from "@/lib/tasks";
+import { CrewInfo } from "@/components/crews/CrewInfo";
 import { Icon as InviteIcon } from "@/components/shared/Svg";
 import { sb } from "@/lib/supabase";
 import { recommendedUsers } from "@/lib/social";
@@ -62,7 +63,7 @@ export default function SocialScreen() {
         <SearchField value={q} onChangeText={onType} placeholder={t.crSearchAll} returnKeyType="search" className="flex-1" />
         {S.userProfile?.username ? (
           <Pressable trackFrom="Social" accessibilityRole="button" accessibilityLabel={t.inviteBtn}
-            trackAs="invite" onPress={() => shareUrl(t.inviteBtn, t.inviteMsg, inviteLink(S.userProfile.username))}
+            trackAs="invite" onPress={inviteFriends}
             className="size-12 items-center justify-center rounded-full bg-primary active:opacity-80">
             <InviteIcon name="userPlus" size={20} color="#FFFFFF" strokeWidth={2.1} />
           </Pressable>) : null}
@@ -88,6 +89,7 @@ export default function SocialScreen() {
           </View>
         );
       })() : <>
+        <CrewInfo />
         <CrewsList empty={t.crNoCrews} end={<NewCrewToggle open={newCrew} trackAs="new_crew" onPress={() => setNewCrew(!newCrew)} />} />
         <ChatsSection canCreate empty={t.crNoChats} />
       </>}

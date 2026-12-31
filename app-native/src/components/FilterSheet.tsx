@@ -17,6 +17,7 @@ import { tint, listInk } from "@/lib/colors";
 import { useEffect } from "react";
 import { KIND_KEYS } from "@/components/home/PfBar";
 import { useCol } from "@/lib/home";
+import { presentCategories, presentKinds } from "@/lib/present";
 import { SHADOW } from "@/lib/ui";
 
 function SmallBtn({ trackAs, label, onPress, quiet, className }: { trackAs?: string; label: string; onPress: () => void; quiet?: boolean; className?: string }) {
@@ -211,10 +212,10 @@ export default function FilterSheet() {
             style={{ flex: 1, minWidth: 0, paddingVertical: 14, color: pal.ink, fontFamily: bodyFamily(S.lang, "700"), fontSize: 15 * textScale(), textAlign: "auto", outlineStyle: "none" } as any} />
         </View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterInterest}</Text>
-        <View className="flex-row flex-wrap gap-2">{Object.keys(t.categories).map(c =>
+        <View className="flex-row flex-wrap gap-2">{presentCategories(Object.keys(t.categories)).map(c =>
           <Chip grid key={c} cat={c} on={pf.cats.includes(c)} label={t.categories[c]} trackAs="category" onClick={() => pfToggle("cats", c)} />)}</View>
         <Text weight="700" size={13} className="text-ink-soft">{t.filterKind}</Text>
-        <View className="flex-row flex-wrap gap-2">{Object.keys(KIND_KEYS).map(k =>
+        <View className="flex-row flex-wrap gap-2">{presentKinds(Object.keys(KIND_KEYS)).map(k =>
           <Chip grid key={k} emoji={KIND_EMOJI[k]} on={pf.kinds.includes(k)} label={(t as any).kindTypes[k]} trackAs="type" onClick={() => pfToggle("kinds", k)} />)}</View>
       </OpenStep>
     ),

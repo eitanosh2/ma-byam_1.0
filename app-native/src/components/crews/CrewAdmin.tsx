@@ -7,6 +7,7 @@ import {
   type Crew, type CrewPeek,
 } from "@/lib/crews";
 import { copyText, shareNative, shareWhatsApp } from "@/lib/share";
+import { trackUsage } from "@/lib/usage";
 import { bidiIsolate } from "@/lib/format";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { usePal } from "@/components/social/useInk";
@@ -31,15 +32,15 @@ export function InviteCard({ c }: { c: Crew }) {
       <View className="rounded-xl bg-secondary px-3 py-2.5">
         <Text size={13} numberOfLines={1} selectable style={{ writingDirection: "ltr", textAlign: "left" }}>{c.invite ? link : "…"}</Text>
       </View>
-      <Button trackFrom="CrewAdmin" label={t.crWhatsapp} disabled={!c.invite} trackAs="invite_whatsapp" onPress={() => shareWhatsApp(inviteMessage(c))}>
+      <Button trackFrom="CrewAdmin" label={t.crWhatsapp} disabled={!c.invite} trackAs="invite_whatsapp" onPress={() => { trackUsage("invite", "crew"); shareWhatsApp(inviteMessage(c)); }}>
         <Icon name="send" size={16} color={pal["accent-ink"]} />
       </Button>
       <View className="flex-row gap-2">
         <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" disabled={!c.invite} label={copied ? t.crCopied : t.crCopyLink}
-          trackAs="invite_copy" onPress={async () => { if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}>
+          trackAs="invite_copy" onPress={async () => { if (await copyText(link)) { trackUsage("invite", "crew"); setCopied(true); setTimeout(() => setCopied(false), 2000); } }}>
           <Icon name={copied ? "check" : "tag"} size={16} color={pal.ink} />
         </Button>
-        {Platform.OS !== "web" ? <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label={t.crMoreApps} trackAs="invite_more_apps" onPress={() => shareNative(inviteMessage(c))} /> : null}
+        {Platform.OS !== "web" ? <Button trackFrom="CrewAdmin" variant="outline" className="flex-1" label={t.crMoreApps} trackAs="invite_more_apps" onPress={() => { trackUsage("invite", "crew"); shareNative(inviteMessage(c)); }} /> : null}
       </View>
       {asked ? (
         <View className="gap-2 rounded-xl bg-secondary p-3">

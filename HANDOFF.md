@@ -19,6 +19,28 @@ What the trial has to show: interactions, invitations and attendance by Jerusale
 - **Live since 2026-12-24:** only `20261223170000_lock_user_role.sql` (API requests cannot change `users.role`; before it, any signed-in account could make itself admin). The rest of this section is not live yet.
 - **Order when going live**: migration, then `send-push` and `scrape-activities`, then the site.
 
+## The owner's app tasks (2026-12-31)
+
+Built and tested on a local copy of the database with made-up users. Not live.
+
+- **Migration `20261231120000_app_tasks.sql`**: "looking for a friend" (`user_actions.kind = 'buddy'`, `buddy_matches`, friends only), "did you register?" two days after a press on the register button (`signup_answers`), the contact form (`contact_messages`), filter/view/invite counts (`usage_events`), first place in points (`points_leader()`), failed logins (`login_failures`), and the dashboard's `admin_*` functions for them.
+- **App**: texts in `lib/taskStrings.ts`, data in `lib/tasks.ts`, counting in `lib/usage.ts`, what is shown on home in `lib/present.ts`. The Arabic and Russian were not read by a native speaker.
+- **Help button** (`components/help/HelpSheet.tsx`): presses on it are never recorded, on purpose. Keep it that way.
+- **Jobs** show at most `JOBS_MAX` rows with an "in development" note. Jobs and volunteering offer only "near me".
+- **`YAFIT_LINK`** in `lib/tasks.ts` is null, so that button is hidden until it is approved.
+- **Known limits**: points are computed by the app, so a determined person could fake first place; check the winner by hand before giving a prize. Failed logins are reported by the app, so a script calling the API directly is not seen. Alerts go to `role = 'admin'` accounts that allowed notifications.
+- **Order when going live**: both migrations (this one and `20261231130000`), then `send-push` (new texts) and `recover-account`, then the site and `docs/admin/`.
+
+### Forgotten password, log-in fixes and the bot check (2026-12-31)
+
+- **Recovery** (`lib/recovery.ts`, `components/auth/Forgot.tsx`, `screens/Recovery.tsx`, function `recover-account`, migration `20261231130000_password_recovery.sql`): an optional address, confirmed by an 8-digit code, kept in `recovery_emails`. **Never copy it to `public.users`**: every signed-in account can read that table. The `users.email` / auth address stays the `@mahbaim.app` placeholder. The reset answers the same whether or not an account has an address.
+- **It is off until the email service is connected.** The function needs the secrets `BREVO_API_KEY` and `MAIL_FROM` (Brevo; the sender confirmed there). Without them the app hides the email field, and "forgot password" opens the report form. No new build is needed after setting them.
+- `recover-account` is deployed without the JWT check (`supabase/config.toml`), because whoever forgot the password has no session; it checks the session itself for the address.
+- **Report from the log-in screen** (`send_signin_report`): the one thing written without an account. The username in it was typed, not checked: never give anyone access to an account because of it alone.
+- **Bot check** (`lib/botCheck.ts`, `components/auth/BotCheck*.tsx`): Cloudflare Turnstile, off while `TURNSTILE_SITE_KEY` is null. **Order**: put the site key in, publish the app, and only then switch on Authentication > Bot and Abuse Protection in Supabase (with the secret key). The other way round nobody can sign up or log in. It applies to log-in too, and `docs/admin/` is not affected.
+- `login_address()` finds the account in any case. When the guest-profile change (`login_email()`) is merged, keep `loginAddress()` in `logIn`; it does the same job.
+- Tried with a local stand-in for sign-in, the email service and Turnstile. Not tried: a real email, the real Turnstile widget, and the widget on a phone.
+
 ## What this is
 
 An app for teens in Jerusalem to find activities, clubs, events, jobs and volunteering, and to arrange going together. One Expo / React Native codebase (`app-native/`) for iOS, Android and web, on a real Supabase backend. GitHub Pages serves the web export from `docs/`.
@@ -121,7 +143,7 @@ GitHub Pages rebuilds from `/docs` on every push to `master`, but `docs/` holds 
 - **Login does not re-derive the email** from the typed username — it looks up the stored `public.users.email` first, then signs in with that. Deliberate fix; don't "simplify" it.
 - **Usernames are fixed after sign-up**; people change `display_name` instead. (`auth.updateUser({email})` is broken in this project, so the placeholder email could not follow a new username.)
 - Usernames: English letters, digits and `_`, 3–20. Passwords: 6–20, at least one letter and one digit (`USERNAME_RE` / `PASSWORD_RE` in `app-native/src/lib/format.ts`).
-- **Confirm-email is OFF** in the Supabase dashboard (Authentication → Sign In / Providers → Email) — required, since placeholder emails can't receive mail. No real email is ever sent.
+- **Confirm-email is OFF** in the Supabase dashboard (Authentication → Sign In / Providers → Email) — required, since placeholder emails can't receive mail. Supabase itself never sends email; the recovery codes go through `recover-account`.
 - Guest mode is a pure `localStorage.mb_guest` flag — zero Supabase writes.
 - Network failures are separated from bad credentials: `withTimeout()` bounds every call that gates a button, and `isNetworkFailure()` picks the `errServerDown` message. Before this, a paused backend left the sign-in button disabled forever with no message, and otherwise reported the outage as a wrong password.
 

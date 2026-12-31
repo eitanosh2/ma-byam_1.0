@@ -14,7 +14,7 @@ const queue: Press[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 /** The screen the press happened on. Sheets and the activity detail open over any screen, so they come first. */
-function currentScreen(): string {
+export function currentScreen(): string {
   if (S.sendActivityId) return "send";
   if (S.mapSheetId) return "activity_map";
   if (S.filtersOpen) return "filters";

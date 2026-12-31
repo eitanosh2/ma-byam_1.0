@@ -15,6 +15,7 @@ import { PostCarousel } from "@/components/home/PostCarousel";
 import { useCol } from "@/lib/home";
 import { Chip, ChipRow } from "@/components/home/Chip";
 import { SHADOW } from "@/lib/ui";
+import { InviteCard, SignupAsk } from "@/components/home/HomeExtras";
 
 const ROW_MAX = 10;
 
@@ -54,7 +55,7 @@ function BrowseChips() {
   return (
     <ChipRow label={t.browseTitle}>
       <Chip on icon="sparkle" label={t.groupAll} trackAs="type_all" onClick={() => go("archive", { mode: "group:all" })} />
-      {TYPE_GROUPS.filter(g => g.key !== "other").map(g => <Chip key={g.key} on={false} emoji={GROUP_EMOJI[g.key]} label={t.groupTitle[g.key]} trackAs={"type_" + g.key} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
+      {TYPE_GROUPS.filter(g => g.key !== "other" && S.activities.some(a => typeGroupOf(a) === g.key)).map(g => <Chip key={g.key} on={false} emoji={GROUP_EMOJI[g.key]} label={t.groupTitle[g.key]} trackAs={"type_" + g.key} onClick={() => go("archive", { mode: "group:" + g.key })} />)}
     </ChipRow>
   );
 }
@@ -76,6 +77,7 @@ export default function Home() {
           <View className="min-w-0 flex-1"><ScreenTitle sub={t.homeHelloSub}>{t.homeHello(S.currentUserId && S.userProfile ? bidiIsolate(displayNameOf(S.userProfile)) : undefined)}</ScreenTitle></View>
           <NotifBell />
         </View>
+        <SignupAsk />
         <SearchPill />
         {!noData && <BrowseChips />}
         <PfTags />
@@ -84,6 +86,7 @@ export default function Home() {
       {noData ? <DataNotice /> : (
         <>
           <Section title={t.recommendedSectionTitle} mode="all"><PostCarousel list={recommendedActivities().slice(0, POSTS_MAX)} /></Section>
+          <InviteCard />
           <Section title={t.weekSectionTitle} mode="week"><PostCarousel list={weekActivities().slice(0, POSTS_MAX)} /></Section>
           <Section title={t.newSectionTitle} mode="new"><PostCarousel list={newestActivities().slice(0, POSTS_MAX)} /></Section>
           {groups.map(g => (
