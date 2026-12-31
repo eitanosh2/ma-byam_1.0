@@ -14,9 +14,14 @@
     "app": "node app.mjs start",
     "app:build": "node app.mjs build",
     "dashboard": "node app.mjs dashboard",
-    "rehearse": "node rehearsal/rehearse.mjs"
+    "rehearse": "node rehearsal/rehearse.mjs",
+    "stress:signin": "node stress-signin.mjs",
+    "stress": "node stress.mjs",
+    "stress:edge": "node stress-edge.mjs"
   },
   "dependencies": {
-    "pg": "^8.23.1"
+    "https-proxy-agent": "^9.1.2",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
   }
 }
