@@ -18,6 +18,7 @@ What the trial has to show: interactions, invitations and attendance by Jerusale
 - **Dashboard**: tabs "הניסוי" (`admin_trial_stats`) and "דיווחים" (`admin_reports_list`). Only real accounts are counted; the presses and activities tabs still include test accounts.
 - **Live since 2026-12-24:** only `20261223170000_lock_user_role.sql` (API requests cannot change `users.role`; before it, any signed-in account could make itself admin). The rest of this section is not live yet.
 - **Order when going live**: migration, then `send-push` and `scrape-activities`, then the site.
+- **Blocking without an account (2026-12-30, not live):** `20261231140000_close_guest_profile_read.sql` closes `public.users` to guests, because a blocked person could sign out and read the profile. **It goes last, after the other migrations (it needs `login_address()` from `20261231130000`) and after the site:** an app from before it looks up the log-in address in the table, so with it applied an old copy says "wrong username or password" until the page is reloaded (people who are signed in stay signed in). The new app works with the database before and after it. `db push` applies every pending file at once, so move this one out of `supabase/migrations/` for the first push and back for the second.
 
 ## The owner's app tasks (2026-12-31)
 
@@ -38,7 +39,7 @@ Built and tested on a local copy of the database with made-up users. Not live.
 - `recover-account` is deployed without the JWT check (`supabase/config.toml`), because whoever forgot the password has no session; it checks the session itself for the address.
 - **Report from the log-in screen** (`send_signin_report`): the one thing written without an account. The username in it was typed, not checked: never give anyone access to an account because of it alone.
 - **Bot check** (`lib/botCheck.ts`, `components/auth/BotCheck*.tsx`): Cloudflare Turnstile, off while `TURNSTILE_SITE_KEY` is null. **Order**: put the site key in, publish the app, and only then switch on Authentication > Bot and Abuse Protection in Supabase (with the secret key). The other way round nobody can sign up or log in. It applies to log-in too, and `docs/admin/` is not affected.
-- `login_address()` finds the account in any case. When the guest-profile change (`login_email()`) is merged, keep `loginAddress()` in `logIn`; it does the same job.
+- `login_address()` finds the account in any case. It is also what lets log-in work once guests cannot read `public.users` (`20261231140000`).
 - Tried with a local stand-in for sign-in, the email service and Turnstile. Not tried: a real email, the real Turnstile widget, and the widget on a phone.
 
 ## What this is
@@ -140,7 +141,7 @@ GitHub Pages rebuilds from `/docs` on every push to `master`, but `docs/` holds 
 ## Auth quirks — read before touching auth
 
 - **Username-based login on top of Supabase's email/password auth.** Username maps to a placeholder `<username>@mahbaim.app` **only at signup**.
-- **Login does not re-derive the email** from the typed username — it looks up the stored `public.users.email` first, then signs in with that. Deliberate fix; don't "simplify" it.
+- **Login does not re-derive the email** from the typed username — it asks the database for the stored `public.users.email` first (`login_address()`), then signs in with that. Deliberate fix; don't "simplify" it.
 - **Usernames are fixed after sign-up**; people change `display_name` instead. (`auth.updateUser({email})` is broken in this project, so the placeholder email could not follow a new username.)
 - Usernames: English letters, digits and `_`, 3–20. Passwords: 6–20, at least one letter and one digit (`USERNAME_RE` / `PASSWORD_RE` in `app-native/src/lib/format.ts`).
 - **Confirm-email is OFF** in the Supabase dashboard (Authentication → Sign In / Providers → Email) — required, since placeholder emails can't receive mail. Supabase itself never sends email; the recovery codes go through `recover-account`.

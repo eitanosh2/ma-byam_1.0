@@ -1066,6 +1066,10 @@ export const passwordProblem = (pw: string) => {
 };
 /** Taken regardless of case (the hidden e-mail is lower-cased). _ and % are ilike wildcards, so escaped. */
 export async function usernameTaken(name: string) {
+  const asked = await withTimeout(sb.rpc("username_taken", { p_username: name })) as any;
+  if (!asked.error) return !!asked.data;
+  if (asked.error.code !== "PGRST202") throw asked.error;
+  // a database from before username_taken()
   const pattern = name.replace(/[\\%_]/g, c => "\\" + c);
   const { data, error } = await withTimeout(sb.from("users").select("id").ilike("username", pattern).limit(1)) as any;
   if (error) throw error;
