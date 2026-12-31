@@ -3,7 +3,7 @@
 // Hebrew follows the app's rule: no gendered forms ("מעקב חדש: נועה", not "נועה התחיל/ה לעקוב").
 export type NLang = "he" | "ar" | "en" | "ru";
 export type NParams = { who?: string; crew?: string; title?: string; line?: string; text?: string; n?: number };
-export type NGroup = "chats" | "crews" | "meetings" | "follows" | "picks" | "saved";
+export type NGroup = "chats" | "crews" | "meetings" | "follows" | "picks" | "saved" | "security";
 export type NText = { title: string; body?: string };
 type T = (p: NParams) => [string, string?];
 type Entry = { group: NGroup; icon: string; he: T; ar: T; en: T; ru: T };
@@ -87,6 +87,14 @@ export const NOTIF_TEXTS = {
     he: p => ["היית שם? אפשר לסמן", p.title], ar: p => ["هل كنت هناك؟ يمكن وضع علامة", p.title], en: p => ["Were you there? You can mark it", p.title], ru: p => ["Получилось сходить? Можно отметить", p.title] },
   inviteJoined: { group: "follows", icon: "users",
     he: p => [`הצטרפות דרך הקישור שלך: ${iso(p.who)}`], ar: p => [`انضمام عبر رابطك: ${iso(p.who)}`], en: p => [`${iso(p.who)} joined with your link`], ru: p => [`Регистрация по вашей ссылке: ${iso(p.who)}`] },
+  buddyMatch: { group: "follows", icon: "users",
+    he: p => [`גם ${iso(p.who)} רוצה ללכת עם מישהו`, p.title], ar: p => [`${iso(p.who)} أيضًا يبحث عن رفقة`, p.title], en: p => [`${iso(p.who)} is looking for company too`, p.title], ru: p => [`${iso(p.who)} тоже ищет компанию`, p.title] },
+  signupAsk: { group: "saved", icon: "clipboard",
+    he: p => ["האם נרשמת? אפשר לסמן", p.title], ar: p => ["هل سجّلت؟ يمكن الإجابة", p.title], en: p => ["Did you sign up? You can answer", p.title], ru: p => ["Получилось записаться? Можно ответить", p.title] },
+  // to the team only: accounts with the admin role
+  loginAlert: { group: "security", icon: "alert",
+    he: p => ["ניסיונות התחברות כושלים חוזרים", `${iso(p.who)} · ${p.n || 0} ב־15 דקות`], ar: p => ["محاولات دخول فاشلة متكررة", `${iso(p.who)} · ${p.n || 0} خلال 15 دقيقة`],
+    en: p => ["Repeated failed log-ins", `${iso(p.who)} · ${p.n || 0} in 15 minutes`], ru: p => ["Повторные неудачные входы", `${iso(p.who)} · ${p.n || 0} за 15 минут`] },
 } satisfies Record<string, Entry>;
 export type NotifKind = keyof typeof NOTIF_TEXTS;
 

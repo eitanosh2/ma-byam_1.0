@@ -13,6 +13,7 @@ import { FlagButton } from "@/components/safety/SafetySheet";
 import { StageBackEditor, StageCard, StageStepper } from "@/components/crews/StageCards";
 import { bidiIsolate, whenText } from "@/lib/format";
 import { asUser, CrewPic, StatusBadge, Hint } from "@/components/crews/CrewParts";
+import { CrewInfo } from "@/components/crews/CrewInfo";
 import { AddMembersCard, InviteCard } from "@/components/crews/CrewAdmin";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { usePal } from "@/components/social/useInk";
@@ -106,7 +107,7 @@ function CrewChat({ c }: { c: Crew }) {
         </View>
         <Icon name={isRtl() ? "chevronBack" : "chevron"} size={18} color={pal["ink-faint"]} />
       </Pressable>
-      <Hint icon="lock">{t.crCrewPrivate}</Hint>
+      <CrewInfo />
       {isMuted(c.id) ? <Hint icon="bellOff">{t.ntMuted}</Hint> : <PushCard />}
       <View className="min-h-[220px] gap-2.5 rounded-2xl bg-accent p-3">
         {c.chat.map((m, i) => {
