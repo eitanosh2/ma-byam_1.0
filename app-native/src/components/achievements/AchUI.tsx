@@ -8,12 +8,13 @@ import { Text } from "@/components/ui/text";
 import { Scene } from "@/components/ui/empty-state";
 import { CountUp } from "@/components/ui/motion";
 import { AchBadge } from "./AchBadge";
+import { Leader } from "./Leader";
 import { ACH_GLYPHS } from "@/art/achBadge";
 import { SvgXml } from "react-native-svg";
 
 type Earned = { has(k: string): boolean; keys(): IterableIterator<string> };
 
-const trophy = (c: string) => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${ACH_GLYPHS.trophy(c, "rgba(0,0,0,0.15)")}</svg>`;
+export const trophy = (c: string) => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${ACH_GLYPHS.trophy(c, "rgba(0,0,0,0.15)")}</svg>`;
 
 /**
  * The title under a name (2026-12-11): a gold pill with the title and points; on your own profile also a thin
@@ -100,6 +101,7 @@ export function AchievementsBoard() {
         </View>
       </View>
 
+      <Leader />
       <Text size={14} weight="700" className="text-center text-ink-soft">{t.achStepsLabel(steps, TOTAL_STEPS)}</Text>
 
       {cats.map(cat => {

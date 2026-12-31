@@ -13,6 +13,7 @@ import { trackActivity } from "@/lib/track";
 import { Icon } from "@/components/shared/Svg";
 import { UserRowAvatars } from "@/components/detail/friends";
 import { Attendance } from "@/components/detail/Attendance";
+import { ContactBlock } from "@/components/detail/ContactBlock";
 import { DetailMap } from "@/components/detail/DetailMap";
 import { ActivityImage, FillIcon, RoundBtn, dirStyle } from "@/components/detail/parts";
 import { ReviewsBlock } from "@/components/reviews/ReviewsBlock";
@@ -154,6 +155,7 @@ export default function ActivityDetail() {
               </View>))}
           </View>
 
+          <ContactBlock a={a} />
           <Attendance a={a} onOpen={userId => openProfileFromDetail(userId, a.id)} />
 
           {(a.description && a.description !== a.title) || a.short_description ? (

@@ -25,7 +25,8 @@ import {
 
 export type Screen =
   | "welcome" | "auth" | "quiz" | "home" | "archive" | "favorites" | "social" | "profile"
-  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications";
+  | "settings" | "otherProfile" | "followList" | "map" | "crew" | "chat" | "notifications"
+  | "rights" | "contact" | "recovery";
 
 /** onPress: what a tap opens. notif: it came from the inbox, so a newer one may take its place in the queue. */
 export type Notice = { title: string; body?: string; achKey?: string; ms?: number; notif?: boolean; onPress?: () => void };
@@ -49,7 +50,8 @@ const ACTIVITY_COLS = [
   "registration_url", "registration_deadline", "capacity", "spots_left", "participants_count",
   "source_url", "source_name", "status", "image_url", "created_at", "lat", "lng",
   "activity_type", "subtype", "contact_name", "contact_note", "requirements", "employment_type",
-  "hourly_wage", "pay_note", "youth_role", "school_year", "group_friendly"
+  "hourly_wage", "pay_note", "youth_role", "school_year", "group_friendly",
+  "contact_phone", "contact_email"
 ].join(",");
 const ACTIVITIES_CACHE_KEY = "mb_activities_v1";
 const PROFILE_BASE_COLS = "username, avatar_url, theme_pref, text_size, language, is_private";
@@ -81,6 +83,7 @@ export const S = {
   navKind: "tab" as "tab" | "push" | "back",
   navAt: Date.now(),
   params: {} as any,            // per-screen params: archive {mode,q}, otherProfile {userId}, followList {kind,userId}, profile {mode}
+  helpOpen: false, // the help sheet (components/help)
   detailId: null as string | null,   // activity detail is an overlay over any screen
   filterSheetOpen: false,
   filtersOpen: false,
@@ -341,8 +344,19 @@ export function typeGroupOf(a: any): string {
 export const GROUP_ART: Record<string, string> = { clubs: "sport", shows: "stage", events: "music", workshops: "learning", camps: "nature", jobs: "jobs", volunteer: "volunteer", other: "gaming" };
 export const activitiesOfGroup = (key: string) => S.activities.filter(a => typeGroupOf(a) === key);
 const priceOf = (a: any): number | null => (a.price == null || a.price === "" || isNaN(Number(a.price)) ? null : Number(a.price));
+/** While the jobs section is in development, only the newest few are shown (owner's task 9). A saved one stays in Favorites. */
+export const JOBS_MAX = 10;
+let jobsOf: any[] | null = null, jobsIn = new Set<any>();
+export function jobShown(a: any) {
+  if (jobsOf !== S.activities) {
+    jobsOf = S.activities;
+    jobsIn = new Set(S.activities.filter(x => x.activity_type === "job").sort((x, y) => (Date.parse(y.created_at || "") || 0) - (Date.parse(x.created_at || "") || 0)).slice(0, JOBS_MAX));
+  }
+  return jobsIn.has(a);
+}
 export function passesPF(a: any) {
   const pf = S.pf;
+  if (a.activity_type === "job" && !jobShown(a)) return false;
   if (pf.cats.length && !pf.cats.includes(a.category)) return false;
   if (pf.kinds.length && !pf.kinds.includes(detailKind(a))) return false;
   if (pf.places.length && !pf.places.includes(placeOf(a))) return false;
@@ -681,7 +695,7 @@ export async function logUserEvent(kind: "open" | "search" | "filter") {
 const actionSet = (kind: string) => { let v = S.myActions.get(kind); if (!v) { v = new Set(); S.myActions.set(kind, v); } return v; };
 export const myActionRefs = (kind: string) => S.myActions.get(kind) || new Set<string>();
 /** Records a counted action once per (kind, ref): a day the map was opened, an activity shared or gone to. */
-export async function logAction(kind: "map" | "share" | "went" | "going", ref: string) {
+export async function logAction(kind: "map" | "share" | "went" | "going" | "buddy", ref: string) {
   if (!S.achievementsLoaded || !S.currentUserId || myActionRefs(kind).has(ref)) return;
   actionSet(kind).add(ref); notify();
   const { error } = await sb.from("user_actions")
@@ -702,8 +716,8 @@ export function canMarkGoing(a: any) {
   const last = a.end_date || (a.schedule_type !== "recurring" ? a.start_date : null);
   return !last || last >= localISODate(new Date());
 }
-/** Takes back "going" or "I was there". Returns whether the server agreed. */
-async function unlogAction(kind: "went" | "going", id: string) {
+/** Takes back a mark ("going", "I was there", "I want a friend"). Returns whether the server agreed. */
+export async function unlogAction(kind: "went" | "going" | "buddy", id: string) {
   myActionRefs(kind).delete(id); notify();
   const { error } = await sb.from("user_actions").delete().eq("user_id", S.currentUserId).eq("kind", kind).eq("ref", id);
   if (error) { actionSet(kind).add(id); notify(); toast(L().sfFailed); }
@@ -1044,8 +1058,10 @@ export const usernameProblem = (name: string) => {
   if (name.length < 3) return L().errUsernameShort;
   return USERNAME_RE.test(name) ? "" : L().errUsernameChars;
 };
+export const PASSWORD_MAX = 20;
 export const passwordProblem = (pw: string) => {
   if (!PASSWORD_CHARS_RE.test(pw)) return L().errPasswordChars;
+  if (pw.length > PASSWORD_MAX) return L().errPasswordLong;
   return PASSWORD_RE.test(pw) ? "" : L().errPasswordRule;
 };
 /** Taken regardless of case (the hidden e-mail is lower-cased). _ and % are ilike wildcards, so escaped. */
@@ -1105,12 +1121,18 @@ function maybeWelcomeBack(last: string | null, loggedIn: boolean) {
   S.celebrations.unshift({ kind: "welcomeBack", title: t.missedTitle, body: lines.join(" "), fresh });
   notify();
 }
-/** Sign up. Resolves to {field?, error?}. Caller shows messages. */
-export async function signUp(username: string, password: string): Promise<{ ok: boolean; field?: "username" | "password"; msg?: string }> {
+/** What Supabase Auth refused for a reason that is not the name or the password. */
+function authRefusal(err: any): string | null {
+  if (isNetworkFailure(err)) return L().errServerDown;
+  if (err?.code === "captcha_failed" || /captcha/i.test(err?.message || "")) return L().errBotCheck;
+  return err?.status === 429 ? L().errTooMany : null;
+}
+/** Sign up. Resolves to {field?, error?}. Caller shows messages. `captchaToken`: from the bot check, when it is on. */
+export async function signUp(username: string, password: string, captchaToken?: string): Promise<{ ok: boolean; field?: "username" | "password"; msg?: string }> {
   try {
     if (await usernameTaken(username)) return { ok: false, field: "username", msg: L().errUsernameTaken };
     const { data, error } = await withTimeout(sb.auth.signUp({
-      email: usernameToEmail(username), password, options: { data: { username, full_name: username } }
+      email: usernameToEmail(username), password, options: { data: { username, full_name: username }, captchaToken }
     })) as any;
     if (error && /already registered|already exists/i.test(error.message || "")) return { ok: false, field: "username", msg: L().errUsernameTaken };
     if (error) throw error;
@@ -1121,16 +1143,25 @@ export async function signUp(username: string, password: string): Promise<{ ok: 
     return { ok: true };
   } catch (err) {
     console.error(err);
-    return { ok: false, msg: isNetworkFailure(err) ? L().errServerDown : L().errSignupFailed };
+    return { ok: false, msg: authRefusal(err) || L().errSignupFailed };
   }
 }
+/** The stored address behind a username, typed in any case. */
+async function loginAddress(username: string): Promise<string | null> {
+  const asked = await withTimeout(sb.rpc("login_address", { p_username: username })) as any;
+  if (!asked.error) return asked.data || null;
+  if (asked.error.code !== "PGRST202") throw asked.error;
+  // a database from before login_address()
+  const { data, error } = await withTimeout(sb.from("users").select("email").eq("username", username).maybeSingle()) as any;
+  if (error) throw error;
+  return data?.email || null;
+}
 /** Log in. Looks up the stored e-mail by username rather than re-deriving it (deliberate: see HANDOFF). */
-export async function logIn(username: string, password: string): Promise<{ ok: boolean; field?: "username"; msg?: string }> {
+export async function logIn(username: string, password: string, captchaToken?: string): Promise<{ ok: boolean; field?: "username"; msg?: string }> {
   try {
-    const { data: existing, error: lookupError } = await withTimeout(sb.from("users").select("email").eq("username", username).maybeSingle()) as any;
-    if (lookupError) throw lookupError;
-    if (!existing) return { ok: false, field: "username", msg: L().errLoginFailed };
-    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: existing.email, password })) as any;
+    const email = await loginAddress(username);
+    if (!email) return { ok: false, field: "username", msg: L().errLoginFailed };
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password, options: { captchaToken } })) as any;
     if (error) throw error;
     store.removeItem("mb_guest");
     claimInviter(username); // a new account whose credit did not get through; the database refuses older ones
@@ -1138,7 +1169,7 @@ export async function logIn(username: string, password: string): Promise<{ ok: b
     return { ok: true };
   } catch (err) {
     console.error(err);
-    return { ok: false, msg: isNetworkFailure(err) ? L().errServerDown : L().errLoginFailed };
+    return { ok: false, msg: authRefusal(err) || L().errLoginFailed };
   }
 }
 export function enterAsGuest() {

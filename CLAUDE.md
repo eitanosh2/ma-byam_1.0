@@ -50,7 +50,7 @@ Several sessions may work on this repo at once. These rules keep them from overw
 | `docs/` | What Pages serves: the **generated** web export. Never edit `docs/index.html`, `docs/_expo/`, `docs/assets/` or `docs/sw.js` by hand |
 | `docs/admin/` | The admin dashboard, a hand-written page (not part of the export) |
 | `docs/variants/` | Old design explorations. Superseded, ignore |
-| `supabase/` | Migrations, and the Edge Functions `scrape-activities` and `send-push` |
+| `supabase/` | Migrations, and the Edge Functions `scrape-activities`, `send-push` and `recover-account` |
 | `tools/` | `make-icons.mjs` (PWA icons), `screen-map.mjs` (screenshots for the dashboard) |
 
 The old single-file site is on branch `the-old-version`. Its functions (`showHome()`, `renderProfile()`, …) and its butter-yellow look no longer exist here.
@@ -95,8 +95,9 @@ In the repo root:
 ### Accounts and privacy
 
 - **Login is by username** on top of Supabase email/password auth: sign-up makes a placeholder `<username>@mahbaim.app`, and login looks up the stored email in `public.users`. The username never changes after sign-up; `display_name` is the changeable name. The rules are `USERNAME_RE` and `PASSWORD_RE` in `format.ts`.
+- **A real email is optional and only for a forgotten password.** It lives in `recovery_emails`, readable by its owner only; never put it in `public.users` (HANDOFF, "Forgotten password").
 - **First and last names are not collected** (owner's call, 2026-12-20). A trigger blanks them on every write; don't bring the fields back. The questionnaire asks for age, school, grade, area and interests, and can be skipped.
-- **Guests write nothing to Supabase.** Their preferences stay on the device.
+- **Guests write nothing to Supabase**, except a problem report from the log-in screen (`send_signin_report`) and failed log-ins. Their preferences stay on the device.
 - **Profile visibility:** `canViewProfile()` and the `favorites_select_visible` policy are the same rule; change both together. A private profile hides favourites, picture and banner. The `avatars` bucket is public, so picture privacy exists only in the UI (known gap).
 - **Never invent attendance or registrations.** The register button only opens the organizer's page. "Friends who saved this" is real data, and `participants_count` is the organizer's own published number.
 

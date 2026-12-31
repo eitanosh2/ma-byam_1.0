@@ -3,7 +3,7 @@ import { ScrollView, View } from "react-native";
 import { Pressable } from "@/components/ui/pressable";
 import { S, useT, back, notify, logUserEvent, newestActivities, weekActivities, recommendedActivities, categoryOrder,
   matchesQuery, isRtl, pfActivities, pfActive, pfToggle, pfSetPrice, pfSetRadius, typeGroupOf, requestLocation, distanceKm } from "@/lib/app";
-import { activityTimestamp } from "@/lib/format";
+import { activityTimestamp, hasCoords } from "@/lib/format";
 import { Icon } from "@/components/shared/Svg";
 import { Text } from "@/components/ui/text";
 import { EmptyState, Scene } from "@/components/ui/empty-state";
@@ -13,10 +13,13 @@ import { DataNotice } from "@/components/home/DataNotice";
 import { FavRow } from "@/components/activity/FavRow";
 import { useCol } from "@/lib/home";
 import { SHADOW } from "@/lib/ui";
+import { jobShown } from "@/lib/app";
+import { nearList, ONLY_NEAR } from "@/lib/present";
 
 /** The list a results page shows: its mode (a type, this week, new, a search…), the shared filters and the keyword. */
 export function archiveList(mode: string, q: string) {
   const group = mode.startsWith("group:") ? mode.slice(6) : null;
+  if (group && ONLY_NEAR.has(group)) return nearList(S.activities.filter(a => typeGroupOf(a) === group && (group !== "jobs" || jobShown(a))));
   const base = group && group !== "all" ? pfActivities().filter(a => typeGroupOf(a) === group)
     : mode === "search" || group === "all" ? [...pfActivities()].sort((a, b) => activityTimestamp(a) - activityTimestamp(b))
     : mode === "new" ? newestActivities() : mode === "week" ? weekActivities() : recommendedActivities();
@@ -54,6 +57,21 @@ function searchSummary(t: any, q: string) {
   return parts.join(" · ");
 }
 
+/** What stands above the jobs and the volunteering lists instead of the search and the filters. */
+function NearOnly({ list, on, onToggle }: { list: any[]; on: boolean; onToggle: () => void }) {
+  const t = useT();
+  const note = !on ? "" : !S.userLoc ? t.nearNoLoc : list.some(a => !hasCoords(a)) ? t.nearNoPlace : "";
+  return (
+    <View className="gap-2.5">
+      <View className="flex-row items-center justify-between gap-2">
+        <Chip small icon="locate" on={on} label={t.nearMe} trackAs="quick_near_me" onClick={onToggle} />
+        <Text weight="700" size={13} className="text-ink-soft">{t.groupCount(list.length)}</Text>
+      </View>
+      {note ? <Text size={12.5} className="text-ink-soft">{note}</Text> : null}
+    </View>
+  );
+}
+
 /** A results page, laid out like Airbnb's: back, a pill that reopens the search, the filters button, quick chips, the list. */
 export default function Archive() {
   const t = useT(); const pal = useCol();
@@ -62,6 +80,7 @@ export default function Archive() {
   const group = mode.startsWith("group:") ? mode.slice(6) : null;
   const title = group === "all" ? t.groupAll : group ? t.groupTitle[group] : mode === "search" ? t.searchResultsTitle
     : mode === "new" ? t.newSectionTitle : mode === "week" ? t.weekSectionTitle : t.recommendedSectionTitle;
+  const onlyNear = !!group && ONLY_NEAR.has(group); // jobs and volunteering: "near me" is the only filter
   const [sort, setSort] = useState<SortKey>("relevant");
   const [sortOpen, setSortOpen] = useState(false);
   const sorts = SORTS.filter(k => k !== "friends" || !S.isGuest);
@@ -69,7 +88,7 @@ export default function Archive() {
     setSort(k); setSortOpen(false); logUserEvent("filter");
     if (k === "near" && S.locStatus !== "granted") requestLocation();
   };
-  const list = sortActivities(archiveList(mode, q), sort);
+  const list = sortActivities(archiveList(mode, q), onlyNear ? "relevant" : sort);
   const pf = S.pf;
   const nActive = pfActive();
   const weekend = pf.days.length === 2 && pf.days.includes(5) && pf.days.includes(6);
@@ -92,6 +111,7 @@ export default function Archive() {
           className="size-11 items-center justify-center rounded-full border border-border bg-card" style={SHADOW.card}>
           <Icon name={isRtl() ? "chevron" : "chevronBack"} size={20} color={pal.ink} strokeWidth={2.4} />
         </Pressable>
+        {onlyNear ? <Text display weight="800" size={22} numberOfLines={1} className="min-w-0 flex-1">{title}</Text> : <>
         <Pressable trackFrom="Archive" accessibilityRole="search" accessibilityLabel={`${title}. ${t.searchStart}`} trackAs="search" onPress={openSearch}
           className="min-h-[56px] min-w-0 flex-1 items-center justify-center rounded-full border border-border bg-card px-4 py-2 active:opacity-90" style={SHADOW.pill}>
           <Text display weight="700" size={15} numberOfLines={1} className="text-ink">{title}</Text>
@@ -105,9 +125,10 @@ export default function Archive() {
               <Text display weight="800" size={11} style={{ color: pal["accent-ink"] }}>{nActive}</Text>
             </View>
           )}
-        </Pressable>
+        </Pressable></>}
       </View>
 
+      {onlyNear ? <NearOnly list={list} on={pf.radius != null} onToggle={toggleNear} /> : <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
         <Chip small icon="coin" on={pf.free} label={t.priceFree} trackAs="quick_free" onClick={() => pfSetPrice(!pf.free, null)} />
         <Chip small icon="sun" on={weekend} label={t.sxWeekend} trackAs="quick_weekend" onClick={toggleWeekend} />
@@ -139,6 +160,7 @@ export default function Archive() {
         </View>
       )}
       {!sortOpen && sort === "near" && S.locStatus !== "granted" ? <Text size={12.5} className="text-ink-soft">{t.sortNeedsLoc}</Text> : null}
+      </>}
       <View className="w-full gap-2.5">
         {S.activitiesStatus !== "ready" ? <View className="mt-[26px]"><DataNotice /></View>
           : !list.length ? (

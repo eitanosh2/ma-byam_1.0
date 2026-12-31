@@ -98,6 +98,9 @@
       <button class="tab on" data-tab="overview">סקירה</button>
       <button class="tab" data-tab="trial">הניסוי</button>
       <button class="tab" data-tab="reports" id="reportsTab">דיווחים</button>
+      <button class="tab" data-tab="contact" id="contactTab">פניות</button>
+      <button class="tab" data-tab="security" id="securityTab">אבטחה</button>
+      <button class="tab" data-tab="usage">שימוש ועניין</button>
       <button class="tab" data-tab="users">משתמשים</button>
       <button class="tab" data-tab="ach">הישגים</button>
       <button class="tab" data-tab="press">לחיצות</button>
@@ -136,6 +139,14 @@
 
     <!-- Safety reports sent from the app -->
     <div id="tab-reports" class="hidden"></div>
+
+    <!-- Messages from the contact form, repeated failed log-ins, and what is used (2026-12-31) -->
+    <div id="tab-contact" class="hidden"></div>
+    <div id="tab-security" class="hidden"></div>
+    <div id="tab-usage" class="hidden">
+      <input id="usageSearch" type="search" placeholder="סינון לפי משתמש, פעילות, גיל, כיתה או אזור" style="max-width:420px;margin-bottom:14px;">
+      <div id="usageBody"></div>
+    </div>
 
     <!-- Users: raw / statistics -->
     <div id="tab-users" class="hidden">
@@ -455,6 +466,7 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       const soft = (name) => callRpc(name).catch(() => null);
       let tests;
       [trial, reports, tests] = await Promise.all([soft("admin_trial_stats"), soft("admin_reports_list"), soft("admin_test_accounts")]);
+      [contacts, security, usage] = await Promise.all([soft("admin_contact_list"), soft("admin_security"), soft("admin_usage_stats")]);
       testNames = tests ? new Set(tests) : null;
       summary = s;
       $("gate").classList.add("hidden");
@@ -465,6 +477,9 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       dropTests();
       renderTrial();
       renderReports();
+      renderContacts();
+      renderSecurity();
+      renderUsage();
       renderOverview();
       renderUsers();
       renderAchRaw();
@@ -506,8 +521,8 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
         card("הצטרפו דרך קישור של חבר", inv.joined, `${pct(inv.joined, d.accounts)} מהחשבונות`) + card("הביאו לפחות חבר אחד", inv.inviters)
         + card("מאיפה הגיעו", `${via.app || 0} / ${via.activity || 0} / ${via.crew || 0}`, "הזמנה לאפליקציה / קישור לפעילות / קישור לחבורה"))}
       <h2>הגעה לפעילויות</h2>${row(
-        card('סימוני "אני בפנים"', at.going, `${esc(at.going_people)} אנשים`) + card('סימוני "הייתי שם"', at.went, `${esc(at.went_people)} אנשים. דיווח עצמי, לא בדיקת נוכחות`)
-        + card('סימנו "אני בפנים" ואחר כך "הייתי שם"', at.went_after_going, `${pct(at.went_after_going, at.going)} מסימוני "אני בפנים"`)
+        card('סימוני "אני בעניין"', at.going, `${esc(at.going_people)} אנשים`) + card('סימוני "הייתי שם"', at.went, `${esc(at.went_people)} אנשים. דיווח עצמי, לא בדיקת נוכחות`)
+        + card('סימנו "אני בעניין" ואחר כך "הייתי שם"', at.went_after_going, `${pct(at.went_after_going, at.going)} מסימוני "אני בעניין"`)
         + card("מפגשי חבורות שיצאו לדרך", at.meetups, `${esc(at.meetup_people)} אנשים אישרו הגעה`))}
       <h2>חזרה לאפליקציה</h2>${row(
         card("פתחו ביותר מיום אחד", back.two_days, `${pct(back.two_days, back.opened)} ממי שפתחו (${esc(back.opened)})`)
@@ -516,7 +531,7 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       <div class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));">
       ${table("לפי שבוע", ["שבוע שמתחיל ב", "הצטרפו", "מתוכם בהזמנה", "פתחו", "חזרו משבוע קודם", '"הייתי שם"'], (d.weeks || []).slice().reverse().map((w) => [fmtDate(w.week), w.joined, w.invited, w.active, w.returned, w.went]), "אין נתונים.")}
       ${table("מי הביאו הכי הרבה חברים", ["שם משתמש", "חברים"], inv.top.map((x) => [x.username, x.n]), "עוד לא הצטרפו דרך קישור.")}
-      ${table("הפעילויות עם הכי הרבה הגעה", ["פעילות", "אני בפנים", "הייתי שם"], at.top.map((x) => [x.title, x.going, x.went]), "עוד אין סימונים.")}
+      ${table("הפעילויות עם הכי הרבה הגעה", ["פעילות", "אני בעניין", "הייתי שם"], at.top.map((x) => [x.title, x.going, x.went]), "עוד אין סימונים.")}
       </div>`;
   }
 
@@ -531,6 +546,66 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
         <td>${esc(new Date(r.created_at).toLocaleString("he-IL"))}</td><td><b>${esc(REPORT_REASON[r.reason] || r.reason)}</b></td><td>${esc(REPORT_KIND[r.kind] || r.kind)}</td>
         <td>${esc(r.reported_name)}${r.account_deleted ? ` <span class="muted">(אין חשבון פעיל)</span>` : ""}</td><td class="wrap">${esc(r.content)}</td><td class="wrap">${esc(r.note)}</td><td>${esc(r.reporter || "החשבון נמחק")}</td></tr>`).join("")}</tbody></table></div>`;
   }
+
+  // ---- The contact form, log-in alerts, and use of the app ----
+  let contacts = null, security = null, usage = null;
+  const CONTACT_KIND = { bug: "תקלה טכנית", question: "שאלה", idea: "רעיון", other: "משהו אחר", signin: "בעיה בהתחברות" };
+  function renderContacts() {
+    const open = (contacts || []).filter((c) => !c.handled_at).length;
+    $("contactTab").textContent = open ? `פניות (${open})` : "פניות";
+    $("tab-contact").innerHTML = !contacts ? NOT_READY : !contacts.length ? `<div class="panel-empty">עוד לא נשלחו פניות.</div>`
+      : `<div class="table-wrap"><table><thead><tr><th>טופל</th><th>נשלח</th><th>סוג</th><th>מי</th><th>ההודעה</th><th>איך לחזור</th><th>מכשיר</th></tr></thead><tbody>${contacts.map((c) => `
+        <tr style="${c.handled_at ? "opacity:.55" : ""}"><td><input type="checkbox" data-contact="${esc(c.id)}" ${c.handled_at ? "checked" : ""} aria-label="טופל"></td>
+        <td>${esc(new Date(c.created_at).toLocaleString("he-IL"))}</td><td><b>${esc(CONTACT_KIND[c.kind] || c.kind)}</b></td><td>${c.kind === "signin" ? `${esc(c.claimed_username || "לא נכתב שם")}<div class="muted">נכתב בלי התחברות, לא אומת${c.has_recovery_email ? ". לחשבון יש מייל לשחזור" : ""}</div>` : esc(c.username || "החשבון נמחק")}</td>
+        <td class="wrap">${esc(c.body)}</td><td class="wrap">${esc(c.reply_to)}</td><td class="wrap muted">${esc(c.device)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  const simpleTable = (title, heads, rows, none, wide) => `<div class="card stat-card"${wide ? ' style="grid-column:1/-1"' : ""}><h2>${title}</h2><div class="table-wrap" style="max-height:420px;overflow:auto;"><table><thead><tr>${heads.map((h) => `<th style="white-space:normal;">${h}</th>`).join("")}</tr></thead><tbody>${rows.length
+    ? rows.map((r) => `<tr>${r.map((v) => `<td style="white-space:normal;">${esc(v)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${heads.length}" class="muted">${none}</td></tr>`}</tbody></table></div></div>`;
+  function renderSecurity() {
+    const now = security ? security.alerts.filter((a) => a.now).length : 0;
+    $("securityTab").textContent = now ? `אבטחה (${now})` : "אבטחה";
+    $("securityTab").style.color = now ? "#b3261e" : "";
+    const when = (v) => new Date(v).toLocaleString("he-IL");
+    $("tab-security").innerHTML = !security ? NOT_READY : `<p class="muted">ניסיונות התחברות שנכשלו באפליקציה. התרעה: 5 כישלונות לאותו שם משתמש, או 15 מאותו מקור, בתוך 15 דקות. "מקור" הוא קוד שמבדיל בין רשתות, בלי לחשוף כתובת. מי שמנסה ישירות מול השרת, בלי האפליקציה, לא מופיע כאן. הלשונית מתעדכנת בכל דקה כשהדף פתוח.</p>
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));">
+      ${simpleTable("התרעות ב־24 השעות האחרונות", ["על מה", "כישלונות", "ניסיון אחרון", "מצב"], security.alerts.map((a) => [a.by === "name" ? `שם משתמש: ${a.what} (${a.others} מקורות)` : `מקור: ${a.what} (${a.others} שמות משתמש)`, a.n, when(a.last), a.now ? "קורה עכשיו" : "נגמר"]), "אין התרעות.")}
+      ${simpleTable("הניסיונות האחרונים", ["שם משתמש", "קיים?", "מקור", "מתי"], security.recent.map((f) => [f.username, f.known ? "כן" : "לא", f.source || "", when(f.at)]), "אין ניסיונות כושלים.")}</div>`;
+  }
+  const FILTER_NAMES = { category: "קטגוריה", type: "סוג", place: "מקום", day: "יום", price: "מחיר", near_me: "קרוב אליי" };
+  const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+  const TYPE_NAMES = { club: "חוג", course: "קורס", workshop: "סדנה", lecture: "הרצאה", event: "אירוע", show: "מופע", camp: "מחנה", tour: "סיור", competition: "תחרות", other: "אחר", job: "עבודה", volunteer: "התנדבות", activity: "פעילות" };
+  const LIST_NAMES = { all: "מומלצים", week: "השבוע", new: "חדשים", search: "תוצאות חיפוש", "group:all": "הכול", "group:clubs": "חוגים", "group:jobs": "עבודות", "group:volunteer": "התנדבות", "group:shows": "מופעים", "group:events": "אירועים", "group:workshops": "סדנאות", "group:camps": "מחנות וסיורים", "group:other": "אחר" };
+  const filterName = (f) => `${FILTER_NAMES[f.name] || f.name}: ${f.name === "day" ? DAY_NAMES[f.value] || f.value : f.name === "category" ? CAT_NAMES[f.value] || f.value : f.name === "type" ? TYPE_NAMES[f.value] || f.value : f.name === "near_me" ? `עד ${f.value} ק"מ` : f.name === "price" ? (f.value === "free" ? "חינם" : `עד ${String(f.value).replace("up_to_", "")} ₪`) : f.value}`;
+  const secs = (n) => (n == null ? "" : n < 60 ? `${Math.round(n)} שנ׳` : `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")} דק׳`);
+  function renderUsage() {
+    const d = usage;
+    if (!d) { $("usageBody").innerHTML = NOT_READY; return; }
+    const q = $("usageSearch").value.trim().toLowerCase();
+    const hit = (...v) => !q || v.some((x) => String(x ?? "").toLowerCase().includes(q));
+    const age = (v) => ({ "<12": "פחות מ־12", "18+": "18 ומעלה" }[v] || v || "");
+    const people = d.people.filter((p) => hit(p.username, age(p.age_range), p.grade, p.area, p.school));
+    // who signs up: the same people, grouped by what they said about themselves
+    const by = (key, show = (x) => x) => { const m = new Map(); people.forEach((p) => { const k = show(p[key]) || "לא צוין", g = m.get(k) || [k, 0, 0, 0, 0]; g[1]++; g[2] += p.interested ? 1 : 0; g[3] += p.pressed ? 1 : 0; g[4] += p.said_yes ? 1 : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b[1] - a[1]); };
+    const heads = (h) => [h, "אנשים", "התעניינו", "לחצו על הרשמה", "ענו שנרשמו"];
+    $("usageBody").innerHTML = `<p class="muted">רק חשבונות אמיתיים (${esc(d.accounts)}), בלי חשבונות בדיקה ובלי מי שגולש כאורח. "ענו שנרשמו" היא תשובה של המשתמשים, לא אישור מהמקום. לחיצה על כפתור העזרה הרגשית לא נרשמת בכלל.</p>
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));">
+      ${simpleTable("מתעניינים לפי פעילות", ["פעילות", "התעניינו (אנשים)", 'מתוכם "אני רוצה חבר"', "לחצו על הרשמה", "ענו שנרשמו", "ענו שלא", '"הייתי שם"'], d.interest.filter((x) => hit(x.title)).map((x) => [x.title, x.interested, x.buddy, x.pressed, x.said_yes, x.said_no, x.went]), "עוד אין נתונים.", true)}
+      ${simpleTable('התשובות ל"האם נרשמת?"', ["משתמש", "פעילות", "תשובה", "מתי"], d.answers.filter((x) => hit(x.username, x.title)).map((x) => [x.username, x.title, x.signed_up ? "כן" : "לא", fmtDate(x.at)]), "עוד אין תשובות.")}
+      ${simpleTable("המסננים הנבחרים ביותר", ["מסנן", "פעמים", "אנשים"], d.filters.filter((f) => hit(filterName(f))).map((f) => [filterName(f), f.n, f.people]), "עוד לא נבחרו מסננים.")}
+      ${simpleTable("כניסות וזמן בכל עמוד", ["עמוד", "כניסות", "אנשים", "זמן ממוצע", "זמן אמצעי (חציון)"], d.views.map((v) => [screenName(v.name) + (v.value ? `: ${LIST_NAMES[v.value] || v.value}` : ""), v.n, v.people, secs(v.avg_seconds), secs(v.mid_seconds)]).filter((r) => hit(r[0])), "עוד אין כניסות.")}
+      ${simpleTable("הזמנות חברים שנשלחו", ["לאן", "פעמים", "אנשים"], d.invites.map((i) => [i.name === "crew" ? "לחבורה" : "לאפליקציה", i.n, i.people]), "עוד לא נשלחו הזמנות.")}
+      ${simpleTable("מי שלחו הכי הרבה הזמנות", ["משתמש", "הזמנות"], d.inviters.filter((i) => hit(i.username)).map((i) => [i.username, i.n]), "עוד לא נשלחו הזמנות.")}
+      ${simpleTable("הרשמות לפי גיל", heads("גיל"), by("age_range", age), "אין נתונים.")}
+      ${simpleTable("הרשמות לפי כיתה", heads("כיתה"), by("grade", (v) => (v === "not_studying" ? "לא בלימודים" : v)), "אין נתונים.")}
+      ${simpleTable("הרשמות לפי אזור", heads("אזור"), by("area"), "אין נתונים.")}
+      ${simpleTable("לפי משתמש", ["משתמש", "גיל", "כיתה", "אזור", "בית ספר", "התעניינות", "לחיצות על הרשמה (פעילויות)", "נרשמו", "לא נרשמו", '"הייתי שם"'], people.map((p) => [p.username, age(p.age_range), p.grade === "not_studying" ? "לא בלימודים" : p.grade || "", p.area || "", p.school || "", p.interested, p.pressed, p.said_yes, p.said_no, p.went]), "אין משתמשים תואמים.", true)}
+      </div>`;
+  }
+  // While the page is open, the log-in alerts are read again every minute.
+  setInterval(async () => {
+    if (!password || document.hidden || $("dash").classList.contains("hidden")) return;
+    try { security = await callRpc("admin_security"); renderSecurity(); } catch (err) { /* the next round tries again */ }
+  }, 60000);
   async function pressBox(box, name, args, after) {
     box.disabled = true;
     try { await callRpc(name, args); await after(); }
@@ -790,7 +865,7 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     welcome: "פתיחה", auth: "התחברות", quiz: "שאלון", home: "בית", archive: "ארכיון", favorites: "מועדפים",
     social: "חברתי", profile: "פרופיל", settings: "הגדרות", otherProfile: "פרופיל של משתמש אחר",
     followList: "רשימת עוקבים", map: "מפה", crew: "חבורה", chat: "צ׳אט", notifications: "התראות", detail: "פרטי פעילות",
-    activity: "פרטי פעילות", send: "שליחה לחברים", activity_map: "מפת הפעילות", filters: "מסננים", search: "חיפוש",
+    activity: "פרטי פעילות", send: "שליחה לחברים", activity_map: "מפת הפעילות", filters: "מסננים", search: "חיפוש", rights: "זכויות", contact: "יצירת קשר", recovery: "מייל לשחזור סיסמה",
   };
   const screenName = (s) => SCREEN_NAMES[s] || s || "";
   const buttonName = (label) => label || "(כפתור ללא טקסט)";
@@ -1021,6 +1096,7 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
     $("tab-overview").classList.toggle("hidden", name !== "overview");
     $("tab-trial").classList.toggle("hidden", name !== "trial");
     $("tab-reports").classList.toggle("hidden", name !== "reports");
+    ["contact", "security", "usage"].forEach((n) => $("tab-" + n).classList.toggle("hidden", name !== n));
     $("tab-users").classList.toggle("hidden", name !== "users");
     $("tab-ach").classList.toggle("hidden", name !== "ach");
     $("tab-press").classList.toggle("hidden", name !== "press");
@@ -1099,6 +1175,13 @@ window.ACH.cat = { save: '#0077B6', explore: '#0A8FBF', regular: '#C4571A', frie
       reports.find((r) => r.id === box.dataset.report).handled_at = box.checked ? new Date().toISOString() : null; renderReports();
     });
   });
+  $("tab-contact").addEventListener("change", (e) => {
+    const box = e.target.closest("[data-contact]"); if (!box) return;
+    pressBox(box, "admin_contact_handled", { p_id: box.dataset.contact, p_on: box.checked }, () => {
+      contacts.find((c) => c.id === box.dataset.contact).handled_at = box.checked ? new Date().toISOString() : null; renderContacts();
+    });
+  });
+  $("usageSearch").addEventListener("input", renderUsage);
   $("pressSearch").addEventListener("input", renderPressRaw);
   $("actSearch").addEventListener("input", renderActRaw);
   $("screenSearch").addEventListener("input", () => screensData && renderScreens());
