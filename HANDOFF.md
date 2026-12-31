@@ -19,6 +19,18 @@ What the trial has to show: interactions, invitations and attendance by Jerusale
 - **Live since 2026-12-24:** only `20261223170000_lock_user_role.sql` (API requests cannot change `users.role`; before it, any signed-in account could make itself admin). The rest of this section is not live yet.
 - **Order when going live**: migration, then `send-push` and `scrape-activities`, then the site.
 
+## The owner's app tasks (2026-12-31)
+
+Built and tested on a local copy of the database with made-up users. Not live.
+
+- **Migration `20261231120000_app_tasks.sql`**: "looking for a friend" (`user_actions.kind = 'buddy'`, `buddy_matches`, friends only), "did you register?" two days after a press on the register button (`signup_answers`), the contact form (`contact_messages`), filter/view/invite counts (`usage_events`), first place in points (`points_leader()`), failed logins (`login_failures`), and the dashboard's `admin_*` functions for them.
+- **App**: texts in `lib/taskStrings.ts`, data in `lib/tasks.ts`, counting in `lib/usage.ts`, what is shown on home in `lib/present.ts`. The Arabic and Russian were not read by a native speaker.
+- **Help button** (`components/help/HelpSheet.tsx`): presses on it are never recorded, on purpose. Keep it that way.
+- **Jobs** show at most `JOBS_MAX` rows with an "in development" note. Jobs and volunteering offer only "near me".
+- **`YAFIT_LINK`** in `lib/tasks.ts` is null, so that button is hidden until it is approved.
+- **Known limits**: points are computed by the app, so a determined person could fake first place; check the winner by hand before giving a prize. Failed logins are reported by the app, so a script calling the API directly is not seen. Alerts go to `role = 'admin'` accounts that allowed notifications.
+- **Order when going live**: migration, then `send-push` (new texts), then the site and `docs/admin/`.
+
 ## What this is
 
 An app for teens in Jerusalem to find activities, clubs, events, jobs and volunteering, and to arrange going together. One Expo / React Native codebase (`app-native/`) for iOS, Android and web, on a real Supabase backend. GitHub Pages serves the web export from `docs/`.
