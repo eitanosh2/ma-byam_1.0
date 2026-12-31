@@ -13,7 +13,7 @@ export function BackLink({ label }: { label: string }) {
   const pal = useCol();
   return (
     <Pressable trackFrom="Rights" accessibilityRole="button" trackAs="back" onPress={() => back("home")} className="flex-row items-center gap-1.5 self-start py-1.5">
-      <Icon name={isRtl() ? "chevron" : "chevronBack"} size={16} color={pal["ink-soft"]} strokeWidth={2.1} />
+      <Icon name={isRtl() ? "chevronBack" : "chevron"} size={16} color={pal["ink-soft"]} strokeWidth={2.1} />
       <Text weight="700" size={14} className="text-ink-soft">{label}</Text>
     </Pressable>
   );
